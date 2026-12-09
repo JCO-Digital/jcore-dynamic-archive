@@ -27,14 +27,7 @@
 			}
 		}
 	],
-	"phpErrors": [
-		{
-			"type": 2,
-			"message": "Undefined property: WP_Error::$parent",
-			"file": "includes/helpers.php",
-			"line": 134
-		}
-	],
+	"phpErrors": [],
 	"interactivityState": {
 		"prefix": "dynamic-archive-slug"
 	}

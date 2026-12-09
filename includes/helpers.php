@@ -131,7 +131,8 @@ function handle_taxonomies_filter( array $args, array $attributes, ?string $skip
 			$active_filters,
 			static function ( $term_id ) use ( $taxonomy ) {
 				$term = get_term( $term_id, $taxonomy );
-				return $term->parent > 0;
+				// A value that names no term of this taxonomy gives null or a WP_Error, not a child.
+				return $term instanceof \WP_Term && $term->parent > 0;
 			}
 		);
 

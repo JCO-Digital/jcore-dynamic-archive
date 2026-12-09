@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fetchRendered, extractRecords } from './support/expect';
 
 /*
  * Known defects from docs/design.md section 2 that are not front-end interactions. Each test
@@ -152,4 +153,24 @@ test.describe( 'known defects outside the front end', () => {
 	 * Fixed in 1.2 (get_option, and $final_posts is gone), but not covered by the suite.
 	 */
 	test.fixme( 'on multisite a block without perPage uses the site posts_per_page (defect 6)', async () => {} );
+
+	/*
+	 * Defect 11 (found while building the suite, not in design.md): has_active_child() in
+	 * includes/helpers.php reads $term->parent from get_term(), which gives null or a WP_Error when
+	 * a filter value names no term of the taxonomy: text, an unknown id, a term of another taxonomy
+	 * or (in slug mode) an unknown slug. Every such request logged an "Undefined property" warning.
+	 */
+	test( 'filter values that name no term of the taxonomy render without PHP warnings (defect 11)', async ( { request } ) => {
+		const paths = [
+			'/all-controls/?dynamic-archive-all-taxonomy[category][]=abc',
+			'/all-controls/?dynamic-archive-all-taxonomy[category][]=999',
+			'/all-controls/?dynamic-archive-all-taxonomy[category][]=20',
+			'/slug-mode/?dynamic-archive-slug-taxonomy[category][]=missing',
+		];
+		for ( const path of paths ) {
+			const rendered = await fetchRendered( request, path );
+			expect( rendered.status, path ).toBe( 200 );
+			expect( extractRecords( rendered.html ).phpErrors, path ).toEqual( [] );
+		}
+	} );
 } );
