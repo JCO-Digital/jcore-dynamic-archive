@@ -157,6 +157,12 @@ your own store, from an element inside the archive, so the archive's context is 
 | `applyFilter( { name, value, mode?, type?, param? } )` | Applies one value to the filter `name` (a taxonomy) and navigates. `mode` is `toggle`, `single` (with the parent/child rule of hierarchical taxonomies), `set` or `range`; or give `type`, a control type whose mode applies. The page is kept with "load more" and reset otherwise, as for the plugin's own controls. |
 | `navigateWith( params )` | Navigates with some of the block's URL parameters set, by short name (`taxonomy`, `sort`, `search`, `archive-paged`, …). Values replace the current ones; `undefined` or `[]` removes a parameter. Everything else in the URL, the page included, stays. |
 
+`state.isLoading` is true while a navigation of the archive in scope runs. `archive.twig` binds the
+`is-loading` class to it. The actions still set `context.isLoading` and `context.isPrefetching`, so
+templates bound to those keep working; on WordPress 7.2 and later `state.isLoading` also follows the
+router's own report (`state.navigating` and `state.initiator` of `core/router`), which stays true
+until the last of several quick navigations has loaded.
+
 ```js
 import { getElement, store } from '@wordpress/interactivity';
 

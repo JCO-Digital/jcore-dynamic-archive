@@ -115,6 +115,8 @@ always starts fresh ones. Booting takes a minute or two per version.
 | `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above) |
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
 | `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |
+| `e2e/loading.spec.ts` | the loading class while a navigation is in flight (the 7.2 router state on 7.2 and later) |
+| `e2e/extensions.spec.ts` | extension points on `/extensions/`: custom controls, `applyFilter`, `navigateWith` |
 
 ### Expect snapshots
 

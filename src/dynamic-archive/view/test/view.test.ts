@@ -8,6 +8,7 @@ import { plain } from './helpers';
 
 const mockNavigate = jest.fn( () => Promise.resolve() );
 const mockScope: { context: Partial< ArchiveContext > } = { context: {} };
+const mockRouterState: { navigating?: boolean; initiator?: string | null } = {};
 let mockStore: any;
 
 // Virtual: both packages are ESM only, which Jest cannot resolve here.
@@ -19,9 +20,11 @@ jest.mock(
 		getServerContext: () => ( {} ),
 		splitTask: () => Promise.resolve(),
 		withScope: ( callback: unknown ) => callback,
-		store: ( _namespace: string, definition: unknown ) => {
-			mockStore = definition;
-			return definition;
+		store: ( namespace: string, definition: unknown ) => {
+			if ( namespace === 'jcore/dynamic-archive' ) {
+				mockStore = definition;
+			}
+			return definition ?? { state: mockRouterState };
 		},
 	} ),
 	{ virtual: true }
@@ -66,6 +69,7 @@ const archive = ( extra: Partial< ArchiveContext > = {} ) => ( {
 	filters: { [ `${ prefix }-taxonomy` ]: [], [ `${ prefix }-sort` ]: '' },
 	currentSort: '',
 	paramPrefix: prefix,
+	blockId: 'ext',
 	terms: {},
 	...extra,
 } );
@@ -94,9 +98,14 @@ const act = async (
 		return Promise.resolve();
 	} );
 	await run( mockStore.actions[ name ]( args ) );
-	const calls = mockNavigate.mock.calls as unknown as string[][];
+	const calls = mockNavigate.mock.calls as unknown as unknown[][];
 	return {
-		url: calls[ 0 ]?.[ 0 ]?.replace( 'http://localhost', '' ) ?? null,
+		url:
+			( calls[ 0 ]?.[ 0 ] as string | undefined )?.replace(
+				'http://localhost',
+				''
+			) ?? null,
+		options: calls[ 0 ]?.[ 1 ],
 		loadingWhileNavigating: loading[ 0 ],
 		isLoading: context.isLoading,
 		filters: plain( context.filters ),
@@ -124,6 +133,9 @@ describe( 'actions.applyFilter', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?dynamic-archive-ext-taxonomy[post_tag][0]=21&dynamic-archive-ext-sort=",
 }
 ` );
@@ -154,6 +166,9 @@ describe( 'actions.applyFilter', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?dynamic-archive-ext-taxonomy[category][0]=13&dynamic-archive-ext-sort=",
 }
 ` );
@@ -185,6 +200,9 @@ describe( 'actions.applyFilter', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?dynamic-archive-ext-taxonomy[material][0]=42&dynamic-archive-ext-sort=",
 }
 ` );
@@ -211,6 +229,9 @@ describe( 'actions.applyFilter', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?dynamic-archive-ext-archive-paged=2&dynamic-archive-ext-taxonomy[post_tag][0]=20&dynamic-archive-ext-sort=",
 }
 ` );
@@ -237,6 +258,7 @@ describe( 'actions.applyFilter', () => {
     },
     "isLoading": undefined,
     "loadingWhileNavigating": undefined,
+    "options": undefined,
     "url": null,
   },
   {
@@ -246,6 +268,7 @@ describe( 'actions.applyFilter', () => {
     },
     "isLoading": undefined,
     "loadingWhileNavigating": undefined,
+    "options": undefined,
     "url": null,
   },
 ]
@@ -279,6 +302,9 @@ describe( 'actions.navigateWith', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?foo=bar&dynamic-archive-ext-taxonomy[post_tag][0]=21&dynamic-archive-ext-sort=fixture_rating-DESC&dynamic-archive-ext-archive-paged=3",
 }
 ` );
@@ -315,6 +341,9 @@ describe( 'actions.navigateWith', () => {
   },
   "isLoading": false,
   "loadingWhileNavigating": true,
+  "options": {
+    "initiator": "dynamic-archive-ext",
+  },
   "url": "/extensions/?dynamic-archive-ext-taxonomy[material][0]=42&dynamic-archive-ext-sort=title-ASC",
 }
 ` );
@@ -336,8 +365,81 @@ describe( 'actions.navigateWith', () => {
   },
   "isLoading": undefined,
   "loadingWhileNavigating": undefined,
+  "options": undefined,
   "url": null,
 }
+` );
+	} );
+} );
+
+describe( 'state.isLoading', () => {
+	/**
+	 * Reads the derived state for an archive context and a router state.
+	 *
+	 * @param context The archive's context.
+	 * @param router  What the router reports (nothing on WordPress 7.0 and 7.1).
+	 * @return The derived state.
+	 */
+	const isLoading = (
+		context: Partial< ArchiveContext >,
+		router: typeof mockRouterState
+	) => {
+		mockScope.context = context;
+		delete mockRouterState.navigating;
+		delete mockRouterState.initiator;
+		Object.assign( mockRouterState, router );
+		return mockStore.state.isLoading;
+	};
+
+	it( 'follows context.isLoading (WordPress 7.0 and 7.1)', () => {
+		expect( [
+			isLoading( archive( { isLoading: true } ), {} ),
+			isLoading( archive( { isLoading: false } ), {} ),
+			isLoading( archive(), {} ),
+		] ).toMatchInlineSnapshot( `
+[
+  true,
+  false,
+  false,
+]
+` );
+	} );
+
+	it( 'is true while the router navigates for this block (WordPress 7.2)', () => {
+		expect( [
+			isLoading( archive( { isLoading: false } ), {
+				navigating: true,
+				initiator: 'dynamic-archive-ext',
+			} ),
+			isLoading( archive(), {
+				navigating: false,
+				initiator: 'dynamic-archive-ext',
+			} ),
+		] ).toMatchInlineSnapshot( `
+[
+  true,
+  false,
+]
+` );
+	} );
+
+	it( 'ignores navigations of other regions and back/forward navigations', () => {
+		expect( [
+			isLoading( archive(), {
+				navigating: true,
+				initiator: 'dynamic-archive-other',
+			} ),
+			isLoading( archive(), { navigating: true, initiator: null } ),
+			isLoading( archive( { blockId: undefined } ), {
+				navigating: true,
+				initiator: 'dynamic-archive-undefined',
+			} ),
+		] ).toMatchInlineSnapshot( `
+[
+  false,
+  false,
+  false,
+]
 ` );
 	} );
 } );

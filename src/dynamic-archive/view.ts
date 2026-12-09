@@ -29,7 +29,12 @@ import {
 	setSearch,
 	setSort,
 } from './view/filters';
-import { navigate, navigateAsync, prefetch } from './view/navigation';
+import {
+	isLoadingFor,
+	navigate,
+	navigateAsync,
+	prefetch,
+} from './view/navigation';
 import {
 	buildParamName,
 	filterUrl,
@@ -60,6 +65,11 @@ interface ArchiveState {
 	prefix: string;
 	/** Modes of filter controls registered in PHP, by control id. */
 	controlModes?: Record< string, FilterMode >;
+	/**
+	 * Whether the block in scope is loading: its own `context.isLoading`, or
+	 * on WordPress 7.2 a router navigation its region started.
+	 */
+	readonly isLoading: boolean;
 	readonly children: Record< string, number[] >;
 	readonly filterTypes: Record<
 		string,
@@ -123,6 +133,9 @@ const isArgs = ( value: unknown ): value is Record< string, unknown > =>
 
 const { state } = store( 'jcore/dynamic-archive', {
 	state: {
+		get isLoading() {
+			return isLoadingFor( getContext< ArchiveContext >() );
+		},
 		get children() {
 			const context = getContext< ArchiveContext >();
 			if ( ! context.terms ) {
