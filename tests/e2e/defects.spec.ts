@@ -59,63 +59,72 @@ test.describe( 'known defects outside the front end', () => {
 	} );
 
 	/*
-	 * Defect 4: edit.js calls setAttributes( { instanceId } ) during render with a per-session
-	 * counter (useInstanceId). Opening a post rewrites stored ids and marks the post dirty.
-	 * Correct: an existing instanceId is never rewritten and opening a post changes nothing.
-	 * Fixed in 1.2: a stored id is kept; only an empty id or a later duplicate gets a new one.
+	 * The editor tests log in as the same user. WordPress keeps a user's login sessions in one
+	 * user meta value, so two logins at the same moment can overwrite each other's session and one
+	 * browser is sent back to the login form. Run them one after another.
 	 */
-	test( 'opening a post in the editor keeps stored instance ids and leaves the post clean (defect 4)', async ( { page } ) => {
-		await logIn( page );
-		await openEditor( page, 902, 'jcore/dynamic-archive', 2 );
-		const state = await page.evaluate( () => {
-			const wp = ( window as unknown as { wp: any } ).wp;
-			return {
-				instanceIds: wp.data
-					.select( 'core/block-editor' )
-					.getBlocks()
-					.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
-					.map( ( block: { attributes: { instanceId: string } } ) => block.attributes.instanceId ),
-				dirty: wp.data.select( 'core/editor' ).isEditedPostDirty(),
-			};
-		} );
-		expect( state ).toEqual( { instanceIds: [ 'first', 'second' ], dirty: false } );
-	} );
+	test.describe( 'in the editor', () => {
+		test.describe.configure( { mode: 'default' } );
 
-	/*
-	 * Defect 4, the other half: a block without an id gets a short random id once, and a copy of a
-	 * block (same id) gets a new id while the original keeps its own.
-	 */
-	test( 'a new block gets a short id and a duplicated block gets a new id of its own (defect 4)', async ( { page } ) => {
-		await logIn( page );
-		await openEditor( page, 902, 'jcore/dynamic-archive', 2 );
-		await page.evaluate( () => {
-			const wp = ( window as unknown as { wp: any } ).wp;
-			const editor = wp.data.dispatch( 'core/block-editor' );
-			const first = wp.data
-				.select( 'core/block-editor' )
-				.getBlocks()
-				.find( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' );
-			editor.duplicateBlocks( [ first.clientId ], false );
-			editor.insertBlock( wp.blocks.createBlock( 'jcore/dynamic-archive' ) );
+		/*
+		 * Defect 4: edit.js calls setAttributes( { instanceId } ) during render with a per-session
+		 * counter (useInstanceId). Opening a post rewrites stored ids and marks the post dirty.
+		 * Correct: an existing instanceId is never rewritten and opening a post changes nothing.
+		 * Fixed in 1.2: a stored id is kept; only an empty id or a later duplicate gets a new one.
+		 */
+		test( 'opening a post in the editor keeps stored instance ids and leaves the post clean (defect 4)', async ( { page } ) => {
+			await logIn( page );
+			await openEditor( page, 902, 'jcore/dynamic-archive', 2 );
+			const state = await page.evaluate( () => {
+				const wp = ( window as unknown as { wp: any } ).wp;
+				return {
+					instanceIds: wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
+						.map( ( block: { attributes: { instanceId: string } } ) => block.attributes.instanceId ),
+					dirty: wp.data.select( 'core/editor' ).isEditedPostDirty(),
+				};
+			} );
+			expect( state ).toEqual( { instanceIds: [ 'first', 'second' ], dirty: false } );
 		} );
-		const instanceIds = () =>
-			page.evaluate( () =>
-				( window as unknown as { wp: any } ).wp.data
+
+		/*
+		 * Defect 4, the other half: a block without an id gets a short random id once, and a copy of a
+		 * block (same id) gets a new id while the original keeps its own.
+		 */
+		test( 'a new block gets a short id and a duplicated block gets a new id of its own (defect 4)', async ( { page } ) => {
+			await logIn( page );
+			await openEditor( page, 902, 'jcore/dynamic-archive', 2 );
+			await page.evaluate( () => {
+				const wp = ( window as unknown as { wp: any } ).wp;
+				const editor = wp.data.dispatch( 'core/block-editor' );
+				const first = wp.data
 					.select( 'core/block-editor' )
 					.getBlocks()
-					.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
-					.map( ( block: { attributes: { instanceId: string } } ) => block.attributes.instanceId )
-			);
-		await expect.poll( async () => ( await instanceIds() ).every( ( id ) => id !== '' ) ).toBe( true );
-		await expect.poll( async () => new Set( await instanceIds() ).size ).toBe( 4 );
-		// Order in the post: first, its copy, second, the new block.
-		const [ first, copy, second, added ] = await instanceIds();
-		expect( [ first, second ] ).toEqual( [ 'first', 'second' ] );
-		expect( copy ).toMatch( /^[a-z0-9]{8}$/ );
-		expect( added ).toMatch( /^[a-z0-9]{8}$/ );
-		// The ids settle: nothing rewrites them again.
-		await page.waitForTimeout( 1000 );
-		expect( await instanceIds() ).toEqual( [ first, copy, second, added ] );
+					.find( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' );
+				editor.duplicateBlocks( [ first.clientId ], false );
+				editor.insertBlock( wp.blocks.createBlock( 'jcore/dynamic-archive' ) );
+			} );
+			const instanceIds = () =>
+				page.evaluate( () =>
+					( window as unknown as { wp: any } ).wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
+						.map( ( block: { attributes: { instanceId: string } } ) => block.attributes.instanceId )
+				);
+			await expect.poll( async () => ( await instanceIds() ).every( ( id ) => id !== '' ) ).toBe( true );
+			await expect.poll( async () => new Set( await instanceIds() ).size ).toBe( 4 );
+			// Order in the post: first, its copy, second, the new block.
+			const [ first, copy, second, added ] = await instanceIds();
+			expect( [ first, second ] ).toEqual( [ 'first', 'second' ] );
+			expect( copy ).toMatch( /^[a-z0-9]{8}$/ );
+			expect( added ).toMatch( /^[a-z0-9]{8}$/ );
+			// The ids settle: nothing rewrites them again.
+			await page.waitForTimeout( 1000 );
+			expect( await instanceIds() ).toEqual( [ first, copy, second, added ] );
+		} );
 	} );
 
 	/*
