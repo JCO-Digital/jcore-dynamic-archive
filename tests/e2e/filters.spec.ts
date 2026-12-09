@@ -1,4 +1,4 @@
-import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor, knownFinding } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor } from './support/archive';
 
 /*
  * /all-controls/ has one archive (instance "all") with every control type:
@@ -163,15 +163,29 @@ test.describe( 'filter controls', () => {
 	/*
 	 * Finding while building the suite: filter-multiselect.twig closes the dropdown with
 	 * data-wp-on-async--click-away, but "click-away" is not a DOM event, so it never fires. The
-	 * dropdown only closes by clicking its own toggle again.
+	 * dropdown only closes by clicking its own toggle again. Fixed in 1.2: the store closes it on a
+	 * click outside or on Escape, also for themes that still have the old template.
 	 */
 	test( 'multiselect: clicking outside closes the dropdown', async ( { page } ) => {
-		knownFinding( 'the multiselect dropdown never closes on a click outside' );
 		const multiselect = region( page, ID ).locator( '.jcore-multiselect' );
 		await multiselect.locator( '.jcore-multiselect__selection' ).click();
 		await expect( multiselect ).toHaveClass( /is-open/ );
 		await page.locator( 'h1' ).click();
 		await expect( multiselect ).not.toHaveClass( /is-open/, { timeout: 2000 } );
+	} );
+
+	test( 'multiselect: Escape closes the dropdown and returns focus to its toggle', async ( { page } ) => {
+		const multiselect = region( page, ID ).locator( '.jcore-multiselect' );
+		const toggle = multiselect.locator( '.jcore-multiselect__selection' );
+		await toggle.click();
+		await expect( multiselect ).toHaveClass( /is-open/ );
+		await multiselect.locator( '.jcore-multiselect__search-input' ).focus();
+		await page.keyboard.press( 'Escape' );
+		await expect( multiselect ).not.toHaveClass( /is-open/, { timeout: 2000 } );
+		await expect( toggle ).toBeFocused();
+		// It opens again after closing this way.
+		await toggle.click();
+		await expect( multiselect ).toHaveClass( /is-open/ );
 	} );
 
 	test( 'sort: choosing an option reorders, resets the page and keeps filters', async ( { page } ) => {

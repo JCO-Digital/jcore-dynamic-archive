@@ -36,6 +36,61 @@ const SEARCH_DELAY = 500;
  */
 const searchTimers = new Map();
 
+/**
+ * Removers for the document listeners of open multiselects, keyed by the
+ * multiselect element.
+ *
+ * @type {WeakMap<Element, Function>}
+ */
+const multiselectListeners = new WeakMap();
+
+/**
+ * Closes an open multiselect on a click outside it or on Escape. This lives in
+ * the store, not in a template directive, so themes with their own copy of
+ * filter-multiselect.twig get it too.
+ *
+ * @param {Element} root    The .jcore-multiselect element.
+ * @param {Element} toggle  The element that opens and closes the dropdown.
+ * @param {Object}  context The multiselect's interactivity context.
+ */
+const watchMultiselect = ( root, toggle, context ) => {
+	const listeners = {
+		click( event ) {
+			if ( ! root.isConnected ) {
+				listeners.stop();
+			} else if ( ! root.contains( event.target ) ) {
+				listeners.close();
+			}
+		},
+		keydown( event ) {
+			if ( event.key !== 'Escape' ) {
+				return;
+			}
+			if ( ! root.isConnected ) {
+				listeners.stop();
+				return;
+			}
+			const hadFocus = root.contains( event.target );
+			listeners.close();
+			if ( hadFocus ) {
+				toggle.focus();
+			}
+		},
+		close() {
+			context.isOpen = false;
+			listeners.stop();
+		},
+		stop() {
+			document.removeEventListener( 'click', listeners.click, true );
+			document.removeEventListener( 'keydown', listeners.keydown, true );
+			multiselectListeners.delete( root );
+		},
+	};
+	document.addEventListener( 'click', listeners.click, true );
+	document.addEventListener( 'keydown', listeners.keydown, true );
+	multiselectListeners.set( root, listeners.stop );
+};
+
 const buildParamName = ( prefix, name ) => {
 	return name ? `${ prefix }-${ name }` : prefix;
 };
@@ -370,7 +425,13 @@ const { state } = store( 'jcore/dynamic-archive', {
 			}
 
 			const context = getContext();
+			const { ref } = getElement();
+			const root = ref.closest( '.jcore-multiselect' ) ?? ref;
 			context.isOpen = ! context.isOpen;
+			multiselectListeners.get( root )?.();
+			if ( context.isOpen ) {
+				watchMultiselect( root, ref, context );
+			}
 		},
 		searchMultiselect( event ) {
 			const element = getElement();
