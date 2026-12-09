@@ -1,23 +1,23 @@
 import { ToggleControl } from '@wordpress/components';
 
-export default function ToggleWrapper({
+export default function ToggleWrapper( {
 	attributeName,
 	checked,
 	setAttributes,
 	children,
 	label,
-}) {
+} ) {
 	return (
-		<div className={'jcore-toggle-component'}>
+		<div className={ 'jcore-toggle-component' }>
 			<ToggleControl
-				checked={checked}
-				onChange={(checked) =>
-					setAttributes({ [attributeName]: checked })
+				checked={ checked }
+				onChange={ ( checked ) =>
+					setAttributes( { [ attributeName ]: checked } )
 				}
-				label={label}
+				label={ label }
 				__nextHasNoMarginBottom
 			/>
-			{checked && children}
+			{ checked && children }
 		</div>
 	);
 }

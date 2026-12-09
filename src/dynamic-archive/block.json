@@ -13,7 +13,7 @@
 		"align": true,
 		"interactivity": true
 	},
-	"usesContext": ["templateSlug"],
+	"usesContext": [ "templateSlug" ],
 	"attributes": {
 		"inherit": {
 			"type": "boolean",
@@ -50,7 +50,7 @@
 		"sticky": {
 			"type": "string",
 			"default": "include",
-			"enum": ["include", "exclude", "only"]
+			"enum": [ "include", "exclude", "only" ]
 		},
 		"columns": {
 			"type": "number",
@@ -81,7 +81,14 @@
 		"orderBy": {
 			"type": "string",
 			"default": "date",
-			"enum": ["date", "post_title", "modified", "author", "ID", "menu_order"]
+			"enum": [
+				"date",
+				"post_title",
+				"modified",
+				"author",
+				"ID",
+				"menu_order"
+			]
 		},
 		"taxonomies": {
 			"type": "array",

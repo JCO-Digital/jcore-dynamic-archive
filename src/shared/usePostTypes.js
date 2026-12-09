@@ -17,24 +17,24 @@ export default function usePostTypes(
 		'postType',
 		queryArgs
 	);
-	const [postTypes, setPostTypes] = useState([]);
+	const [ postTypes, setPostTypes ] = useState( [] );
 
 	const forbiddenPostTypes = applyFilters(
 		'dynamicArchive.forbiddenPostTypes',
-		['attachment']
+		[ 'attachment' ]
 	);
 
-	useEffect(() => {
-		if (records) {
+	useEffect( () => {
+		if ( records ) {
 			setPostTypes(
 				records.filter(
-					(postType) =>
+					( postType ) =>
 						postType.viewable &&
-						!forbiddenPostTypes.includes(postType.slug)
+						! forbiddenPostTypes.includes( postType.slug )
 				)
 			);
 		}
-	}, [records]);
+	}, [ records ] );
 
 	return {
 		postTypes,

@@ -35,7 +35,7 @@ import { settings, layout, funnel } from '@wordpress/icons';
  * Dependencies
  */
 import _debug from 'debug';
-const debug = _debug('latest-posts:Edit');
+const debug = _debug( 'latest-posts:Edit' );
 
 /**
  * Styles
@@ -52,7 +52,7 @@ import { useEffect } from '@wordpress/element';
  *
  * @return {Element} Element to render.
  */
-export default function Edit({ attributes, setAttributes, context }) {
+export default function Edit( { attributes, setAttributes, context } ) {
 	const {
 		postTypes,
 		related,
@@ -68,10 +68,10 @@ export default function Edit({ attributes, setAttributes, context }) {
 		inherit,
 	} = attributes;
 
-	const { isSingular } = getQueryContextFromTemplate(context?.templateSlug);
+	const { isSingular } = getQueryContextFromTemplate( context?.templateSlug );
 
-	if (isSingular === true && inherit) {
-		setAttributes({ inherit: false });
+	if ( isSingular === true && inherit ) {
+		setAttributes( { inherit: false } );
 	}
 
 	const { postTypes: _postTypes, loading: postTypeLoading } = usePostTypes();
@@ -81,185 +81,187 @@ export default function Edit({ attributes, setAttributes, context }) {
 		_postTypes
 	);
 
-	const [taxonomiesLoading, setTaxonomyLoading] = useState(false);
+	const [ taxonomiesLoading, setTaxonomyLoading ] = useState( false );
 
 	const taxonomies = useSelect(
-		(select) => {
-			if (!postTypes || postTypes.length === 0) {
+		( select ) => {
+			if ( ! postTypes || postTypes.length === 0 ) {
 				return [];
 			}
-			setTaxonomyLoading(true);
+			setTaxonomyLoading( true );
 			const allTaxonomies = [];
-			for (const postType of postTypes) {
-				const taxonomies = select(coreDataStore).getTaxonomies({
+			for ( const postType of postTypes ) {
+				const taxonomies = select( coreDataStore ).getTaxonomies( {
 					per_page: -1,
 					type: postType,
-				});
-				if (!taxonomies) {
+				} );
+				if ( ! taxonomies ) {
 					continue;
 				}
-				allTaxonomies.push(...taxonomies);
+				allTaxonomies.push( ...taxonomies );
 			}
-			if (!allTaxonomies) {
-				setTaxonomyLoading(false);
+			if ( ! allTaxonomies ) {
+				setTaxonomyLoading( false );
 				return [];
 			}
-			setTaxonomyLoading(false);
+			setTaxonomyLoading( false );
 			return applyFilters(
 				'jcore.latestPosts.taxonomies',
 				allTaxonomies,
 				postTypes
 			);
 		},
-		[postTypes]
+		[ postTypes ]
 	);
 
-	const maxSelected = applyFilters('jcore.latestPosts.maxSelected', -1);
+	const maxSelected = applyFilters( 'jcore.latestPosts.maxSelected', -1 );
 
-	const handlePostTypesChange = (postType) => {
-		const postTypeIndex = postTypes.indexOf(postType);
-		if (postTypeIndex === -1) {
-			setAttributes({ postTypes: [...postTypes, postType] });
+	const handlePostTypesChange = ( postType ) => {
+		const postTypeIndex = postTypes.indexOf( postType );
+		if ( postTypeIndex === -1 ) {
+			setAttributes( { postTypes: [ ...postTypes, postType ] } );
 		} else {
-			setAttributes({
-				postTypes: postTypes.toSpliced(postTypeIndex, 1),
-			});
+			setAttributes( {
+				postTypes: postTypes.toSpliced( postTypeIndex, 1 ),
+			} );
 		}
 	};
 
-	useEffect(() => {
-		if (!related) {
-			setAttributes({ backfill: false });
+	useEffect( () => {
+		if ( ! related ) {
+			setAttributes( { backfill: false } );
 		}
-	}, [related]);
+	}, [ related ] );
 
 	return (
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={__('Settings', 'jcore-dynamic-archive')}
-					icon={postTypeLoading ? <Spinner size={5} /> : settings}
-					initialOpen={expanded}
+					title={ __( 'Settings', 'jcore-dynamic-archive' ) }
+					icon={ postTypeLoading ? <Spinner size={ 5 } /> : settings }
+					initialOpen={ expanded }
 				>
-					{!isSingular && !related && (
+					{ ! isSingular && ! related && (
 						<ToggleControl
-							label={__(
+							label={ __(
 								'Inherit query from template',
 								'jcore-dynamic-archive'
-							)}
-							checked={inherit}
-							onChange={(checked) =>
-								setAttributes({ inherit: checked })
+							) }
+							checked={ inherit }
+							onChange={ ( checked ) =>
+								setAttributes( { inherit: checked } )
 							}
 							__nextHasNoMarginBottom
 						/>
-					)}
-					{!inherit && !related && (
-						<Spacer marginBottom={6}>
+					) }
+					{ ! inherit && ! related && (
+						<Spacer marginBottom={ 6 }>
 							<VStack>
-								{postTypesToShow.map((postType) => (
+								{ postTypesToShow.map( ( postType ) => (
 									<CheckboxControl
 										disabled={
-											!postTypes.includes(
+											! postTypes.includes(
 												postType.slug
 											) &&
 											maxSelected > 0 &&
 											postTypes.length >= maxSelected
 										}
-										key={postType.slug}
-										label={postType.name}
-										checked={postTypes.includes(
+										key={ postType.slug }
+										label={ postType.name }
+										checked={ postTypes.includes(
 											postType.slug
-										)}
-										onChange={() =>
-											handlePostTypesChange(postType.slug)
+										) }
+										onChange={ () =>
+											handlePostTypesChange(
+												postType.slug
+											)
 										}
 										__nextHasNoMarginBottom
 									/>
-								))}
-								{maxSelected > 0 &&
+								) ) }
+								{ maxSelected > 0 &&
 									postTypes.length >= maxSelected && (
 										<Text>
-											{sprintf(
+											{ sprintf(
 												__(
 													'You have selected the maximum amount of post types. (%s)',
 													'jcore'
 												),
 												maxSelected
-											)}
+											) }
 										</Text>
-									)}
+									) }
 							</VStack>
 						</Spacer>
-					)}
-					{!inherit && (
-						<Spacer marginBottom={6}>
+					) }
+					{ ! inherit && (
+						<Spacer marginBottom={ 6 }>
 							<VStack>
-								{related && (
+								{ related && (
 									<ToggleControl
-										label={__(
+										label={ __(
 											'Backfill with other posts from the same post type',
 											'jcore-dynamic-archive'
-										)}
-										checked={backfill}
-										onChange={(checked) =>
-											setAttributes({
+										) }
+										checked={ backfill }
+										onChange={ ( checked ) =>
+											setAttributes( {
 												backfill: checked,
-											})
+											} )
 										}
-										help={__(
+										help={ __(
 											'If there are not enough related posts, fill the remaining slots with other posts from the same post type.',
 											'jcore-dynamic-archive'
-										)}
+										) }
 										__nextHasNoMarginBottom
 									/>
-								)}
-								{taxonomiesLoading && (
-									<HStack alignment={'left'}>
+								) }
+								{ taxonomiesLoading && (
+									<HStack alignment={ 'left' }>
 										<Spinner />
 										<Text>
-											{__(
+											{ __(
 												'Loading taxonomies...',
 												'jcore-dynamic-archive'
-											)}
+											) }
 										</Text>
 									</HStack>
-								)}
-								{!taxonomiesLoading && (
+								) }
+								{ ! taxonomiesLoading && (
 									<QueryControls
-										numberOfItems={postsPerPage}
-										onNumberOfItemsChange={(value) =>
-											setAttributes({
+										numberOfItems={ postsPerPage }
+										onNumberOfItemsChange={ ( value ) =>
+											setAttributes( {
 												postsPerPage: value,
-											})
+											} )
 										}
-										maxItems={applyFilters(
+										maxItems={ applyFilters(
 											'jcore.latestPosts.maxItems',
 											25
-										)}
-										minItems={1}
-										order={order}
-										orderBy={orderBy}
-										onOrderChange={(value) =>
-											setAttributes({ order: value })
+										) }
+										minItems={ 1 }
+										order={ order }
+										orderBy={ orderBy }
+										onOrderChange={ ( value ) =>
+											setAttributes( { order: value } )
 										}
-										onOrderByChange={(value) =>
-											setAttributes({ orderBy: value })
+										onOrderByChange={ ( value ) =>
+											setAttributes( { orderBy: value } )
 										}
-										onCategoryChange={(value) =>
-											setAttributes({
+										onCategoryChange={ ( value ) =>
+											setAttributes( {
 												category: value.id,
-											})
+											} )
 										}
 									/>
-								)}
-								{postTypes && postTypes.includes('post') && (
+								) }
+								{ postTypes && postTypes.includes( 'post' ) && (
 									<SelectControl
-										label={__(
+										label={ __(
 											'Sticky post behavior',
 											'jcore-dynamic-archive'
-										)}
-										options={[
+										) }
+										options={ [
 											{
 												label: __(
 													'Include',
@@ -281,58 +283,59 @@ export default function Edit({ attributes, setAttributes, context }) {
 												),
 												value: 'only',
 											},
-										]}
-										onChange={(value) =>
-											setAttributes({ sticky: value })
+										] }
+										onChange={ ( value ) =>
+											setAttributes( { sticky: value } )
 										}
-										value={sticky}
+										value={ sticky }
 										__nextHasNoMarginBottom
 										__next40pxDefaultSize
 									/>
-								)}
+								) }
 							</VStack>
 						</Spacer>
-					)}
+					) }
 				</PanelBody>
 				<PanelBody
-					title={__('Layout', 'jcore')}
-					icon={layout}
-					initialOpen={expanded}
+					title={ __( 'Layout', 'jcore' ) }
+					icon={ layout }
+					initialOpen={ expanded }
 				>
 					<RangeControl
-						label={__('Columns', 'jcore-dynamic-archive')}
-						value={columns || 3}
-						onChange={(value) => {
-							if (isNaN(parseInt(value))) {
+						label={ __( 'Columns', 'jcore-dynamic-archive' ) }
+						value={ columns || 3 }
+						onChange={ ( value ) => {
+							if ( isNaN( parseInt( value ) ) ) {
 								return;
 							}
-							setAttributes({ columns: parseInt(value) });
-						}}
-						min={1}
-						max={5}
+							setAttributes( { columns: parseInt( value ) } );
+						} }
+						min={ 1 }
+						max={ 5 }
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>
-				{!related && !inherit && (
+				{ ! related && ! inherit && (
 					<PanelBody
-						title={__('Filters', 'jcore-dynamic-archive')}
-						icon={funnel}
-						initialOpen={expanded}
+						title={ __( 'Filters', 'jcore-dynamic-archive' ) }
+						icon={ funnel }
+						initialOpen={ expanded }
 					>
-						<Spacer marginBottom={6}>
+						<Spacer marginBottom={ 6 }>
 							<VStack>
-								{!taxonomiesLoading &&
-									taxonomies.map((taxonomy) => (
+								{ ! taxonomiesLoading &&
+									taxonomies.map( ( taxonomy ) => (
 										<TaxonomyPicker
-											taxonomySlug={taxonomy.slug}
-											onChange={(value) =>
-												setAttributes({
+											taxonomySlug={ taxonomy.slug }
+											onChange={ ( value ) =>
+												setAttributes( {
 													selectedTaxonomies: {
 														...selectedTaxonomies,
-														[taxonomy.slug]: value,
+														[ taxonomy.slug ]:
+															value,
 													},
-												})
+												} )
 											}
 											value={
 												selectedTaxonomies[
@@ -340,27 +343,32 @@ export default function Edit({ attributes, setAttributes, context }) {
 												] ?? []
 											}
 										/>
-									))}
+									) ) }
 							</VStack>
 						</Spacer>
 					</PanelBody>
-				)}
+				) }
 			</InspectorControls>
-			<div {...useBlockProps()}>
+			<div { ...useBlockProps() }>
 				<RichText
 					tagName="h2"
 					className="wp-block-jcore-latest-posts__heading"
-					value={heading ?? ''}
-					allowedFormats={['core/bold', 'core/italic']}
-					placeholder={__('Latest posts', 'jcore-dynamic-archive')}
-					onChange={(value) => setAttributes({ heading: value })}
+					value={ heading ?? '' }
+					allowedFormats={ [ 'core/bold', 'core/italic' ] }
+					placeholder={ __(
+						'Latest posts',
+						'jcore-dynamic-archive'
+					) }
+					onChange={ ( value ) =>
+						setAttributes( { heading: value } )
+					}
 				/>
 				<div className="jcore-latest-posts__preview">
-					<Disabled isDisabled={true}>
+					<Disabled isDisabled={ true }>
 						<ServerSideRender
 							block="jcore/latest-posts"
-							attributes={attributes}
-							httpMethod={'POST'}
+							attributes={ attributes }
+							httpMethod={ 'POST' }
 						/>
 					</Disabled>
 				</div>

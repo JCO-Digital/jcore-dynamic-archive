@@ -7,7 +7,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { useBlockProps } from '@wordpress/block-editor';
 import { settings, layout, funnel } from '@wordpress/icons';
 import _debug from 'debug';
-const debug = _debug('dynamic-archive:Edit');
+const debug = _debug( 'dynamic-archive:Edit' );
 
 /**
  * Components
@@ -49,7 +49,7 @@ import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
  *
  * @return {Element} Element to render.
  */
-export default function Edit({ attributes, setAttributes, context }) {
+export default function Edit( { attributes, setAttributes, context } ) {
 	const {
 		hideChildren,
 		postType,
@@ -70,124 +70,124 @@ export default function Edit({ attributes, setAttributes, context }) {
 		sortOptions,
 		search,
 	} = attributes;
-	const { isSingular } = useQueryContextFromTemplate(context.templateSlug);
+	const { isSingular } = useQueryContextFromTemplate( context.templateSlug );
 
-	if (isSingular === true) {
-		setAttributes({ inherit: false });
+	if ( isSingular === true ) {
+		setAttributes( { inherit: false } );
 	}
 
-	const instanceId = useInstanceId(Edit);
-	setAttributes({ instanceId: instanceId.toString() });
+	const instanceId = useInstanceId( Edit );
+	setAttributes( { instanceId: instanceId.toString() } );
 
 	// BEGIN: Post Types
 	const { postTypes, loading: postTypeLoading } = usePostTypes();
 
 	const isPostTypeHierarchical = postTypes
-		.filter((p) => p.slug === postType)
-		.some((p) => {
+		.filter( ( p ) => p.slug === postType )
+		.some( ( p ) => {
 			return p.hierarchical;
-		});
+		} );
 
-	const handlePostTypeChange = (value) => {
-		setAttributes({
+	const handlePostTypeChange = ( value ) => {
+		setAttributes( {
 			postType: value,
 			taxonomies: [],
 			filterTypes: {},
 			filterTypesChild: {},
 			hierarchicalFilter: {},
 			forcedCategories: {},
-		});
+		} );
 	};
 	// END: Post Types
 
 	// BEGIN: Per Page
-	const _sitePerPage = useSiteSetting('posts_per_page', 5);
-	useEffect(() => {
-		if (attributes.perPage) {
+	const _sitePerPage = useSiteSetting( 'posts_per_page', 5 );
+	useEffect( () => {
+		if ( attributes.perPage ) {
 			return;
 		}
-		setAttributes({ perPage: _sitePerPage });
-	}, [_sitePerPage]);
+		setAttributes( { perPage: _sitePerPage } );
+	}, [ _sitePerPage ] );
 	// END: Per Page
 
 	// BEGIN: Order
 	const { order, orderBy } = attributes;
 	const orderOptions = [
-		{ label: __('Ascending', 'jcore-dynamic-archive'), value: 'ASC' },
-		{ label: __('Descending', 'jcore-dynamic-archive'), value: 'DESC' },
+		{ label: __( 'Ascending', 'jcore-dynamic-archive' ), value: 'ASC' },
+		{ label: __( 'Descending', 'jcore-dynamic-archive' ), value: 'DESC' },
 	];
 	const orderByOptions = [
-		{ label: __('Date', 'jcore-dynamic-archive'), value: 'date' },
-		{ label: __('Title', 'jcore-dynamic-archive'), value: 'post_title' },
-		{ label: __('Modified', 'jcore-dynamic-archive'), value: 'modified' },
-		{ label: __('Author', 'jcore-dynamic-archive'), value: 'author' },
-		{ label: __('ID', 'jcore-dynamic-archive'), value: 'ID' },
+		{ label: __( 'Date', 'jcore-dynamic-archive' ), value: 'date' },
+		{ label: __( 'Title', 'jcore-dynamic-archive' ), value: 'post_title' },
+		{ label: __( 'Modified', 'jcore-dynamic-archive' ), value: 'modified' },
+		{ label: __( 'Author', 'jcore-dynamic-archive' ), value: 'author' },
+		{ label: __( 'ID', 'jcore-dynamic-archive' ), value: 'ID' },
 		{
-			label: __('Menu order', 'jcore-dynamic-archive'),
+			label: __( 'Menu order', 'jcore-dynamic-archive' ),
 			value: 'menu_order',
 		},
 	];
 	// END: Order
 
 	// BEGIN: Taxonomies
-	const [taxonomyOptions, setTaxonomyOptions] = useState([]);
+	const [ taxonomyOptions, setTaxonomyOptions ] = useState( [] );
 
 	const { taxonomies: _taxonomies, loading: taxonomiesLoading } =
-		useTaxonomies(postType);
+		useTaxonomies( postType );
 
-	useEffect(() => {
-		if (_taxonomies) {
-			const filteredTaxonomies = _taxonomies.map((taxonomy) => ({
+	useEffect( () => {
+		if ( _taxonomies ) {
+			const filteredTaxonomies = _taxonomies.map( ( taxonomy ) => ( {
 				label: taxonomy.name,
 				value: taxonomy.slug,
 				id: taxonomy.slug,
 				hierarchical: taxonomy.hierarchical,
-			}));
-			setTaxonomyOptions(filteredTaxonomies ?? []);
-			const newStoredTaxonomies = taxonomies.filter((taxonomy) =>
-				filteredTaxonomies.map((t) => t.value).includes(taxonomy)
+			} ) );
+			setTaxonomyOptions( filteredTaxonomies ?? [] );
+			const newStoredTaxonomies = taxonomies.filter( ( taxonomy ) =>
+				filteredTaxonomies.map( ( t ) => t.value ).includes( taxonomy )
 			);
-			setAttributes({ taxonomies: newStoredTaxonomies });
+			setAttributes( { taxonomies: newStoredTaxonomies } );
 		} else {
-			setTaxonomyOptions([]);
+			setTaxonomyOptions( [] );
 		}
-	}, [_taxonomies]);
+	}, [ _taxonomies ] );
 
 	const availableSortOptions = [
 		{
-			label: __('Date ↓', 'jcore-dynamic-archive'),
+			label: __( 'Date ↓', 'jcore-dynamic-archive' ),
 			value: 'date-DESC',
 		},
 		{
-			label: __('Date ↑', 'jcore-dynamic-archive'),
+			label: __( 'Date ↑', 'jcore-dynamic-archive' ),
 			value: 'date-ASC',
 		},
 		{
-			label: __('Title ↑', 'jcore-dynamic-archive'),
+			label: __( 'Title ↑', 'jcore-dynamic-archive' ),
 			value: 'title-ASC',
 		},
 		{
-			label: __('Title ↓', 'jcore-dynamic-archive'),
+			label: __( 'Title ↓', 'jcore-dynamic-archive' ),
 			value: 'title-DESC',
 		},
-		...taxonomyOptions.flatMap((t) => [
+		...taxonomyOptions.flatMap( ( t ) => [
 			{
-				label: `${t.label} ↑`,
-				value: `tax:${t.value}-ASC`,
+				label: `${ t.label } ↑`,
+				value: `tax:${ t.value }-ASC`,
 			},
 			{
-				label: `${t.label} ↓`,
-				value: `tax:${t.value}-DESC`,
+				label: `${ t.label } ↓`,
+				value: `tax:${ t.value }-DESC`,
 			},
-		]),
+		] ),
 	];
 
 	const filterTypesOptions = [
-		{ label: __('Checkbox', 'jcore-dynamic-archive'), value: 'checkbox' },
-		{ label: __('Radio', 'jcore-dynamic-archive'), value: 'radio' },
-		{ label: __('Dropdown', 'jcore-dynamic-archive'), value: 'dropdown' },
+		{ label: __( 'Checkbox', 'jcore-dynamic-archive' ), value: 'checkbox' },
+		{ label: __( 'Radio', 'jcore-dynamic-archive' ), value: 'radio' },
+		{ label: __( 'Dropdown', 'jcore-dynamic-archive' ), value: 'dropdown' },
 		{
-			label: __('Multiselect', 'jcore-dynamic-archive'),
+			label: __( 'Multiselect', 'jcore-dynamic-archive' ),
 			value: 'multiselect',
 		},
 	];
@@ -196,114 +196,120 @@ export default function Edit({ attributes, setAttributes, context }) {
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={__('Settings', 'jcore-dynamic-archive')}
-					icon={postTypeLoading ? <Spinner size={5} /> : settings}
+					title={ __( 'Settings', 'jcore-dynamic-archive' ) }
+					icon={ postTypeLoading ? <Spinner size={ 5 } /> : settings }
 				>
-					{!isSingular && (
+					{ ! isSingular && (
 						<ToggleControl
-							label={__(
+							label={ __(
 								'Inherit settings from query',
 								'jcore-dynamic-archive'
-							)}
-							checked={inherit}
-							onChange={(checked) =>
-								setAttributes({ inherit: checked })
+							) }
+							checked={ inherit }
+							onChange={ ( checked ) =>
+								setAttributes( { inherit: checked } )
 							}
 						/>
-					)}
+					) }
 					<VStack
-						spacing={4}
-						className={'jcore__dynamic-archive-post-type'}
+						spacing={ 4 }
+						className={ 'jcore__dynamic-archive-post-type' }
 					>
-						<HStack spacing={2}>
-							{!inherit && (
+						<HStack spacing={ 2 }>
+							{ ! inherit && (
 								<SelectControl
-									label={__(
+									label={ __(
 										'Post Type',
 										'jcore-dynamic-archive'
-									)}
-									value={postType}
-									options={postTypes.map((postType) => ({
+									) }
+									value={ postType }
+									options={ postTypes.map( ( postType ) => ( {
 										label: postType.name,
 										value: postType.slug,
-									}))}
-									onChange={handlePostTypeChange}
+									} ) ) }
+									onChange={ handlePostTypeChange }
 									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 								/>
-							)}
-							{postTypeLoading && <Spinner />}
+							) }
+							{ postTypeLoading && <Spinner /> }
 						</HStack>
-						{!inherit && isPostTypeHierarchical && (
+						{ ! inherit && isPostTypeHierarchical && (
 							<ToggleControl
-								label={__(
+								label={ __(
 									'Hide children',
 									'jcore-dynamic-archive'
-								)}
-								checked={hideChildren}
-								onChange={(checked) =>
-									setAttributes({ hideChildren: checked })
+								) }
+								checked={ hideChildren }
+								onChange={ ( checked ) =>
+									setAttributes( { hideChildren: checked } )
 								}
 							/>
-						)}
+						) }
 						<ToggleControl
-							label={__(
+							label={ __(
 								'Show all languages',
 								'jcore-dynamic-archive'
-							)}
-							checked={showAllLanguages}
-							onChange={(checked) =>
-								setAttributes({ showAllLanguages: checked })
+							) }
+							checked={ showAllLanguages }
+							onChange={ ( checked ) =>
+								setAttributes( { showAllLanguages: checked } )
 							}
 						/>
 					</VStack>
 					<ToggleWrapper
-						label={__('Show pagination', 'jcore-dynamic-archive')}
-						checked={showPagination}
-						setAttributes={setAttributes}
+						label={ __(
+							'Show pagination',
+							'jcore-dynamic-archive'
+						) }
+						checked={ showPagination }
+						setAttributes={ setAttributes }
 						attributeName="showPagination"
 					>
 						<ToggleControl
-							label={__(
+							label={ __(
 								'Infinite scroll',
 								'jcore-dynamic-archive'
-							)}
-							checked={infiniteScroll}
-							onChange={(checked) =>
-								setAttributes({ infiniteScroll: checked })
+							) }
+							checked={ infiniteScroll }
+							onChange={ ( checked ) =>
+								setAttributes( { infiniteScroll: checked } )
 							}
 							__nextHasNoMarginBottom
 						/>
 					</ToggleWrapper>
-					{!inherit && (
+					{ ! inherit && (
 						<>
 							<SelectControl
-								label={__('Order', 'jcore-dynamic-archive')}
-								value={order}
-								options={orderOptions}
-								onChange={(value) =>
-									setAttributes({ order: value })
+								label={ __( 'Order', 'jcore-dynamic-archive' ) }
+								value={ order }
+								options={ orderOptions }
+								onChange={ ( value ) =>
+									setAttributes( { order: value } )
 								}
 								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
 							<SelectControl
-								label={__('Order by', 'jcore-dynamic-archive')}
-								value={orderBy}
-								options={orderByOptions}
-								onChange={(value) =>
-									setAttributes({ orderBy: value })
+								label={ __(
+									'Order by',
+									'jcore-dynamic-archive'
+								) }
+								value={ orderBy }
+								options={ orderByOptions }
+								onChange={ ( value ) =>
+									setAttributes( { orderBy: value } )
 								}
 								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
-							{postType === 'post' && (
+							{ postType === 'post' && (
 								<SelectControl
-									label={__(
+									label={ __(
 										'Sticky post behavior',
 										'jcore-dynamic-archive'
-									)}
-									options={[
+									) }
+									options={ [
 										{
 											label: __(
 												'Include',
@@ -325,158 +331,168 @@ export default function Edit({ attributes, setAttributes, context }) {
 											),
 											value: 'only',
 										},
-									]}
-									onChange={(value) =>
-										setAttributes({ sticky: value })
+									] }
+									onChange={ ( value ) =>
+										setAttributes( { sticky: value } )
 									}
-									value={sticky}
+									value={ sticky }
 									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 								/>
-							)}
+							) }
 						</>
-					)}
+					) }
 				</PanelBody>
 				<PanelBody
-					title={__('Layout', 'jcore-dynamic-archive')}
-					icon={layout}
+					title={ __( 'Layout', 'jcore-dynamic-archive' ) }
+					icon={ layout }
 				>
 					<ToggleControl
-						label={__('Masonry Grid', 'jcore-dynamic-archive')}
-						checked={masonryGrid}
-						onChange={(checked) =>
-							setAttributes({ masonryGrid: checked })
+						label={ __( 'Masonry Grid', 'jcore-dynamic-archive' ) }
+						checked={ masonryGrid }
+						onChange={ ( checked ) =>
+							setAttributes( { masonryGrid: checked } )
 						}
 						__nextHasNoMarginBottom
 					/>
 					<RangeControl
-						label={__('Columns', 'jcore-dynamic-archive')}
-						value={columns || 3}
-						onChange={(value) => {
-							if (isNaN(parseInt(value))) {
+						label={ __( 'Columns', 'jcore-dynamic-archive' ) }
+						value={ columns || 3 }
+						onChange={ ( value ) => {
+							if ( isNaN( parseInt( value ) ) ) {
 								return;
 							}
-							setAttributes({ columns: parseInt(value) });
-						}}
-						min={1}
-						max={4}
+							setAttributes( { columns: parseInt( value ) } );
+						} }
+						min={ 1 }
+						max={ 4 }
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 					<TextControl
-						label={__('Posts per Page', 'jcore-dynamic-archive')}
-						value={perPage || _sitePerPage}
-						onChange={(value) => {
-							if (isNaN(parseInt(value))) {
+						label={ __(
+							'Posts per Page',
+							'jcore-dynamic-archive'
+						) }
+						value={ perPage || _sitePerPage }
+						onChange={ ( value ) => {
+							if ( isNaN( parseInt( value ) ) ) {
 								return;
 							}
-							setAttributes({ perPage: parseInt(value) });
-						}}
+							setAttributes( { perPage: parseInt( value ) } );
+						} }
 						type="number"
-						min={1}
-						max={100}
+						min={ 1 }
+						max={ 100 }
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>
 				<PanelBody
-					title={__('Sorting', 'jcore-dynamic-archive')}
+					title={ __( 'Sorting', 'jcore-dynamic-archive' ) }
 					icon="sort"
 				>
 					<ToggleControl
-						label={__('Show sorting', 'jcore-dynamic-archive')}
-						checked={showSort}
-						onChange={(checked) =>
-							setAttributes({ showSort: checked })
+						label={ __( 'Show sorting', 'jcore-dynamic-archive' ) }
+						checked={ showSort }
+						onChange={ ( checked ) =>
+							setAttributes( { showSort: checked } )
 						}
 						__nextHasNoMarginBottom
 					/>
-					{showSort && (
+					{ showSort && (
 						<VStack>
 							<p>
-								{__(
+								{ __(
 									'Options to show in dropdown',
 									'jcore-dynamic-archive'
-								)}
+								) }
 							</p>
-							{availableSortOptions.map((option) => (
+							{ availableSortOptions.map( ( option ) => (
 								<CheckboxControl
-									key={option.value}
-									label={option.label}
-									checked={sortOptions.includes(option.value)}
-									onChange={(checked) => {
+									key={ option.value }
+									label={ option.label }
+									checked={ sortOptions.includes(
+										option.value
+									) }
+									onChange={ ( checked ) => {
 										const newOptions = checked
-											? [...sortOptions, option.value]
+											? [ ...sortOptions, option.value ]
 											: sortOptions.filter(
-													(v) => v !== option.value
+													( v ) => v !== option.value
 											  );
-										setAttributes({
+										setAttributes( {
 											sortOptions: newOptions,
-										});
-									}}
+										} );
+									} }
 									__nextHasNoMarginBottom
 								/>
-							))}
+							) ) }
 						</VStack>
-					)}
+					) }
 				</PanelBody>
-				{!inherit && (
+				{ ! inherit && (
 					<PanelBody
-						title={__('Filters', 'jcore-dynamic-archive')}
-						icon={taxonomiesLoading ? <Spinner size={5} /> : funnel}
+						title={ __( 'Filters', 'jcore-dynamic-archive' ) }
+						icon={
+							taxonomiesLoading ? <Spinner size={ 5 } /> : funnel
+						}
 					>
 						<ToggleWrapper
-							label={__('Text search', 'jcore-dynamic-archive')}
-							checked={search}
-							setAttributes={setAttributes}
+							label={ __(
+								'Text search',
+								'jcore-dynamic-archive'
+							) }
+							checked={ search }
+							setAttributes={ setAttributes }
 							attributeName="search"
 						>
 							<TextControl
-								label={__(
+								label={ __(
 									'Text search label',
 									'jcore-dynamic-archive'
-								)}
-								value={attributes.searchLabel}
-								onChange={(value) =>
-									setAttributes({ searchLabel: value })
+								) }
+								value={ attributes.searchLabel }
+								onChange={ ( value ) =>
+									setAttributes( { searchLabel: value } )
 								}
 								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
 						</ToggleWrapper>
-						{!taxonomiesLoading && (
+						{ ! taxonomiesLoading && (
 							<>
-								{taxonomyOptions.length > 0 && (
+								{ taxonomyOptions.length > 0 && (
 									<p>Filters to show</p>
-								)}
-								{taxonomyOptions.length === 0 && (
+								) }
+								{ taxonomyOptions.length === 0 && (
 									<p>
 										No filters available for selected post
 										type
 									</p>
-								)}
+								) }
 								<VStack>
-									{taxonomyOptions.map((taxonomy) => (
+									{ taxonomyOptions.map( ( taxonomy ) => (
 										<FlexItem
-											key={taxonomy.id}
-											className={'jcore-taxonomy-item'}
+											key={ taxonomy.id }
+											className={ 'jcore-taxonomy-item' }
 										>
 											<CheckboxControl
-												label={__(
+												label={ __(
 													taxonomy.label,
 													'jcore-dynamic-archive'
-												)}
-												checked={taxonomies.includes(
+												) }
+												checked={ taxonomies.includes(
 													taxonomy.value
-												)}
-												onChange={(_checked) =>
-													setAttributes({
+												) }
+												onChange={ ( _checked ) =>
+													setAttributes( {
 														taxonomies:
 															taxonomies.includes(
 																taxonomy.value
 															)
 																? taxonomies.filter(
-																		(t) =>
+																		( t ) =>
 																			t !==
 																			taxonomy.value
 																  )
@@ -484,43 +500,45 @@ export default function Edit({ attributes, setAttributes, context }) {
 																		...taxonomies,
 																		taxonomy.value,
 																  ],
-													})
+													} )
 												}
 												__nextHasNoMarginBottom
 											/>
-											{taxonomies.includes(
+											{ taxonomies.includes(
 												taxonomy.value
 											) && (
 												<>
-													{taxonomy.hierarchical && (
+													{ taxonomy.hierarchical && (
 														<ToggleControl
-															label={__(
+															label={ __(
 																'Hierarchical filter',
 																'jcore-dynamic-archive'
-															)}
-															help={__(
+															) }
+															help={ __(
 																'If enabled, child categories will be hidden until parent category is selected',
 																'jcore-dynamic-archive'
-															)}
+															) }
 															checked={
 																hierarchicalFilter[
 																	taxonomy
 																		.value
 																] ?? false
 															}
-															onChange={(value) =>
-																setAttributes({
+															onChange={ (
+																value
+															) =>
+																setAttributes( {
 																	hierarchicalFilter:
 																		{
 																			...hierarchicalFilter,
-																			[taxonomy.value]:
+																			[ taxonomy.value ]:
 																				value,
 																		},
-																})
+																} )
 															}
 															__nextHasNoMarginBottom
 														/>
-													)}
+													) }
 													<SelectControl
 														label={
 															hierarchicalFilter[
@@ -543,26 +561,28 @@ export default function Edit({ attributes, setAttributes, context }) {
 														options={
 															filterTypesOptions
 														}
-														onChange={(value) => {
-															setAttributes({
+														onChange={ (
+															value
+														) => {
+															setAttributes( {
 																filterTypes: {
 																	...filterTypes,
-																	[taxonomy.value]:
+																	[ taxonomy.value ]:
 																		value,
 																},
-															});
-														}}
+															} );
+														} }
 														__nextHasNoMarginBottom
 														__next40pxDefaultSize
 													/>
-													{hierarchicalFilter[
+													{ hierarchicalFilter[
 														taxonomy.value
 													] && (
 														<SelectControl
-															label={__(
+															label={ __(
 																'Filter type (Child categories)',
 																'jcore-dynamic-archive'
-															)}
+															) }
 															value={
 																filterTypesChild[
 																	taxonomy
@@ -572,35 +592,35 @@ export default function Edit({ attributes, setAttributes, context }) {
 															options={
 																filterTypesOptions
 															}
-															onChange={(
+															onChange={ (
 																value
 															) => {
-																setAttributes({
+																setAttributes( {
 																	filterTypesChild:
 																		{
 																			...filterTypesChild,
-																			[taxonomy.value]:
+																			[ taxonomy.value ]:
 																				value,
 																		},
-																});
-															}}
+																} );
+															} }
 															__nextHasNoMarginBottom
 															__next40pxDefaultSize
 														/>
-													)}
+													) }
 													<TaxonomyPicker
 														taxonomySlug={
 															taxonomy.value
 														}
-														onChange={(value) =>
-															setAttributes({
+														onChange={ ( value ) =>
+															setAttributes( {
 																forcedCategories:
 																	{
 																		...forcedCategories,
-																		[taxonomy.value]:
+																		[ taxonomy.value ]:
 																			value,
 																	},
-															})
+															} )
 														}
 														value={
 															forcedCategories[
@@ -609,21 +629,21 @@ export default function Edit({ attributes, setAttributes, context }) {
 														}
 													></TaxonomyPicker>
 												</>
-											)}
+											) }
 										</FlexItem>
-									))}
+									) ) }
 								</VStack>
 							</>
-						)}
+						) }
 					</PanelBody>
-				)}
+				) }
 			</InspectorControls>
-			<div {...useBlockProps()}>
-				<Disabled isDisabled={true}>
+			<div { ...useBlockProps() }>
+				<Disabled isDisabled={ true }>
 					<ServerSideRender
 						block="jcore/dynamic-archive"
-						attributes={attributes}
-						httpMethod={'POST'}
+						attributes={ attributes }
+						httpMethod={ 'POST' }
 					/>
 				</Disabled>
 			</div>

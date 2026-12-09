@@ -1,4 +1,4 @@
-export function parseArgs(defaultArgs, args) {
+export function parseArgs( defaultArgs, args ) {
 	return {
 		...defaultArgs,
 		...args,

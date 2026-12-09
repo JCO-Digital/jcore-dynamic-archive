@@ -33,12 +33,12 @@ const variations = [
 				</svg>
 			),
 		},
-		isActive: ['related'],
+		isActive: [ 'related' ],
 		description: 'Related posts block',
 		attributes: {
 			related: true,
 		},
-		scope: ['inserter', 'transform'],
+		scope: [ 'inserter', 'transform' ],
 	},
 ];
 

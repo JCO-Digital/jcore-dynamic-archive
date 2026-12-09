@@ -5,24 +5,24 @@
  * @param {string} templateSlug Current template slug based on context.
  * @return {Object} An object with isSingular and templateType properties.
  */
-export default function getQueryContextFromTemplate(templateSlug) {
+export default function getQueryContextFromTemplate( templateSlug ) {
 	// In the Post Editor, the template slug is not available.
-	if (!templateSlug) {
+	if ( ! templateSlug ) {
 		return { isSingular: true };
 	}
 	let isSingular = false;
 	let templateType = templateSlug === 'wp' ? 'custom' : templateSlug;
-	const singularTemplates = ['404', 'blank', 'single', 'page', 'custom'];
-	const templateTypeFromSlug = templateSlug.includes('-')
-		? templateSlug.split('-', 1)[0]
+	const singularTemplates = [ '404', 'blank', 'single', 'page', 'custom' ];
+	const templateTypeFromSlug = templateSlug.includes( '-' )
+		? templateSlug.split( '-', 1 )[ 0 ]
 		: templateSlug;
-	const queryFromTemplateSlug = templateSlug.includes('-')
-		? templateSlug.split('-').slice(1).join('-')
+	const queryFromTemplateSlug = templateSlug.includes( '-' )
+		? templateSlug.split( '-' ).slice( 1 ).join( '-' )
 		: '';
-	if (queryFromTemplateSlug) {
+	if ( queryFromTemplateSlug ) {
 		templateType = templateTypeFromSlug;
 	}
-	isSingular = singularTemplates.includes(templateType);
+	isSingular = singularTemplates.includes( templateType );
 
 	return { isSingular, templateType };
 }

@@ -41,39 +41,39 @@ import './editor.scss';
  * @param {Array} terms Term records.
  * @return {Array<{value: number, label: string}>} Combobox options.
  */
-function getTermOptions(terms) {
-	const byId = new Map(terms.map((term) => [term.id, term]));
-	const getLabel = (term, depth = 0) => {
-		const parent = byId.get(term.parent);
+function getTermOptions( terms ) {
+	const byId = new Map( terms.map( ( term ) => [ term.id, term ] ) );
+	const getLabel = ( term, depth = 0 ) => {
+		const parent = byId.get( term.parent );
 		return parent && depth < 10
-			? `${getLabel(parent, depth + 1)} › ${term.name}`
+			? `${ getLabel( parent, depth + 1 ) } › ${ term.name }`
 			: term.name;
 	};
 	return terms
-		.map((term) => ({ value: term.id, label: getLabel(term) }))
-		.sort((a, b) => a.label.localeCompare(b.label));
+		.map( ( term ) => ( { value: term.id, label: getLabel( term ) } ) )
+		.sort( ( a, b ) => a.label.localeCompare( b.label ) );
 }
 
-function TermSelect({ taxonomy, termId, onChange }) {
-	const { taxonomyRecords, loading } = useTaxonomyRecords(taxonomy.slug, {
+function TermSelect( { taxonomy, termId, onChange } ) {
+	const { taxonomyRecords, loading } = useTaxonomyRecords( taxonomy.slug, {
 		per_page: -1,
 		_fields: 'id,name,parent',
-	});
+	} );
 
 	return (
 		<ComboboxControl
-			label={taxonomy.labels?.singular_name ?? taxonomy.name}
+			label={ taxonomy.labels?.singular_name ?? taxonomy.name }
 			help={
 				loading
-					? __('Loading…', 'jcore-dynamic-archive')
+					? __( 'Loading…', 'jcore-dynamic-archive' )
 					: __(
 							'Start typing to filter the list.',
 							'jcore-dynamic-archive'
-						)
+					  )
 			}
-			value={termId || null}
-			options={getTermOptions(taxonomyRecords ?? [])}
-			onChange={(value) => onChange(value ? Number(value) : 0)}
+			value={ termId || null }
+			options={ getTermOptions( taxonomyRecords ?? [] ) }
+			onChange={ ( value ) => onChange( value ? Number( value ) : 0 ) }
 			__next40pxDefaultSize
 			__nextHasNoMarginBottom
 		/>
@@ -91,7 +91,7 @@ function TermSelect({ taxonomy, termId, onChange }) {
  *
  * @return {Element} Element to render.
  */
-export default function Edit({ attributes, setAttributes }) {
+export default function Edit( { attributes, setAttributes } ) {
 	const {
 		mode,
 		postIds,
@@ -109,41 +109,50 @@ export default function Edit({ attributes, setAttributes }) {
 
 	const taxonomies = applyFilters(
 		'jcore.postPicker.taxonomies',
-		(allTaxonomies ?? []).filter(
-			(item) =>
+		( allTaxonomies ?? [] ).filter(
+			( item ) =>
 				item.visibility?.publicly_queryable &&
-				item.types?.some((type) => type !== 'attachment')
+				item.types?.some( ( type ) => type !== 'attachment' )
 		)
 	);
-	const selectedTaxonomy = taxonomies.find((item) => item.slug === taxonomy);
+	const selectedTaxonomy = taxonomies.find(
+		( item ) => item.slug === taxonomy
+	);
 
-	const changeMode = (value) => {
+	const changeMode = ( value ) => {
 		const next = { mode: value };
-		if (value === 'term' && !selectedTaxonomy && taxonomies.length > 0) {
+		if ( value === 'term' && ! selectedTaxonomy && taxonomies.length > 0 ) {
 			next.taxonomy = (
-				taxonomies.find((item) => item.slug === 'category') ??
-				taxonomies[0]
+				taxonomies.find( ( item ) => item.slug === 'category' ) ??
+				taxonomies[ 0 ]
 			).slug;
 			next.termId = 0;
 		}
-		setAttributes(next);
+		setAttributes( next );
 	};
 
 	const isConfigured =
-		mode === 'term' ? Boolean(selectedTaxonomy && termId) : postIds.length > 0;
+		mode === 'term'
+			? Boolean( selectedTaxonomy && termId )
+			: postIds.length > 0;
 
 	return (
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={__('Content', 'jcore-dynamic-archive')}
-					icon={taxonomiesLoading ? <Spinner size={5} /> : settings}
+					title={ __( 'Content', 'jcore-dynamic-archive' ) }
+					icon={
+						taxonomiesLoading ? <Spinner size={ 5 } /> : settings
+					}
 				>
-					<VStack spacing={6}>
+					<VStack spacing={ 6 }>
 						<RadioControl
-							label={__('What to show', 'jcore-dynamic-archive')}
-							selected={mode}
-							options={[
+							label={ __(
+								'What to show',
+								'jcore-dynamic-archive'
+							) }
+							selected={ mode }
+							options={ [
 								{
 									label: __(
 										'Posts I pick',
@@ -158,27 +167,27 @@ export default function Edit({ attributes, setAttributes }) {
 									),
 									value: 'term',
 								},
-							]}
-							onChange={changeMode}
+							] }
+							onChange={ changeMode }
 						/>
-						{mode === 'posts' && (
+						{ mode === 'posts' && (
 							<PostPicker
-								value={postIds}
-								onChange={(value) =>
-									setAttributes({ postIds: value })
+								value={ postIds }
+								onChange={ ( value ) =>
+									setAttributes( { postIds: value } )
 								}
 							/>
-						)}
-						{mode === 'term' && (
+						) }
+						{ mode === 'term' && (
 							<>
 								<SelectControl
-									label={__(
+									label={ __(
 										'Kind of category',
 										'jcore-dynamic-archive'
-									)}
-									value={taxonomy}
-									options={[
-										...(selectedTaxonomy
+									) }
+									value={ taxonomy }
+									options={ [
+										...( selectedTaxonomy
 											? []
 											: [
 													{
@@ -189,95 +198,97 @@ export default function Edit({ attributes, setAttributes }) {
 														value: '',
 														disabled: true,
 													},
-												]),
-										...taxonomies.map((item) => ({
+											  ] ),
+										...taxonomies.map( ( item ) => ( {
 											label: item.name,
 											value: item.slug,
-										})),
-									]}
-									onChange={(value) =>
-										setAttributes({
+										} ) ),
+									] }
+									onChange={ ( value ) =>
+										setAttributes( {
 											taxonomy: value,
 											termId: 0,
-										})
+										} )
 									}
 									__next40pxDefaultSize
 									__nextHasNoMarginBottom
 								/>
-								{selectedTaxonomy && (
+								{ selectedTaxonomy && (
 									<TermSelect
-										key={selectedTaxonomy.slug}
-										taxonomy={selectedTaxonomy}
-										termId={termId}
-										onChange={(value) =>
-											setAttributes({ termId: value })
+										key={ selectedTaxonomy.slug }
+										taxonomy={ selectedTaxonomy }
+										termId={ termId }
+										onChange={ ( value ) =>
+											setAttributes( { termId: value } )
 										}
 									/>
-								)}
+								) }
 								<QueryControls
-									numberOfItems={postsPerPage}
-									onNumberOfItemsChange={(value) =>
-										setAttributes({ postsPerPage: value })
+									numberOfItems={ postsPerPage }
+									onNumberOfItemsChange={ ( value ) =>
+										setAttributes( { postsPerPage: value } )
 									}
-									minItems={1}
-									maxItems={applyFilters(
+									minItems={ 1 }
+									maxItems={ applyFilters(
 										'jcore.postPicker.maxItems',
 										25
-									)}
-									order={order}
-									orderBy={orderBy}
-									onOrderChange={(value) =>
-										setAttributes({ order: value })
+									) }
+									order={ order }
+									orderBy={ orderBy }
+									onOrderChange={ ( value ) =>
+										setAttributes( { order: value } )
 									}
-									onOrderByChange={(value) =>
-										setAttributes({ orderBy: value })
+									onOrderByChange={ ( value ) =>
+										setAttributes( { orderBy: value } )
 									}
 								/>
 							</>
-						)}
+						) }
 					</VStack>
 				</PanelBody>
 				<PanelBody
-					title={__('Layout', 'jcore-dynamic-archive')}
-					icon={layout}
+					title={ __( 'Layout', 'jcore-dynamic-archive' ) }
+					icon={ layout }
 				>
 					<RangeControl
-						label={__('Columns', 'jcore-dynamic-archive')}
-						value={columns || 3}
-						onChange={(value) => {
-							if (isNaN(parseInt(value))) {
+						label={ __( 'Columns', 'jcore-dynamic-archive' ) }
+						value={ columns || 3 }
+						onChange={ ( value ) => {
+							if ( isNaN( parseInt( value ) ) ) {
 								return;
 							}
-							setAttributes({ columns: parseInt(value) });
-						}}
-						min={1}
-						max={5}
+							setAttributes( { columns: parseInt( value ) } );
+						} }
+						min={ 1 }
+						max={ 5 }
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>
 			</InspectorControls>
-			<div {...useBlockProps()}>
+			<div { ...useBlockProps() }>
 				<RichText
 					tagName="h2"
 					className="wp-block-jcore-post-picker__heading"
-					aria-label={__('Heading', 'jcore-dynamic-archive')}
-					value={heading ?? ''}
-					allowedFormats={[]}
+					aria-label={ __( 'Heading', 'jcore-dynamic-archive' ) }
+					value={ heading ?? '' }
+					allowedFormats={ [] }
 					withoutInteractiveFormatting
-					placeholder={__(
+					placeholder={ __(
 						'Add a heading (optional)',
 						'jcore-dynamic-archive'
-					)}
-					onChange={(value) => setAttributes({ heading: value })}
+					) }
+					onChange={ ( value ) =>
+						setAttributes( { heading: value } )
+					}
 				/>
-				{isConfigured ? (
+				{ isConfigured ? (
 					<div className="jcore-post-picker__preview">
-						<Disabled isDisabled={true}>
+						<Disabled isDisabled={ true }>
 							<ServerSideRender
 								block="jcore/post-picker"
-								attributes={attributes}
-								httpMethod={'POST'}
+								attributes={ attributes }
+								httpMethod={ 'POST' }
 							/>
 						</Disabled>
 					</div>
@@ -286,21 +297,21 @@ export default function Edit({ attributes, setAttributes }) {
 					// Placeholder announces and would talk over the picker's own
 					// messages, e.g. when the last post is removed.
 					<Placeholder
-						label={__('Post picker', 'jcore-dynamic-archive')}
+						label={ __( 'Post picker', 'jcore-dynamic-archive' ) }
 					>
 						<p className="components-placeholder__instructions">
-							{mode === 'term'
+							{ mode === 'term'
 								? __(
 										'Choose a category in the block settings.',
 										'jcore-dynamic-archive'
-									)
+								  )
 								: __(
 										'Pick the posts to show in the block settings.',
 										'jcore-dynamic-archive'
-									)}
+								  ) }
 						</p>
 					</Placeholder>
-				)}
+				) }
 			</div>
 		</>
 	);

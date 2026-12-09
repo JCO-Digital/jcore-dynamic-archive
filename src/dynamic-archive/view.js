@@ -10,7 +10,7 @@ import qs from 'qs';
 import { cloneDeep } from 'es-toolkit/object';
 import { debounce } from 'es-toolkit/function';
 import _debug from 'debug';
-const debug = _debug('dynamic-archive:frontend');
+const debug = _debug( 'dynamic-archive:frontend' );
 
 /** @typedef {string} TaxonomyName */
 /** @typedef {string} FilterName */
@@ -18,24 +18,24 @@ const debug = _debug('dynamic-archive:frontend');
 /** @typedef {Record<TaxonomyName, TaxonomyValues>} TaxonomyState */
 /** @typedef {Record<FilterName, TaxonomyState>} FilterState */
 
-const buildParamName = (instanceId, name) => {
-	return name ? `${state.prefix}-${name}` : state.prefix;
+const buildParamName = ( instanceId, name ) => {
+	return name ? `${ state.prefix }-${ name }` : state.prefix;
 };
 
-const isValidLink = (ref) =>
+const isValidLink = ( ref ) =>
 	ref &&
 	ref instanceof window.HTMLAnchorElement &&
 	ref.href &&
-	(!ref.target || ref.target === '_self') &&
+	( ! ref.target || ref.target === '_self' ) &&
 	ref.origin === window.location.origin;
 
-const isValidEvent = (event) =>
+const isValidEvent = ( event ) =>
 	event.button === 0 && // Left clicks only.
-	!event.metaKey && // Open in new tab (Mac).
-	!event.ctrlKey && // Open in new tab (Windows).
-	!event.altKey && // Download.
-	!event.shiftKey &&
-	!event.defaultPrevented;
+	! event.metaKey && // Open in new tab (Mac).
+	! event.ctrlKey && // Open in new tab (Windows).
+	! event.altKey && // Download.
+	! event.shiftKey &&
+	! event.defaultPrevented;
 
 /**
  * Parses required attributes from a filter element.
@@ -44,19 +44,43 @@ const isValidEvent = (event) =>
  * @param {HTMLAttributes} attributes
  * @returns {[*,*]}
  */
-const parseAttributes = (event, ref, attributes) => {
-	const type = getNestedValue(attributes, ['data-filter-type'], undefined);
-	if (type === 'dropdown' || type === 'multiselect') {
-		const taxonomyName = getNestedValue(attributes, ['data-taxonomy'], undefined);
-		let value = getNestedValue(event, ['target', 'value'], undefined);
-		if (type === 'multiselect' && event.target && event.target.multiple) {
-			value = Array.from(event.target.selectedOptions).map((option) => option.value);
+const parseAttributes = ( event, ref, attributes ) => {
+	const type = getNestedValue(
+		attributes,
+		[ 'data-filter-type' ],
+		undefined
+	);
+	if ( type === 'dropdown' || type === 'multiselect' ) {
+		const taxonomyName = getNestedValue(
+			attributes,
+			[ 'data-taxonomy' ],
+			undefined
+		);
+		let value = getNestedValue( event, [ 'target', 'value' ], undefined );
+		if ( type === 'multiselect' && event.target && event.target.multiple ) {
+			value = Array.from( event.target.selectedOptions ).map(
+				( option ) => option.value
+			);
 		}
-		return [type, taxonomyName, value, getNestedValue(attributes, ['data-is-child'], false)];
+		return [
+			type,
+			taxonomyName,
+			value,
+			getNestedValue( attributes, [ 'data-is-child' ], false ),
+		];
 	}
-	const taxonomyName = getNestedValue(attributes, ['data-taxonomy'], undefined);
-	const value = getNestedValue(attributes, ['data-term'], undefined);
-	return [type, taxonomyName, value, getNestedValue(attributes, ['data-is-child'], false)];
+	const taxonomyName = getNestedValue(
+		attributes,
+		[ 'data-taxonomy' ],
+		undefined
+	);
+	const value = getNestedValue( attributes, [ 'data-term' ], undefined );
+	return [
+		type,
+		taxonomyName,
+		value,
+		getNestedValue( attributes, [ 'data-is-child' ], false ),
+	];
 };
 
 /**
@@ -71,7 +95,7 @@ const parseAttributes = (event, ref, attributes) => {
  * @param {any} value - The value to filter by.
  * @returns {string} - The url to navigate to.
  */
-const buildFilterUrl = ({
+const buildFilterUrl = ( {
 	blockId,
 	isInfiniteScroll,
 	currentPage,
@@ -81,45 +105,45 @@ const buildFilterUrl = ({
 	value,
 	skipSetup = false,
 	paramName = 'taxonomy',
-}) => {
-	const taxonomyKey = buildParamName(blockId, paramName);
+} ) => {
+	const taxonomyKey = buildParamName( blockId, paramName );
 
-	if (!skipSetup) setupFilter(filterState, taxonomyKey, taxonomyName);
+	if ( ! skipSetup ) setupFilter( filterState, taxonomyKey, taxonomyName );
 
-	switch (type) {
+	switch ( type ) {
 		case 'checkbox':
 		case 'multiselect-pill':
-			handleToggle(filterState, taxonomyKey, taxonomyName, value);
+			handleToggle( filterState, taxonomyKey, taxonomyName, value );
 			break;
 		case 'multiselect':
-			filterState[taxonomyKey][taxonomyName] = value;
+			filterState[ taxonomyKey ][ taxonomyName ] = value;
 			break;
 		case 'radio':
 		case 'dropdown':
-			handleRadio(filterState, taxonomyKey, taxonomyName, value);
+			handleRadio( filterState, taxonomyKey, taxonomyName, value );
 			break;
 		case 'text':
-			handleText(filterState, taxonomyKey, value);
+			handleText( filterState, taxonomyKey, value );
 			break;
 		default:
 			break;
 	}
 
-	const url = new URL(window.location.href);
-	const parsedUrl = qs.parse(url.search.replaceAll('?', ''));
+	const url = new URL( window.location.href );
+	const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
 	let urlState = {
 		...parsedUrl,
 		...filterState,
 	};
-	const parsedPage = parseInt(currentPage);
-	if (isInfiniteScroll && !isNaN(parsedPage) && parsedPage > 1) {
-		urlState[buildParamName(blockId, 'archive-paged')] = currentPage;
+	const parsedPage = parseInt( currentPage );
+	if ( isInfiniteScroll && ! isNaN( parsedPage ) && parsedPage > 1 ) {
+		urlState[ buildParamName( blockId, 'archive-paged' ) ] = currentPage;
 	} else {
-		delete urlState[buildParamName(blockId, 'archive-paged')];
+		delete urlState[ buildParamName( blockId, 'archive-paged' ) ];
 	}
-	url.search = qs.stringify(urlState, {
+	url.search = qs.stringify( urlState, {
 		encode: false,
-	});
+	} );
 	return url.toString();
 };
 
@@ -131,15 +155,15 @@ const buildFilterUrl = ({
  * @param {any} defaultValue
  * @returns {unknown}
  */
-const getNestedValue = (obj, keys, defaultValue = undefined) => {
+const getNestedValue = ( obj, keys, defaultValue = undefined ) => {
 	const key = keys.shift();
-	if (!keys.length) {
-		return obj[key];
+	if ( ! keys.length ) {
+		return obj[ key ];
 	}
-	if (!obj[key]) {
+	if ( ! obj[ key ] ) {
 		return defaultValue;
 	}
-	return getNestedValue(obj[key], keys, defaultValue);
+	return getNestedValue( obj[ key ], keys, defaultValue );
 };
 
 /**
@@ -149,12 +173,12 @@ const getNestedValue = (obj, keys, defaultValue = undefined) => {
  * @param {string} taxonomyKey - The taxonomy key
  * @param {string} taxonomyName - The taxonomy name
  */
-const setupFilter = (filters, taxonomyKey, taxonomyName) => {
-	if (!filters[taxonomyKey]) {
-		filters[taxonomyKey] = {};
+const setupFilter = ( filters, taxonomyKey, taxonomyName ) => {
+	if ( ! filters[ taxonomyKey ] ) {
+		filters[ taxonomyKey ] = {};
 	}
-	if (!filters[taxonomyKey][taxonomyName]) {
-		filters[taxonomyKey][taxonomyName] = [];
+	if ( ! filters[ taxonomyKey ][ taxonomyName ] ) {
+		filters[ taxonomyKey ][ taxonomyName ] = [];
 	}
 };
 
@@ -167,13 +191,16 @@ const setupFilter = (filters, taxonomyKey, taxonomyName) => {
  *
  * @returns {void}
  */
-const handleToggle = (filters, taxonomyKey, taxonomyName, value) => {
-	if (filters[taxonomyKey][taxonomyName].includes(value)) {
-		filters[taxonomyKey][taxonomyName] = filters[taxonomyKey][taxonomyName].filter(
-			(item) => item !== value
-		);
+const handleToggle = ( filters, taxonomyKey, taxonomyName, value ) => {
+	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
+		filters[ taxonomyKey ][ taxonomyName ] = filters[ taxonomyKey ][
+			taxonomyName
+		].filter( ( item ) => item !== value );
 	} else {
-		filters[taxonomyKey][taxonomyName] = [...(filters[taxonomyKey][taxonomyName] || []), value];
+		filters[ taxonomyKey ][ taxonomyName ] = [
+			...( filters[ taxonomyKey ][ taxonomyName ] || [] ),
+			value,
+		];
 	}
 };
 
@@ -186,170 +213,193 @@ const handleToggle = (filters, taxonomyKey, taxonomyName, value) => {
  *
  * @returns {void}
  */
-const handleRadio = (filters, taxonomyKey, taxonomyName, value) => {
+const handleRadio = ( filters, taxonomyKey, taxonomyName, value ) => {
 	// If value is empty, clear the filter.
-	if (!value) {
-		filters[taxonomyKey][taxonomyName] = [];
+	if ( ! value ) {
+		filters[ taxonomyKey ][ taxonomyName ] = [];
 		return;
 	}
-	const currentChildren = state.children[taxonomyName] ?? [];
-	const isChild = currentChildren.includes(parseInt(value));
+	const currentChildren = state.children[ taxonomyName ] ?? [];
+	const isChild = currentChildren.includes( parseInt( value ) );
 	// If the value is already in the filters, remove it
-	if (filters[taxonomyKey][taxonomyName].includes(value)) {
+	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
 		// If the value is a child, then only remove the child (since we don't want to remove the parent)
-		if (isChild) {
-			filters[taxonomyKey][taxonomyName] = filters[taxonomyKey][taxonomyName].filter(
-				(term) => term !== value
-			);
+		if ( isChild ) {
+			filters[ taxonomyKey ][ taxonomyName ] = filters[ taxonomyKey ][
+				taxonomyName
+			].filter( ( term ) => term !== value );
 			return;
 		}
-		filters[taxonomyKey][taxonomyName] = [];
-	} else if (isChild) {
+		filters[ taxonomyKey ][ taxonomyName ] = [];
+	} else if ( isChild ) {
 		// If the value is a child term, then add it (don't overwrite the parent)
-		filters[taxonomyKey][taxonomyName] = [...(filters[taxonomyKey][taxonomyName] || []), value];
+		filters[ taxonomyKey ][ taxonomyName ] = [
+			...( filters[ taxonomyKey ][ taxonomyName ] || [] ),
+			value,
+		];
 	} else {
 		// If the value is a parent term, then overwrite the filters.
-		filters[taxonomyKey][taxonomyName] = [value];
+		filters[ taxonomyKey ][ taxonomyName ] = [ value ];
 	}
 };
 
-const handleText = (filters, taxonomyKey, value) => {
-	if (!value) {
-		filters[taxonomyKey] = [];
+const handleText = ( filters, taxonomyKey, value ) => {
+	if ( ! value ) {
+		filters[ taxonomyKey ] = [];
 		return;
 	}
-	filters[taxonomyKey] = value;
+	filters[ taxonomyKey ] = value;
 };
 
-const { state } = store('jcore/dynamic-archive', {
+const { state } = store( 'jcore/dynamic-archive', {
 	state: {
 		get children() {
 			const context = getContext();
-			if (!context.terms) {
+			if ( ! context.terms ) {
 				return {};
 			}
-			return Object.entries(context.terms).reduce((acc, [taxonomyName, taxonomy]) => {
-				if (!taxonomy.hierarchical) {
+			return Object.entries( context.terms ).reduce(
+				( acc, [ taxonomyName, taxonomy ] ) => {
+					if ( ! taxonomy.hierarchical ) {
+						return acc;
+					}
+					const children = taxonomy.terms
+						.filter( ( term ) => term.isChild )
+						.map( ( term ) => term.id );
+					if ( children.length > 0 ) {
+						acc[ taxonomyName ] = children;
+					}
 					return acc;
-				}
-				const children = taxonomy.terms
-					.filter((term) => term.isChild)
-					.map((term) => term.id);
-				if (children.length > 0) {
-					acc[taxonomyName] = children;
-				}
-				return acc;
-			}, {});
+				},
+				{}
+			);
 		},
 		get filterTypes() {
 			const context = getContext();
-			if (!context.terms) {
+			if ( ! context.terms ) {
 				return {};
 			}
-			return Object.entries(context.terms).reduce((acc, [taxonomyName, taxonomy]) => {
-				let types = {
-					type: taxonomy.filterType,
-				};
-				if (taxonomy.hierarchical) {
-					types = {
-						...types,
-						childType: taxonomy.filterTypeChild,
+			return Object.entries( context.terms ).reduce(
+				( acc, [ taxonomyName, taxonomy ] ) => {
+					let types = {
+						type: taxonomy.filterType,
 					};
-				}
-				acc[taxonomyName] = types;
-				return acc;
-			}, {});
+					if ( taxonomy.hierarchical ) {
+						types = {
+							...types,
+							childType: taxonomy.filterTypeChild,
+						};
+					}
+					acc[ taxonomyName ] = types;
+					return acc;
+				},
+				{}
+			);
 		},
 	},
 	actions: {
-		*sortChange(event) {
+		*sortChange( event ) {
 			const context = getContext();
 			const { filters, blockId } = context;
-			const sortKey = buildParamName(blockId, 'sort');
+			const sortKey = buildParamName( blockId, 'sort' );
 			context.currentSort = event.target.value;
-			filters[sortKey] = event.target.value;
+			filters[ sortKey ] = event.target.value;
 
-			const url = new URL(window.location.href);
-			const parsedUrl = qs.parse(url.search.replaceAll('?', ''));
+			const url = new URL( window.location.href );
+			const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
 			const urlState = {
 				...parsedUrl,
 				...filters,
 			};
-			delete urlState[buildParamName(blockId, 'archive-paged')];
+			delete urlState[ buildParamName( blockId, 'archive-paged' ) ];
 
-			url.search = qs.stringify(urlState, {
+			url.search = qs.stringify( urlState, {
 				encode: false,
-			});
+			} );
 			const newUrl = url.toString();
 
 			context.isLoading = true;
-			const { actions } = yield import('@wordpress/interactivity-router');
-			yield actions.navigate(newUrl);
+			const { actions } = yield import(
+				'@wordpress/interactivity-router'
+			);
+			yield actions.navigate( newUrl );
 			context.isLoading = false;
 		},
-		toggleMultiselect(event) {
+		toggleMultiselect( event ) {
 			const context = getContext();
-			if (event.target.closest('.jcore-multiselect__pill')) {
+			if ( event.target.closest( '.jcore-multiselect__pill' ) ) {
 				return;
 			}
 
-			if (event.type === 'keydown') {
+			if ( event.type === 'keydown' ) {
 				const isToggleKey =
-					event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
-				if (!isToggleKey) {
+					event.key === 'Enter' ||
+					event.key === ' ' ||
+					event.key === 'Spacebar';
+				if ( ! isToggleKey ) {
 					return;
 				}
 				event.preventDefault();
 			}
 
-			context.isOpen = !context.isOpen;
+			context.isOpen = ! context.isOpen;
 		},
-		searchMultiselect(event) {
+		searchMultiselect( event ) {
 			const element = getElement();
 			const searchTerm = event.target.value.toLowerCase();
-			const dropdown = element.ref.closest('.jcore-multiselect');
-			if (!dropdown) return;
+			const dropdown = element.ref.closest( '.jcore-multiselect' );
+			if ( ! dropdown ) return;
 
-			const options = dropdown.querySelectorAll('.jcore-multiselect__option');
-			options.forEach((option) => {
-				const termName = option.getAttribute('data-term-name') || '';
-				if (termName.includes(searchTerm)) {
+			const options = dropdown.querySelectorAll(
+				'.jcore-multiselect__option'
+			);
+			options.forEach( ( option ) => {
+				const termName = option.getAttribute( 'data-term-name' ) || '';
+				if ( termName.includes( searchTerm ) ) {
 					option.style.display = 'flex';
 				} else {
 					option.style.display = 'none';
 				}
-			});
+			} );
 		},
-		*filterChange(event) {
+		*filterChange( event ) {
 			const element = getElement();
 			const { attributes } = element;
 
 			const isDisabled =
-				getNestedValue(attributes, ['data-disabled'], 'false') === 'true' ||
-				getNestedValue(attributes, ['aria-disabled'], 'false') === 'true';
-			if (isDisabled) {
+				getNestedValue( attributes, [ 'data-disabled' ], 'false' ) ===
+					'true' ||
+				getNestedValue( attributes, [ 'aria-disabled' ], 'false' ) ===
+					'true';
+			if ( isDisabled ) {
 				return;
 			}
 
-			if (event.type === 'keydown') {
+			if ( event.type === 'keydown' ) {
 				const isActivationKey =
-					event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
-				if (!isActivationKey) {
+					event.key === 'Enter' ||
+					event.key === ' ' ||
+					event.key === 'Spacebar';
+				if ( ! isActivationKey ) {
 					return;
 				}
 				event.preventDefault();
 			}
 
 			event.stopPropagation();
-			const [type, taxonomyName, value] = parseAttributes(event, element.ref, attributes);
+			const [ type, taxonomyName, value ] = parseAttributes(
+				event,
+				element.ref,
+				attributes
+			);
 			// Bail early if we don't have a taxonomy name.
-			if (!taxonomyName) {
+			if ( ! taxonomyName ) {
 				return;
 			}
 			const context = getContext();
 			const { filters, blockId, isInfiniteScroll, currentPage } = context;
 			// TODO: Figure out if we need this, or we can use the exported context in the functions.
-			const newUrl = buildFilterUrl({
+			const newUrl = buildFilterUrl( {
 				blockId,
 				type,
 				filterState: filters,
@@ -357,20 +407,23 @@ const { state } = store('jcore/dynamic-archive', {
 				value,
 				isInfiniteScroll,
 				currentPage,
-			});
+			} );
 			context.isLoading = true;
-			const { actions } = yield import('@wordpress/interactivity-router');
-			yield actions.navigate(newUrl);
+			const { actions } = yield import(
+				'@wordpress/interactivity-router'
+			);
+			yield actions.navigate( newUrl );
 			context.isLoading = false;
 		},
-		*searchInputChange(event) {
+		*searchInputChange( event ) {
 			const debouncedSearch = debounce(
-				withScope(async (event) => {
+				withScope( async ( event ) => {
 					const value = event.target.value;
 					const context = getContext();
 
-					const { filters, blockId, isInfiniteScroll, currentPage } = context;
-					const newUrl = buildFilterUrl({
+					const { filters, blockId, isInfiniteScroll, currentPage } =
+						context;
+					const newUrl = buildFilterUrl( {
 						blockId,
 						type: 'text',
 						filterState: filters,
@@ -379,39 +432,41 @@ const { state } = store('jcore/dynamic-archive', {
 						currentPage,
 						skipSetup: true,
 						paramName: 'search',
-					});
+					} );
 					context.searchTerm = value;
 					context.isLoading = true;
-					const { actions } = await import('@wordpress/interactivity-router');
-					await actions.navigate(newUrl);
+					const { actions } = await import(
+						'@wordpress/interactivity-router'
+					);
+					await actions.navigate( newUrl );
 					context.isLoading = false;
-				}),
+				} ),
 				500
 			); // 200ms debounce
-			debouncedSearch(event);
+			debouncedSearch( event );
 		},
-		*prefetchFilter(event) {
+		*prefetchFilter( event ) {
 			const element = getElement();
 			/** @type {HTMLLabelElement} */
 			const ref = element.ref;
-			if (ref.tagName !== 'LABEL') {
+			if ( ref.tagName !== 'LABEL' ) {
 				return;
 			}
 			const labelTarget = ref.htmlFor;
-			const target = document.getElementById(labelTarget);
-			if (!target) {
+			const target = document.getElementById( labelTarget );
+			if ( ! target ) {
 				return;
 			}
-			const taxonomyName = target.getAttribute('data-taxonomy');
-			const value = target.getAttribute('data-term');
-			const type = target.getAttribute('data-filter-type');
-			if (!taxonomyName || !value || !type) {
+			const taxonomyName = target.getAttribute( 'data-taxonomy' );
+			const value = target.getAttribute( 'data-term' );
+			const type = target.getAttribute( 'data-filter-type' );
+			if ( ! taxonomyName || ! value || ! type ) {
 				return;
 			}
 			const context = getContext();
 			const { blockId, filters, isInfiniteScroll, currentPage } = context;
-			const fakeFilter = cloneDeep(filters);
-			const newUrl = buildFilterUrl({
+			const fakeFilter = cloneDeep( filters );
+			const newUrl = buildFilterUrl( {
 				blockId,
 				type,
 				filterState: fakeFilter,
@@ -419,60 +474,68 @@ const { state } = store('jcore/dynamic-archive', {
 				value,
 				isInfiniteScroll,
 				currentPage,
-			});
+			} );
 			context.isPrefetching = true;
-			const { actions } = yield import('@wordpress/interactivity-router');
-			yield actions.prefetch(newUrl);
+			const { actions } = yield import(
+				'@wordpress/interactivity-router'
+			);
+			yield actions.prefetch( newUrl );
 			context.isPrefetching = false;
 		},
-		*pageChange(event) {
+		*pageChange( event ) {
 			const element = getElement();
 			const context = getContext();
 			/** @type {HTMLAnchorElement} */
 			const ref = element.ref;
-			const parentEl = ref.closest('[data-wp-interactive="jcore/dynamic-archive"]');
-			if (!isValidLink(ref) || !isValidEvent(event)) {
+			const parentEl = ref.closest(
+				'[data-wp-interactive="jcore/dynamic-archive"]'
+			);
+			if ( ! isValidLink( ref ) || ! isValidEvent( event ) ) {
 				return;
 			}
 			event.preventDefault();
 			yield splitTask();
 			context.isLoading = true;
-			const { actions } = yield import('@wordpress/interactivity-router');
-			yield actions.navigate(ref.href);
+			const { actions } = yield import(
+				'@wordpress/interactivity-router'
+			);
+			yield actions.navigate( ref.href );
 			context.isLoading = false;
-			if (!context.isInfiniteScroll && parentEl) {
-				parentEl.scrollIntoView({
+			if ( ! context.isInfiniteScroll && parentEl ) {
+				parentEl.scrollIntoView( {
 					behavior: 'smooth',
-				});
+				} );
 			}
 		},
-		*prefetchPage(event) {
+		*prefetchPage( event ) {
 			const element = getElement();
 			const context = getContext();
 			/** @type {HTMLAnchorElement} */
 			const ref = element.ref;
-			if (!isValidLink(ref) || !isValidEvent(event)) {
+			if ( ! isValidLink( ref ) || ! isValidEvent( event ) ) {
 				return;
 			}
 			context.isPrefetching = true;
-			const { actions } = yield import('@wordpress/interactivity-router');
-			yield actions.prefetch(ref.href);
+			const { actions } = yield import(
+				'@wordpress/interactivity-router'
+			);
+			yield actions.prefetch( ref.href );
 			context.isPrefetching = false;
 		},
-		*labelKeyDown(event) {
+		*labelKeyDown( event ) {
 			const element = getElement();
 			const context = getContext();
 			/** @type {HTMLLabelElement} */
 			const ref = element.ref;
-			if (ref.tagName !== 'LABEL') {
+			if ( ref.tagName !== 'LABEL' ) {
 				return;
 			}
 			const target = ref.htmlFor;
-			const input = document.getElementById(target);
-			if (!input) {
+			const input = document.getElementById( target );
+			if ( ! input ) {
 				return;
 			}
-			if (event.keyCode === 13 || event.keyCode === 32) {
+			if ( event.keyCode === 13 || event.keyCode === 32 ) {
 				input.click();
 				event.preventDefault();
 				event.stopPropagation();
@@ -484,23 +547,23 @@ const { state } = store('jcore/dynamic-archive', {
 			// Handles updating the current page number from the server.
 			const context = getContext();
 			const serverContext = getServerContext();
-			if (!serverContext) {
+			if ( ! serverContext ) {
 				return;
 			}
-			if (serverContext.currentPage) {
-				if (!isNaN(parseInt(serverContext.currentPage))) {
-					context.currentPage = parseInt(serverContext.currentPage);
+			if ( serverContext.currentPage ) {
+				if ( ! isNaN( parseInt( serverContext.currentPage ) ) ) {
+					context.currentPage = parseInt( serverContext.currentPage );
 				}
 			}
-			if (serverContext.terms) {
+			if ( serverContext.terms ) {
 				context.terms = serverContext.terms;
 			}
-			if (serverContext.filters) {
+			if ( serverContext.filters ) {
 				context.filters = serverContext.filters;
 			}
-			if (typeof serverContext.currentSort !== 'undefined') {
+			if ( typeof serverContext.currentSort !== 'undefined' ) {
 				context.currentSort = serverContext.currentSort;
 			}
 		},
 	},
-});
+} );

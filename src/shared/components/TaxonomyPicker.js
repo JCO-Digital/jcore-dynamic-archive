@@ -18,25 +18,25 @@ import useTaxonomy from '../useTaxonomy';
  * @returns {ReactElement}
  * @constructor
  */
-export default function TaxonomyPicker({ taxonomySlug, onChange, value }) {
-	const [taxonomyList, setTaxonomyList] = useState([]);
-	const [visibleTaxonomyList, setVisibleTaxonomyList] = useState({});
-	const [internalValue, setInternalValue] = useState([]);
+export default function TaxonomyPicker( { taxonomySlug, onChange, value } ) {
+	const [ taxonomyList, setTaxonomyList ] = useState( [] );
+	const [ visibleTaxonomyList, setVisibleTaxonomyList ] = useState( {} );
+	const [ internalValue, setInternalValue ] = useState( [] );
 
-	useEffect(() => {
+	useEffect( () => {
 		// Here we go through the currently selected IDs and map them to the "string" value id###name
-		if (value && Object.keys(visibleTaxonomyList).length > 0) {
+		if ( value && Object.keys( visibleTaxonomyList ).length > 0 ) {
 			const mappedValues = value
-				.map((v) => {
-					const found = visibleTaxonomyList[v];
-					return found ? `${v}###${found.name}` : undefined;
-				})
-				.filter((v) => v !== undefined);
-			setInternalValue(mappedValues);
+				.map( ( v ) => {
+					const found = visibleTaxonomyList[ v ];
+					return found ? `${ v }###${ found.name }` : undefined;
+				} )
+				.filter( ( v ) => v !== undefined );
+			setInternalValue( mappedValues );
 		}
-	}, [value, visibleTaxonomyList]);
+	}, [ value, visibleTaxonomyList ] );
 
-	const { taxonomy, loading: loadingTaxonomy } = useTaxonomy(taxonomySlug);
+	const { taxonomy, loading: loadingTaxonomy } = useTaxonomy( taxonomySlug );
 	const { taxonomyRecords, loading: loadingRecords } = useTaxonomyRecords(
 		taxonomySlug,
 		{
@@ -44,32 +44,32 @@ export default function TaxonomyPicker({ taxonomySlug, onChange, value }) {
 		}
 	);
 
-	useEffect(() => {
-		if (taxonomyRecords) {
+	useEffect( () => {
+		if ( taxonomyRecords ) {
 			const mappedRecords = taxonomyRecords.map(
-				(record) => `${record.id}###${record.name}`
+				( record ) => `${ record.id }###${ record.name }`
 			);
 			const mappedVisibleRecord = {};
-			taxonomyRecords.forEach((term) => {
-				mappedVisibleRecord[term.id.toString()] = {
+			taxonomyRecords.forEach( ( term ) => {
+				mappedVisibleRecord[ term.id.toString() ] = {
 					slug: term.slug,
 					name: term.name,
 				};
-			});
+			} );
 			// Used for the suggestions
-			setTaxonomyList(mappedRecords);
+			setTaxonomyList( mappedRecords );
 			// This is used to map the currently selected values
 			// (ids) -> to the correct internal values (id###name)
-			setVisibleTaxonomyList(mappedVisibleRecord);
+			setVisibleTaxonomyList( mappedVisibleRecord );
 		}
-	}, [taxonomyRecords]);
+	}, [ taxonomyRecords ] );
 
 	// Converts the selected values (id###name) to just the id. (filters out "empty" values)
-	const handleChange = (values) => {
+	const handleChange = ( values ) => {
 		const mappedValues = values
-			.map((value) => value.split('###')[0])
+			.map( ( value ) => value.split( '###' )[ 0 ] )
 			.filter(
-				(value) =>
+				( value ) =>
 					value !== '' &&
 					value !== undefined &&
 					value !== null &&
@@ -77,9 +77,9 @@ export default function TaxonomyPicker({ taxonomySlug, onChange, value }) {
 					value !== 'undefined'
 			);
 		const mappedRecords = mappedValues
-			.map((value) => value ?? undefined)
-			.filter((value) => value !== undefined);
-		onChange(mappedRecords);
+			.map( ( value ) => value ?? undefined )
+			.filter( ( value ) => value !== undefined );
+		onChange( mappedRecords );
 	};
 
 	return (
@@ -89,14 +89,14 @@ export default function TaxonomyPicker({ taxonomySlug, onChange, value }) {
 					__experimentalExpandOnFocus
 					__next40pxDefaultSize
 					__nextHasNoMarginBottom
-					displayTransform={(token) => {
-						const [_id, name] = token.split('###');
+					displayTransform={ ( token ) => {
+						const [ _id, name ] = token.split( '###' );
 						return name ?? '';
-					}}
-					suggestions={taxonomyList}
-					value={internalValue}
-					onChange={handleChange}
-					label={`${sprintf(
+					} }
+					suggestions={ taxonomyList }
+					value={ internalValue }
+					onChange={ handleChange }
+					label={ `${ sprintf(
 						// translators: The label of the taxonomy.
 						_x(
 							'Show only items with selected: %s',
@@ -104,14 +104,14 @@ export default function TaxonomyPicker({ taxonomySlug, onChange, value }) {
 							'jcore-dynamic-archive'
 						),
 						taxonomy.name
-					)}`}
+					) }` }
 				/>
 			</FlexBlock>
-			{(loadingTaxonomy || loadingRecords) && (
+			{ ( loadingTaxonomy || loadingRecords ) && (
 				<FlexItem>
 					<Spinner />
 				</FlexItem>
-			)}
+			) }
 		</Flex>
 	);
 }

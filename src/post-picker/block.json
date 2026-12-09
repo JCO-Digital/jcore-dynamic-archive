@@ -7,13 +7,13 @@
 	"category": "widgets",
 	"icon": "list-view",
 	"description": "Show posts you pick, or the newest posts in a category.",
-	"keywords": ["posts", "pick", "select", "category", "term"],
+	"keywords": [ "posts", "pick", "select", "category", "term" ],
 	"example": {},
 	"attributes": {
 		"mode": {
 			"type": "string",
 			"default": "posts",
-			"enum": ["posts", "term"]
+			"enum": [ "posts", "term" ]
 		},
 		"postIds": {
 			"type": "array",
@@ -37,17 +37,17 @@
 		"orderBy": {
 			"type": "string",
 			"default": "date",
-			"enum": ["date", "title"]
+			"enum": [ "date", "title" ]
 		},
 		"order": {
 			"type": "string",
 			"default": "desc",
-			"enum": ["asc", "desc"]
+			"enum": [ "asc", "desc" ]
 		},
 		"columns": {
 			"type": "number",
 			"default": 3,
-			"enum": [1, 2, 3, 4, 5]
+			"enum": [ 1, 2, 3, 4, 5 ]
 		},
 		"heading": {
 			"type": "string",
