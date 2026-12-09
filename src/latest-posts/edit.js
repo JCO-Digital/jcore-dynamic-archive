@@ -328,6 +328,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 								{ ! taxonomiesLoading &&
 									taxonomies.map( ( taxonomy ) => (
 										<TaxonomyPicker
+											key={ taxonomy.slug }
 											taxonomySlug={ taxonomy.slug }
 											onChange={ ( value ) =>
 												setAttributes( {
