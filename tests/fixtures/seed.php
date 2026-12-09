@@ -11,7 +11,7 @@
  *   terms  10-43    (inserted with explicit ids, see fixture_term())
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
- *   pages  900-911
+ *   pages  900-912
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -318,6 +318,7 @@ $jcore_da_pages = array(
 	array( 909, 'post-picker', 'Post picker', array() ),
 	array( 910, 'override-numbered', 'Pagination override', array() ),
 	array( 911, 'slug-faceted', 'Slug mode and faceted', array( '_jcore_da_fixture_slug_mode' => '1', '_jcore_da_fixture_faceted' => '1' ) ),
+	array( 912, 'term-usage', 'Term usage by post type', array( '_jcore_da_fixture_term_usage' => '1' ) ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {

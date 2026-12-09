@@ -31,7 +31,7 @@ anonymous visitor and the test suite see).
 | --- | --- |
 | `.wp/blueprint.json` | Blueprint: constants, plugin and theme activation, seed |
 | `tests/playground.mjs` | Starts the CLI with the mounts; shared with `playwright.config.ts` |
-| `tests/fixtures/seed.php` | Fixed content: users 2-4, terms 10-43, posts 101-130, projects 201-214, pages 900-911 |
+| `tests/fixtures/seed.php` | Fixed content: users 2-4, terms 10-43, posts 101-130, projects 201-214, pages 900-912 |
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
 | `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig` |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |
@@ -39,7 +39,8 @@ anonymous visitor and the test suite see).
 
 Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_slug_mode` turns on `jcore_dynamic_archive_taxonomy_field_type = slug`, and
-`_jcore_da_fixture_faceted` turns on `jcore_dynamic_archive_taxonomies_filter_query_aware`.
+`_jcore_da_fixture_faceted` turns on `jcore_dynamic_archive_taxonomies_filter_query_aware`, and
+`_jcore_da_fixture_term_usage` turns on `jcore_dynamic_archive_use_post_type_term_usage`.
 
 ## Test suite (Playwright, Chromium only)
 
@@ -72,7 +73,7 @@ always starts fresh ones. Booting takes a minute or two per version.
 | `e2e/override.spec.ts` | the child theme's `pagination.twig` override |
 | `e2e/inherit.spec.ts` | inherit on category, tag, author and post type archives |
 | `e2e/url-state.spec.ts` | reload, back and forward |
-| `e2e/modes.spec.ts` | slug mode, faceted mode |
+| `e2e/modes.spec.ts` | slug mode, faceted mode, post type term usage |
 | `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above) |
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
 | `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |

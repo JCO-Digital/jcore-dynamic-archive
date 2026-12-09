@@ -157,6 +157,15 @@ const groups: Record< string, Case[] > = {
 		{ name: 'forced-term-filter', path: '/forced-terms/' + q( 'forced', 'taxonomy[category][]=14' ) },
 		{ name: 'tag-filter', path: '/forced-terms/' + q( 'forced', 'taxonomy[post_tag][]=20' ) },
 	],
+	// jcore_dynamic_archive_use_post_type_term_usage = true on a posts archive (instance "usage").
+	// Topic is shared with projects; posts only use the child topics directly, while projects also
+	// use the parents 30 and 33, so the parents are hidden here although hide_empty would keep them.
+	'term-usage': [
+		{ name: 'base', path: '/term-usage/' },
+		{ name: 'filtered', path: '/term-usage/' + q( 'usage', 'taxonomy[material][]=42' ) },
+		{ name: 'child', path: '/term-usage/' + q( 'usage', 'taxonomy[topic][]=34' ) },
+		{ name: 'parent-and-child', path: '/term-usage/' + q( 'usage', 'taxonomy[topic][]=33', 'taxonomy[topic][]=34' ) },
+	],
 	// Inherit (instance "cat") in the fixture theme's archive template.
 	inherit: [
 		{ name: 'category', path: '/category/news/' },

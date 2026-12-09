@@ -5,7 +5,7 @@
  *
  * What it does:
  * - registers the fixture content model (post type `project`, taxonomies `topic` and `material`);
- * - switches slug mode and faceted mode per fixture page (page meta, see below);
+ * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see below);
  * - serves pages whose path starts with /override- with the pagination-override child theme;
  * - feeds the inherit-mode taxonomy filters on archive pages;
  * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const SLUG_MODE_META     = '_jcore_da_fixture_slug_mode';
 const FACETED_MODE_META  = '_jcore_da_fixture_faceted';
+const TERM_USAGE_META    = '_jcore_da_fixture_term_usage';
 const OVERRIDE_PREFIX    = '/override-';
 const OVERRIDE_THEME     = 'jcore-da-fixture-override';
 const EXPECT_HEADER      = 'HTTP_X_JCORE_DA_EXPECT';
@@ -155,6 +156,13 @@ add_filter(
 	'jcore_dynamic_archive_taxonomies_filter_query_aware',
 	static function ( $aware ) {
 		return page_flag( FACETED_MODE_META ) ? true : $aware;
+	}
+);
+
+add_filter(
+	'jcore_dynamic_archive_use_post_type_term_usage',
+	static function ( $use ) {
+		return page_flag( TERM_USAGE_META ) ? true : $use;
 	}
 );
 

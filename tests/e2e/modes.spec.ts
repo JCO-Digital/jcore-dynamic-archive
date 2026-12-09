@@ -4,8 +4,10 @@ import { test, expect, open, region, navigateBy, param, paramValues, teases, lab
  * Slug mode (jcore_dynamic_archive_taxonomy_field_type = slug) on /slug-mode/ (instance "slug":
  * category checkbox with radio children, post_tag radio, material dropdown), and faceted mode
  * (jcore_dynamic_archive_taxonomies_filter_query_aware) on /faceted/ (instance "facet": category
- * and post_tag checkboxes, material multiselect, topic dropdown with radio children). Both modes
- * are switched on by page meta in the fixture mu-plugin.
+ * and post_tag checkboxes, material multiselect, topic dropdown with radio children), and post type
+ * term usage (jcore_dynamic_archive_use_post_type_term_usage) on /term-usage/ (instance "usage":
+ * posts with hierarchical topic and flat material checkboxes). All three are switched on by page
+ * meta in the fixture mu-plugin.
  */
 
 test.describe( 'slug mode', () => {
@@ -99,5 +101,24 @@ test.describe( 'faceted mode', () => {
 		await open( page, '/faceted/' );
 		const options = region( page, ID ).locator( 'select.taxonomy-type-topic__dropdown option' );
 		await expect( options ).toContainText( [ 'Design', 'Engineering' ] );
+	} );
+} );
+
+test.describe( 'post type term usage', () => {
+	const ID = 'usage';
+
+	/*
+	 * Finding while building the suite: with term usage on, the options are the terms attached
+	 * directly to posts of the block's post type. Fixture posts only use child topics (their
+	 * parents 30 and 33 are used directly by projects alone), so the parents are dropped, and
+	 * children only render under an active parent: the Topics filter is not rendered at all.
+	 * Without term usage, get_terms( hide_empty ) keeps the parents (see all-controls).
+	 */
+	test( 'a hierarchical filter whose posts are all in child terms still offers options', async ( { page } ) => {
+		knownFinding( 'post type term usage drops parent terms that the post type does not use directly' );
+		await open( page, '/term-usage/' );
+		const archive = region( page, ID );
+		await expect( archive.locator( '.taxonomy-type-material label' ) ).toHaveCount( 4 );
+		await expect( archive.locator( '.taxonomy-type-topic label' ) ).not.toHaveCount( 0 );
 	} );
 } );
