@@ -8,7 +8,6 @@ import {
 } from '@wordpress/interactivity';
 import qs from 'qs';
 import { cloneDeep } from 'es-toolkit/object';
-import { debounce } from 'es-toolkit/function';
 
 /** @typedef {string} TaxonomyName */
 /** @typedef {string} FilterName */
@@ -25,6 +24,17 @@ import { debounce } from 'es-toolkit/function';
  * @return {string} The parameter prefix, for example dynamic-archive-abc123.
  */
 const getParamPrefix = ( context ) => context.paramPrefix ?? state.prefix;
+
+/** How long typing must pause before a search navigates, in milliseconds. */
+const SEARCH_DELAY = 500;
+
+/**
+ * Pending search timers, one per archive (keyed by parameter prefix), so typing
+ * in one archive's search field does not cancel another archive's search.
+ *
+ * @type {Map<string, number>}
+ */
+const searchTimers = new Map();
 
 const buildParamName = ( prefix, name ) => {
 	return name ? `${ prefix }-${ name }` : prefix;
@@ -436,34 +446,39 @@ const { state } = store( 'jcore/dynamic-archive', {
 			yield actions.navigate( newUrl );
 			context.isLoading = false;
 		},
-		*searchInputChange( event ) {
-			const debouncedSearch = debounce(
-				withScope( async ( inputEvent ) => {
-					const value = inputEvent.target.value;
-					const context = getContext();
+		searchInputChange( event ) {
+			const input = event.target;
+			const timerKey = getParamPrefix( getContext() );
+			// Restart the wait on every keystroke: only the last one navigates.
+			window.clearTimeout( searchTimers.get( timerKey ) );
+			const search = withScope( async () => {
+				searchTimers.delete( timerKey );
+				const value = input.value;
+				const context = getContext();
 
-					const { filters, isInfiniteScroll, currentPage } = context;
-					const newUrl = buildFilterUrl( {
-						paramPrefix: getParamPrefix( context ),
-						type: 'text',
-						filterState: filters,
-						value,
-						isInfiniteScroll,
-						currentPage,
-						skipSetup: true,
-						paramName: 'search',
-					} );
-					context.searchTerm = value;
-					context.isLoading = true;
-					const { actions } = await import(
-						'@wordpress/interactivity-router'
-					);
-					await actions.navigate( newUrl );
-					context.isLoading = false;
-				} ),
-				500
-			); // 200ms debounce
-			debouncedSearch( event );
+				const { filters, isInfiniteScroll, currentPage } = context;
+				const newUrl = buildFilterUrl( {
+					paramPrefix: getParamPrefix( context ),
+					type: 'text',
+					filterState: filters,
+					value,
+					isInfiniteScroll,
+					currentPage,
+					skipSetup: true,
+					paramName: 'search',
+				} );
+				context.searchTerm = value;
+				context.isLoading = true;
+				const { actions } = await import(
+					'@wordpress/interactivity-router'
+				);
+				await actions.navigate( newUrl );
+				context.isLoading = false;
+			} );
+			searchTimers.set(
+				timerKey,
+				window.setTimeout( search, SEARCH_DELAY )
+			);
 		},
 		*prefetchFilter() {
 			const element = getElement();

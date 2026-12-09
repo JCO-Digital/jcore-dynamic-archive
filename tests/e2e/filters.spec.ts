@@ -1,4 +1,4 @@
-import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor, knownDefect, knownFinding } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor, knownFinding } from './support/archive';
 
 /*
  * /all-controls/ has one archive (instance "all") with every control type:
@@ -244,10 +244,9 @@ test.describe( 'filter controls', () => {
 	/*
 	 * Defect 2 (design.md section 2): searchInputChange builds a new debounced function on every
 	 * keystroke, so every keystroke navigates 500 ms later. Correct behaviour: one navigation
-	 * after typing stops. Expected to fail until milestone 2 fixes it; then remove test.fail().
+	 * after typing stops. Fixed in 1.2 with one timer per archive.
 	 */
 	test( 'search is debounced: typing a word quickly navigates once', async ( { page } ) => {
-		knownDefect( 2, 'search does not debounce, every keystroke navigates' );
 		const searchFetches: string[] = [];
 		page.on( 'request', ( request ) => {
 			const url = new URL( request.url() );
