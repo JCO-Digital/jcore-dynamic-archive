@@ -4,6 +4,7 @@ namespace Jcore\DynamicArchive\Helpers;
 
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Filters\Facets;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
 use Jcore\DynamicArchive\Query\Taxonomy_Order;
@@ -93,13 +94,7 @@ function build_dynamic_archive_block_base_args( array $attributes ): array {
  * @return array
  */
 function normalize_dynamic_archive_query_args_for_facet( array $args ): array {
-	unset( $args['paged'] );
-	$args['posts_per_page']         = -1;
-	$args['fields']                 = 'ids';
-	$args['no_found_rows']          = true;
-	$args['update_post_meta_cache'] = false;
-	$args['update_post_term_cache'] = false;
-	return $args;
+	return Facets::normalize_query_args( $args );
 }
 
 /**
@@ -111,41 +106,7 @@ function normalize_dynamic_archive_query_args_for_facet( array $args ): array {
  * @return int[] Distinct term IDs.
  */
 function get_applicable_term_ids_for_taxonomy( string $taxonomy, array $attributes ): array {
-	[ $merged_attributes, $base_args ] = build_dynamic_archive_block_base_args( $attributes );
-	$facet_args                        = handle_dynamic_args( $base_args, $merged_attributes, $taxonomy );
-	$facet_args                        = apply_filters( 'jcore_dynamic_archive_args', $facet_args, $merged_attributes );
-	$facet_args                        = normalize_dynamic_archive_query_args_for_facet( $facet_args );
-	/**
-	 * Filters WP_Query args used to discover applicable terms for a taxonomy (faceted filters).
-	 *
-	 * @param array  $facet_args        Query args (post IDs enumeration).
-	 * @param string $taxonomy          Taxonomy being faceted.
-	 * @param array  $merged_attributes Block attributes after inherit merge.
-	 */
-	$facet_args = apply_filters( 'jcore_dynamic_archive_facet_term_query_args', $facet_args, $taxonomy, $merged_attributes );
-
-	$query = new \WP_Query( $facet_args );
-	$ids   = $query->posts;
-
-	if ( empty( $ids ) ) {
-		return array();
-	}
-
-	global $wpdb;
-	$ids_list     = implode( ',', array_map( 'intval', $ids ) );
-	$taxonomy_sql = $wpdb->prepare( '%s', $taxonomy );
-
-	// The IDs are cast to integers and the taxonomy is prepared above, so the interpolated values are safe.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	$term_ids = $wpdb->get_col(
-		"SELECT DISTINCT tt.term_id
-         FROM {$wpdb->term_relationships} tr
-         JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
-         WHERE tr.object_id IN ($ids_list) AND tt.taxonomy = $taxonomy_sql"
-	);
-	// phpcs:enable
-
-	return array_map( 'intval', $term_ids );
+	return ( new Facets( new Archive_Query( Block_Config::wrap( $attributes ), Page_Context::from_main_query() ) ) )->applicable_term_ids( $taxonomy );
 }
 
 /**
@@ -159,16 +120,7 @@ function get_applicable_term_ids_for_taxonomy( string $taxonomy, array $attribut
  * @return int[] The term IDs and all their ancestors, without duplicates.
  */
 function with_ancestor_term_ids( array $term_ids, string $taxonomy ): array {
-	if ( ! is_taxonomy_hierarchical( $taxonomy ) ) {
-		return $term_ids;
-	}
-	$all = $term_ids;
-	foreach ( $term_ids as $term_id ) {
-		foreach ( get_ancestors( (int) $term_id, $taxonomy, 'taxonomy' ) as $ancestor_id ) {
-			$all[] = (int) $ancestor_id;
-		}
-	}
-	return array_values( array_unique( $all ) );
+	return Facets::with_ancestor_term_ids( $term_ids, $taxonomy );
 }
 
 /**
@@ -319,126 +271,11 @@ function extract_taxonomy_filter_attributes( array $attributes ): array {
  */
 function build_taxonomies_filter( array $attributes, array $base_args = array() ): array {
 	if ( empty( $base_args ) ) {
-		[ $attributes, $base_args ] = build_dynamic_archive_block_base_args( $attributes );
+		[ $attributes ] = build_dynamic_archive_block_base_args( $attributes );
 	}
+	$config = Block_Config::wrap( $attributes );
 
-	// Extract the taxonomy filters, filter types, filter types child, and hierarchical filter from the attributes.
-	[$taxonomy_filters, $filter_types, $filter_types_child, $hierarchical_filter] = extract_taxonomy_filter_attributes( $attributes );
-
-	$taxonomies         = array();
-	$instance_id        = $attributes['instanceId'] ?? '';
-	$all_filters        = get_array_parameter( build_param_name( 'taxonomy', $instance_id, $attributes ) );
-	$selected_post_type = get_taxonomies_filter_post_type( $attributes );
-	$query_aware        = apply_filters( 'jcore_dynamic_archive_taxonomies_filter_query_aware', false, $attributes, $all_filters );
-
-	foreach ( $taxonomy_filters as $taxonomy ) {
-		// Get taxonomy object.
-		$tax_object   = get_taxonomy( $taxonomy );
-		$forced_terms = get_nested_value( $attributes, array( 'forcedCategories', $taxonomy ), array() );
-		if ( ! $tax_object ) {
-			continue;
-		}
-
-		$use_post_type_term_usage    = ! ( $attributes['showAllLanguages'] ?? false )
-			&& '' !== $selected_post_type
-			&& apply_filters( 'jcore_dynamic_archive_use_post_type_term_usage', false, $taxonomy, $selected_post_type, $attributes, $all_filters );
-		$post_type_used_term_ids     = $use_post_type_term_usage ? with_ancestor_term_ids( get_term_ids_in_use_for_post_type( $taxonomy, $selected_post_type ), $taxonomy ) : array();
-		$post_type_used_term_ids_map = $use_post_type_term_usage ? array_fill_keys( $post_type_used_term_ids, true ) : array();
-
-		if ( ! is_array( $forced_terms ) || $attributes['inherit'] ) {
-			$forced_terms = array();
-		}
-		$forced_terms = array_map( 'absint', $forced_terms );
-		$has_forced   = count( $forced_terms ) > 0;
-
-		$active_filters = get_nested_value( $all_filters, array( $taxonomy ), array() );
-		if ( ! is_array( $active_filters ) ) {
-			$active_filters = array( $active_filters );
-		}
-
-		if ( get_taxonomy_param_field_type( $attributes ) === 'slug' ) {
-			foreach ( $active_filters as $key => $slug ) {
-				$term = get_term_by( 'slug', $slug, $taxonomy );
-				if ( $term ) {
-					$active_filters[ $key ] = $term->term_id;
-				}
-			}
-		}
-		$active_filters = array_map( 'absint', $active_filters );
-
-		$applicable_map = array();
-		if ( $query_aware ) {
-			$applicable_ids = with_ancestor_term_ids( get_applicable_term_ids_for_taxonomy( $taxonomy, $attributes ), $taxonomy );
-			$applicable_map = array_fill_keys( $applicable_ids, true );
-			foreach ( $active_filters as $active_filter ) {
-				$applicable_map[ absint( $active_filter ) ] = true;
-			}
-		}
-
-		$terms                   = get_terms(
-			array(
-				'taxonomy'   => $taxonomy,
-				'hide_empty' => ! ( $attributes['showAllLanguages'] ?? false ) && ! $use_post_type_term_usage,
-			)
-		);
-		$taxonomies[ $taxonomy ] = array(
-			'name'            => $tax_object->name,
-			'label'           => $tax_object->label,
-			'filterType'      => get_nested_value( $filter_types, array( $taxonomy ), 'checkbox' ),
-			'filterTypeChild' => get_nested_value( $filter_types_child, array( $taxonomy ), 'checkbox' ),
-			'hierarchical'    => $tax_object->hierarchical ? get_nested_value( $hierarchical_filter, array( $taxonomy ), false ) : false,
-			'forcedTerms'     => $forced_terms,
-			'terms'           => array(),
-		);
-		foreach ( $terms as $term ) {
-			$filter_type = $taxonomies[ $taxonomy ]['filterType'] ?? 'checkbox';
-			if ( ( $taxonomies[ $taxonomy ]['hierarchical'] ?? false ) && $term->parent > 0 ) {
-				$filter_type = $taxonomies[ $taxonomy ]['filterTypeChild'] ?? 'checkbox';
-			}
-			if ( $use_post_type_term_usage && ! isset( $post_type_used_term_ids_map[ $term->term_id ] ) ) {
-				continue;
-			}
-			// Handles only showing forced categories.
-			if ( $has_forced && ! in_array( $term->term_id, $forced_terms, true ) ) {
-				continue;
-			}
-			if ( $query_aware && ! isset( $applicable_map[ $term->term_id ] ) ) {
-				continue;
-			}
-
-			$term_data = array(
-				'id'           => $term->term_id,
-				'type'         => $term->taxonomy,
-				'slug'         => $term->slug,
-				'name'         => $term->name,
-				'isChild'      => $term->parent > 0,
-				'parent'       => $term->parent,
-				'parentActive' => in_array( $term->parent, $active_filters, true ),
-				'filterType'   => $filter_type,
-				'active'       => in_array( $term->term_id, $active_filters, true ),
-			);
-
-			if ( ! $query_aware ) {
-				$term_data['disabled'] = false;
-			}
-
-			$taxonomies[ $taxonomy ]['terms'][] = $term_data;
-		}
-
-		if ( $query_aware && empty( $taxonomies[ $taxonomy ]['terms'] ) ) {
-			unset( $taxonomies[ $taxonomy ] );
-		}
-	}
-	/**
-	 * Filters the taxonomies filter for the dynamic archive block.
-	 *
-	 * @param array $taxonomies The taxonomies filter.
-	 * @param array $attributes The attributes of the dynamic archive block.
-	 * @param array $all_filters All currently active filters.
-	 *
-	 * @hooked jcore_dynamic_archive_taxonomies_filter
-	 */
-	return apply_filters( 'jcore_dynamic_archive_taxonomies_filter', $taxonomies, $attributes, $all_filters );
+	return ( new Facets( new Archive_Query( $config, Page_Context::from_main_query() ) ) )->options( $config );
 }
 
 /**
@@ -449,14 +286,9 @@ function build_taxonomies_filter( array $attributes, array $base_args = array() 
  * @return string The post type.
  */
 function get_taxonomies_filter_post_type( array $attributes ): string {
-	if ( ! empty( $attributes['inherit'] ) ) {
-		$inherited = get_inherited_query_args();
-		if ( ! empty( $inherited['post_type'] ) ) {
-			return is_array( $inherited['post_type'] ) ? $inherited['post_type'][0] : $inherited['post_type'];
-		}
-	}
+	$config = Block_Config::wrap( $attributes );
 
-	return $attributes['postType'] ?? 'post';
+	return ( new Facets( new Archive_Query( $config, Page_Context::from_main_query() ) ) )->post_type( $config );
 }
 
 /**
