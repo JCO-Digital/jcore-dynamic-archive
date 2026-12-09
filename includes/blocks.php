@@ -51,14 +51,15 @@ function init_dynamic_archive_block(): void {
 	if ( ( empty( $success ) || in_array( false, $success, true ) ) && wp_get_environment_type() !== 'production' ) {
 		wp_admin_notice( 'Dynamic Archive blocks could not be registered.' );
 	}
+	// Point the editor scripts at the plugin's own translation files. Until 1.2 this checked
+	// is_a( $block, WP_Block_Type::class ), which inside this namespace named a class that does
+	// not exist, so it never ran.
 	foreach ( $success as $block ) {
-		if ( ! is_a( $block, WP_Block_Type::class, true ) ) {
+		if ( ! $block instanceof \WP_Block_Type ) {
 			continue;
 		}
-		if ( is_array( $block->editor_script_handles ) ) {
-			foreach ( $block->editor_script_handles as $handle ) {
-				wp_set_script_translations( $handle, 'jcore-dynamic-archive', untrailingslashit( DYNAMIC_ARCHIVE_PATH ) . '/languages/' );
-			}
+		foreach ( $block->editor_script_handles as $handle ) {
+			wp_set_script_translations( $handle, 'jcore-dynamic-archive', JCORE_DYNAMIC_ARCHIVE_PATH . 'languages/' );
 		}
 	}
 }

@@ -41,7 +41,8 @@ test.describe( 'known defects outside the front end', () => {
 	 * Not reproduced as a visible failure: core already calls wp_set_script_translations() for
 	 * block.json scripts with a textdomain, and the textdomain registry (fed by the plugin's
 	 * load_plugin_textdomain() call) points at the plugin's languages/ directory. So the bundled
-	 * JSON translations load anyway. This test guards that outcome; it passes today.
+	 * JSON translations load anyway. This test guards that outcome. Fixed in 1.2: the check uses
+	 * \WP_Block_Type, so the plugin's own call runs too.
 	 */
 	test( 'editor scripts load their translations from the plugin languages directory (defect 3)', async ( { request } ) => {
 		const response = await request.get( '/wp-json/jcore-da-fixture/v1/block-scripts' );
