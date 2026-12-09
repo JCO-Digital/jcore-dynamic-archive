@@ -21,6 +21,7 @@
 /phpcs.xml.dist
 /webpack.config.js
 /jsconfig.json
+/jest.config.js
 /playwright.config.ts
 
 # Sources: compiled into build/, so the originals are not needed at runtime.

@@ -42,6 +42,19 @@ Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_faceted` turns on `jcore_dynamic_archive_taxonomies_filter_query_aware`, and
 `_jcore_da_fixture_term_usage` turns on `jcore_dynamic_archive_use_post_type_term_usage`.
 
+## Unit tests (Jest)
+
+```bash
+pnpm test:unit          # seconds, no WordPress needed
+pnpm test:unit -u       # rewrite the inline snapshots, then review the git diff
+```
+
+The pure front-end modules under `src/dynamic-archive/view/` (URL state and the filter
+reducers) have Jest tests next to them in `view/test/*.test.ts`, run by `wp-scripts test-unit-js`
+(`jest.config.js`). Their expectations are inline snapshots (`toMatchInlineSnapshot()`), recorded
+from the 1.1 code: the URLs must stay byte-identical to the ones in
+`tests/expect/navigation.spec.ts/*-urls.txt`. CI runs them in the check job of `release.yml`.
+
 ## Test suite (Playwright, Chromium only)
 
 ```bash
@@ -65,6 +78,7 @@ pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one fil
 
 | Run | Covers | Takes |
 | --- | --- | --- |
+| `pnpm test:unit` | URL building and filter state of the front end, no browser | seconds |
 | `pnpm test:quick` | Output, `WP_Query` args and PHP notices of every fixture case, on WordPress 7.2 | about 25 s with Playground running, 40 s without |
 | `pnpm test:dev` | Every spec, browser included, on WordPress 7.2 | about 70 s with Playground running |
 | `pnpm test` | Every spec on 7.0, 7.1 and 7.2 | about 4 min |

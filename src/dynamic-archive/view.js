@@ -6,8 +6,9 @@ import {
 	store,
 	withScope,
 } from '@wordpress/interactivity';
-import qs from 'qs';
 import { cloneDeep } from 'es-toolkit/object';
+import { getNestedValue, parseAttributes } from './view/filters';
+import { buildFilterUrl, buildSortUrl } from './view/url-state';
 
 /** @typedef {string} TaxonomyName */
 /** @typedef {string} FilterName */
@@ -91,10 +92,6 @@ const watchMultiselect = ( root, toggle, context ) => {
 	multiselectListeners.set( root, listeners.stop );
 };
 
-const buildParamName = ( prefix, name ) => {
-	return name ? `${ prefix }-${ name }` : prefix;
-};
-
 const isValidLink = ( ref ) =>
 	ref &&
 	ref instanceof window.HTMLAnchorElement &&
@@ -109,249 +106,6 @@ const isValidEvent = ( event ) =>
 	! event.altKey && // Download.
 	! event.shiftKey &&
 	! event.defaultPrevented;
-
-/**
- * Parses required attributes from a filter element.
- *
- * @param {Event}               event      The event that triggered the filter change.
- * @param {HTMLElement}         ref        The filter element.
- * @param {Record<string, any>} attributes The filter element's attributes.
- * @return {Array} The filter type, taxonomy name, value and child flag.
- */
-const parseAttributes = ( event, ref, attributes ) => {
-	const type = getNestedValue(
-		attributes,
-		[ 'data-filter-type' ],
-		undefined
-	);
-	if ( type === 'dropdown' || type === 'multiselect' ) {
-		const taxonomyName = getNestedValue(
-			attributes,
-			[ 'data-taxonomy' ],
-			undefined
-		);
-		let value = getNestedValue( event, [ 'target', 'value' ], undefined );
-		if ( type === 'multiselect' && event.target && event.target.multiple ) {
-			value = Array.from( event.target.selectedOptions ).map(
-				( option ) => option.value
-			);
-		}
-		return [
-			type,
-			taxonomyName,
-			value,
-			getNestedValue( attributes, [ 'data-is-child' ], false ),
-		];
-	}
-	const taxonomyName = getNestedValue(
-		attributes,
-		[ 'data-taxonomy' ],
-		undefined
-	);
-	const value = getNestedValue( attributes, [ 'data-term' ], undefined );
-	return [
-		type,
-		taxonomyName,
-		value,
-		getNestedValue( attributes, [ 'data-is-child' ], false ),
-	];
-};
-
-/**
- * Builds a filter url for the dynamic archive block.
- *
- * @param {Object}        args                  The filter arguments.
- * @param {string}        args.paramPrefix      The block's URL parameter prefix.
- * @param {boolean}       args.isInfiniteScroll Whether the block is infinite scroll.
- * @param {string|number} args.currentPage      The current page number.
- * @param {string}        args.type             The type of filter to apply.
- * @param {FilterState}   args.filterState      The filter state to update.
- * @param {string}        args.taxonomyName     The taxonomy name to filter by.
- * @param {any}           args.value            The value to filter by.
- * @param {boolean}       args.skipSetup        Whether to skip setting up the taxonomy filter.
- * @param {string}        args.paramName        The URL parameter name suffix.
- * @return {string} The url to navigate to.
- */
-const buildFilterUrl = ( {
-	paramPrefix,
-	isInfiniteScroll,
-	currentPage,
-	type,
-	filterState,
-	taxonomyName = '',
-	value,
-	skipSetup = false,
-	paramName = 'taxonomy',
-} ) => {
-	const taxonomyKey = buildParamName( paramPrefix, paramName );
-
-	if ( ! skipSetup ) {
-		setupFilter( filterState, taxonomyKey, taxonomyName );
-	}
-
-	switch ( type ) {
-		case 'checkbox':
-		case 'multiselect-pill':
-			handleToggle( filterState, taxonomyKey, taxonomyName, value );
-			break;
-		case 'multiselect':
-			filterState[ taxonomyKey ][ taxonomyName ] = value;
-			break;
-		case 'radio':
-		case 'dropdown':
-			handleRadio( filterState, taxonomyKey, taxonomyName, value );
-			break;
-		case 'text':
-			handleText( filterState, taxonomyKey, value );
-			break;
-		default:
-			break;
-	}
-
-	const url = new URL( window.location.href );
-	const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
-	const urlState = {
-		...parsedUrl,
-		...filterState,
-	};
-	const parsedPage = parseInt( currentPage );
-	if ( isInfiniteScroll && ! isNaN( parsedPage ) && parsedPage > 1 ) {
-		urlState[ buildParamName( paramPrefix, 'archive-paged' ) ] =
-			currentPage;
-	} else {
-		delete urlState[ buildParamName( paramPrefix, 'archive-paged' ) ];
-	}
-	url.search = qs.stringify( urlState, {
-		encode: false,
-	} );
-	return url.toString();
-};
-
-/**
- * Gets a nested value from an object.
- *
- * @param {Record<any, any>} obj          The object to read from.
- * @param {string[]}         keys         The path of keys to follow.
- * @param {any}              defaultValue The value to return when a key is missing.
- * @return {unknown} The nested value.
- */
-const getNestedValue = ( obj, keys, defaultValue = undefined ) => {
-	const key = keys.shift();
-	if ( ! keys.length ) {
-		return obj[ key ];
-	}
-	if ( ! obj[ key ] ) {
-		return defaultValue;
-	}
-	return getNestedValue( obj[ key ], keys, defaultValue );
-};
-
-/**
- * Setups the filter for the given taxonomy key and name
- *
- * @param {Object} filters      The filters object
- * @param {string} taxonomyKey  The taxonomy key
- * @param {string} taxonomyName The taxonomy name
- */
-const setupFilter = ( filters, taxonomyKey, taxonomyName ) => {
-	if ( ! filters[ taxonomyKey ] ) {
-		filters[ taxonomyKey ] = {};
-	}
-	if ( ! filters[ taxonomyKey ][ taxonomyName ] ) {
-		filters[ taxonomyKey ][ taxonomyName ] = [];
-	}
-};
-
-/**
- * Handles toggle buttons (multiple can be selected at a time)
- *
- * @param {Object} filters      The filters object
- * @param {string} taxonomyKey  The taxonomy key
- * @param {string} taxonomyName The taxonomy name
- * @param {any}    value        The value to filter by.
- *
- * @return {void}
- */
-const handleToggle = ( filters, taxonomyKey, taxonomyName, value ) => {
-	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
-		filters[ taxonomyKey ][ taxonomyName ] = filters[ taxonomyKey ][
-			taxonomyName
-		].filter( ( item ) => item !== value );
-	} else {
-		filters[ taxonomyKey ][ taxonomyName ] = [
-			...( filters[ taxonomyKey ][ taxonomyName ] || [] ),
-			value,
-		];
-	}
-};
-
-/**
- * Whether a filter value names a child term of a hierarchical taxonomy. The
- * value is a term id, or a term slug when the jcore_dynamic_archive_taxonomy_field_type
- * filter switches the archive to slugs, so both are compared.
- *
- * @param {string} taxonomyName The taxonomy name.
- * @param {any}    value        The filter value.
- * @return {boolean} True for a child term.
- */
-const isChildTerm = ( taxonomyName, value ) => {
-	const taxonomy = getContext().terms?.[ taxonomyName ];
-	if ( ! taxonomy?.hierarchical ) {
-		return false;
-	}
-	return ( taxonomy.terms ?? [] ).some(
-		( term ) =>
-			term.isChild &&
-			( String( term.id ) === String( value ) || term.slug === value )
-	);
-};
-
-/**
- * Handles radio buttons (only one can be selected at a time)
- *
- * @param {Object} filters      The filters object
- * @param {string} taxonomyKey  The taxonomy key
- * @param {string} taxonomyName The taxonomy name
- * @param {any}    value        The value to filter by.
- *
- * @return {void}
- */
-const handleRadio = ( filters, taxonomyKey, taxonomyName, value ) => {
-	// If value is empty, clear the filter.
-	if ( ! value ) {
-		filters[ taxonomyKey ][ taxonomyName ] = [];
-		return;
-	}
-	const isChild = isChildTerm( taxonomyName, value );
-	// If the value is already in the filters, remove it
-	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
-		// If the value is a child, then only remove the child (since we don't want to remove the parent)
-		if ( isChild ) {
-			filters[ taxonomyKey ][ taxonomyName ] = filters[ taxonomyKey ][
-				taxonomyName
-			].filter( ( term ) => term !== value );
-			return;
-		}
-		filters[ taxonomyKey ][ taxonomyName ] = [];
-	} else if ( isChild ) {
-		// If the value is a child term, then add it (don't overwrite the parent)
-		filters[ taxonomyKey ][ taxonomyName ] = [
-			...( filters[ taxonomyKey ][ taxonomyName ] || [] ),
-			value,
-		];
-	} else {
-		// If the value is a parent term, then overwrite the filters.
-		filters[ taxonomyKey ][ taxonomyName ] = [ value ];
-	}
-};
-
-const handleText = ( filters, taxonomyKey, value ) => {
-	if ( ! value ) {
-		filters[ taxonomyKey ] = [];
-		return;
-	}
-	filters[ taxonomyKey ] = value;
-};
 
 const { state } = store( 'jcore/dynamic-archive', {
 	state: {
@@ -404,22 +158,12 @@ const { state } = store( 'jcore/dynamic-archive', {
 			const context = getContext();
 			const { filters } = context;
 			const paramPrefix = getParamPrefix( context );
-			const sortKey = buildParamName( paramPrefix, 'sort' );
 			context.currentSort = event.target.value;
-			filters[ sortKey ] = event.target.value;
-
-			const url = new URL( window.location.href );
-			const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
-			const urlState = {
-				...parsedUrl,
-				...filters,
-			};
-			delete urlState[ buildParamName( paramPrefix, 'archive-paged' ) ];
-
-			url.search = qs.stringify( urlState, {
-				encode: false,
-			} );
-			const newUrl = url.toString();
+			const newUrl = buildSortUrl(
+				paramPrefix,
+				filters,
+				event.target.value
+			);
 
 			context.isLoading = true;
 			const { actions } = yield import(

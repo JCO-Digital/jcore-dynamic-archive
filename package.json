@@ -27,6 +27,7 @@
     "playground:7.0": "node tests/playground.mjs --wp=7.0 --php=8.2 --port=9470",
     "playground:7.1": "node tests/playground.mjs --wp=7.1 --php=8.3 --port=9471",
     "playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473",
+    "test:unit": "wp-scripts test-unit-js",
     "test": "playwright test --project=wp-7.0 --project=wp-7.1 --project=wp-7.2",
     "test:quick": "playwright test --project=wp-7.2 tests/e2e/render.spec.ts",
     "test:dev": "playwright test --project=wp-7.2",
@@ -44,7 +45,9 @@
   "devDependencies": {
     "@babel/runtime": "^7.25.7",
     "@playwright/test": "1.64.1",
+    "@types/jest": "29.5.14",
     "@types/node": "^24.0.0",
+    "@types/qs": "6.15.1",
     "@wordpress/block-editor": "~15.13.2",
     "@wordpress/blocks": "~15.13.1",
     "@wordpress/components": "~32.2.1",
