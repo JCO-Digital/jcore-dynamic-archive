@@ -1,22 +1,39 @@
-<?php // phpcs:ignore WordPress.Files.FileName.InvalidClassFileName
+<?php
+/**
+ * The namespaced helper functions of 1.1, kept for themes and plugins that call them.
+ *
+ * Each one is a thin shim over the classes that replaced it, with the same signature, return
+ * value and side effects. New code should use the classes.
+ *
+ * @package Jcore\DynamicArchive
+ */
 
 namespace Jcore\DynamicArchive\Helpers;
 
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Filters\Facets;
+use Jcore\DynamicArchive\Filters\Term_Usage;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
-use Jcore\DynamicArchive\Query\Taxonomy_Order;
 use Jcore\DynamicArchive\Render\Pagination;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
 use Jcore\DynamicArchive\Request\Request_State;
 
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+	exit;
 }
 
+/**
+ * Object cache group of the term usage lookup.
+ */
+const TERM_POST_TYPE_USAGE_CACHE_GROUP = Term_Usage::CACHE_GROUP;
+
+/**
+ * Option holding the term usage cache version.
+ */
+const TERM_POST_TYPE_USAGE_VERSION_OPTION = Term_Usage::VERSION_OPTION;
 
 /**
  * Checks if the given post type is a valid post type.
@@ -68,8 +85,6 @@ function handle_taxonomies_filter( array $args, array $attributes, ?string $skip
 function handle_taxonomy_sorting( array $args, array $attributes ): array {
 	return Archive_Query::apply_taxonomy_sorting( $args, $attributes );
 }
-
-Taxonomy_Order::register();
 
 /**
  * Builds base WP_Query args for the dynamic archive block (before handle_dynamic_args).
@@ -330,4 +345,153 @@ function get_inherited_query_args(): array {
  */
 function build_sort_options( array $attributes ): array {
 	return Sorting::options( $attributes, Request_State::from_query( new Param_Names( $attributes ) ) );
+}
+
+/**
+ * Stores a value in the cache.
+ *
+ * @param string $key The cache key.
+ * @param mixed  $value The value to store.
+ * @param int    $ttl The cache TTL.
+ *
+ * @return void
+ */
+function cache_usage_value( string $key, mixed $value, int $ttl ): void {
+	Term_Usage::cache_value( $key, $value, $ttl );
+}
+
+/**
+ * Gets a value from the cache.
+ *
+ * @param string $key The cache key.
+ *
+ * @return mixed
+ */
+function get_cached_usage_value( string $key ): mixed {
+	return Term_Usage::cached_value( $key );
+}
+
+/**
+ * Gets the cache key version for term usage by post type.
+ *
+ * @return int
+ */
+function get_usage_cache_version(): int {
+	return Term_Usage::cache_version();
+}
+
+/**
+ * Builds a cache key for term usage by post type.
+ *
+ * @param string $taxonomy The taxonomy name.
+ * @param string $post_type The post type name.
+ *
+ * @return string
+ */
+function get_usage_cache_key( string $taxonomy, string $post_type ): string {
+	return Term_Usage::cache_key( $taxonomy, $post_type );
+}
+
+/**
+ * Gets the cache ttl for term usage by post type.
+ *
+ * @param string $taxonomy The taxonomy name.
+ * @param string $post_type The post type name.
+ *
+ * @return int
+ */
+function get_usage_cache_ttl( string $taxonomy, string $post_type ): int {
+	return Term_Usage::cache_ttl( $taxonomy, $post_type );
+}
+
+/**
+ * Returns term IDs used by a specific post type within a taxonomy.
+ *
+ * @param string $taxonomy The taxonomy name.
+ * @param string $post_type The post type name.
+ *
+ * @return int[]
+ */
+function get_term_ids_in_use_for_post_type( string $taxonomy, string $post_type ): array {
+	return Term_Usage::term_ids( $taxonomy, $post_type );
+}
+
+/**
+ * Checks whether a term is in use for a specific post type.
+ *
+ * @param int    $term_id The term ID.
+ * @param string $taxonomy The taxonomy name.
+ * @param string $post_type The post type name.
+ *
+ * @return bool
+ */
+function term_is_in_use_for_post_type( int $term_id, string $taxonomy, string $post_type ): bool {
+	return Term_Usage::is_in_use( $term_id, $taxonomy, $post_type );
+}
+
+/**
+ * Invalidates term usage cache for a taxonomy and post type pair.
+ *
+ * If taxonomy and post type are omitted, all keys are invalidated by bumping
+ * the internal cache version.
+ *
+ * @param string|null $taxonomy The taxonomy name.
+ * @param string|null $post_type The post type name.
+ *
+ * @return void
+ */
+function invalidate_usage_cache( ?string $taxonomy = null, ?string $post_type = null ): void {
+	Term_Usage::invalidate( $taxonomy, $post_type );
+}
+
+/**
+ * Invalidates cache for all taxonomies attached to a post type.
+ *
+ * @param string $post_type The post type name.
+ *
+ * @return void
+ */
+function invalidate_usage_cache_for_post_type( string $post_type ): void {
+	Term_Usage::invalidate_for_post_type( $post_type );
+}
+
+/**
+ * Handles cache invalidation on post save.
+ *
+ * @param int      $post_id The post ID.
+ * @param \WP_Post $post The post object.
+ * @param bool     $update Whether this is an existing post being updated.
+ *
+ * @return void
+ */
+function handle_term_post_type_usage_save_post( int $post_id, \WP_Post $post, bool $update ): void {
+	Term_Usage::on_save_post( $post_id, $post, $update );
+}
+
+/**
+ * Handles cache invalidation on post deletion.
+ *
+ * @param int           $post_id The post ID.
+ * @param \WP_Post|null $post The post object.
+ *
+ * @return void
+ */
+function handle_term_post_type_usage_deleted_post( int $post_id, ?\WP_Post $post = null ): void {
+	Term_Usage::on_deleted_post( $post_id, $post );
+}
+
+/**
+ * Handles cache invalidation on term assignment changes.
+ *
+ * @param int          $object_id The object ID.
+ * @param int[]|string $terms The terms.
+ * @param int[]        $tt_ids The term taxonomy IDs.
+ * @param string       $taxonomy The taxonomy.
+ * @param bool         $append Whether to append terms.
+ * @param int[]        $old_tt_ids Old term taxonomy IDs.
+ *
+ * @return void
+ */
+function handle_term_post_type_usage_set_object_terms( int $object_id, $terms, array $tt_ids, string $taxonomy, bool $append, array $old_tt_ids ): void {
+	Term_Usage::on_set_object_terms( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids );
 }

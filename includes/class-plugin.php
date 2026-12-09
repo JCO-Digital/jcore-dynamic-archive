@@ -7,6 +7,7 @@
 
 namespace Jcore\DynamicArchive;
 
+use Jcore\DynamicArchive\Query\Taxonomy_Order;
 use Jcore\Update\Config\UpdateConfig;
 use Jcore\Update\Hooks\PluginUpdateHooks;
 
@@ -16,9 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Wires the plugin to its hooks.
- *
- * The blocks, the query helpers and the Timber location still live in the
- * namespaced function files under includes/, which the main plugin file loads.
  */
 final class Plugin {
 
@@ -40,6 +38,31 @@ final class Plugin {
 		}
 
 		return self::$instance;
+	}
+
+	/**
+	 * Registers the hooks 1.1 added while the plugin file loaded. Called from the main plugin
+	 * file, before `plugins_loaded`.
+	 *
+	 * They stay that early because callbacks on the same hook and priority run in the order
+	 * they were added: registered later, they would run after other plugins' callbacks instead
+	 * of before. The term usage and block registration callbacks keep their 1.1 function names
+	 * (see includes/compat/), so code that unhooks them by name keeps working.
+	 *
+	 * @return void
+	 */
+	public function register_early_hooks(): void {
+		Taxonomy_Order::register();
+
+		add_action( 'save_post', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_save_post', 10, 3 );
+		add_action( 'deleted_post', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_deleted_post', 10, 2 );
+		add_action( 'before_delete_post', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_deleted_post', 10, 2 );
+		add_action( 'set_object_terms', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_set_object_terms', 10, 6 );
+
+		add_action( 'init', 'Jcore\\DynamicArchive\\Blocks\\init_dynamic_archive_block' );
+		add_filter( 'timber/twig/functions', array( Blocks::class, 'twig_functions' ) );
+
+		Blocks::setup_timber();
 	}
 
 	/**

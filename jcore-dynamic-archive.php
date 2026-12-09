@@ -90,10 +90,11 @@ spl_autoload_register(
 	}
 );
 
-// The namespaced functions the blocks, the templates and themes call.
-require_once JCORE_DYNAMIC_ARCHIVE_PATH . 'includes/helpers.php';
-require_once JCORE_DYNAMIC_ARCHIVE_PATH . 'includes/term-post-type-usage.php';
-require_once JCORE_DYNAMIC_ARCHIVE_PATH . 'includes/blocks.php';
+// The namespaced functions of 1.1, which the templates and themes may call.
+require_once JCORE_DYNAMIC_ARCHIVE_PATH . 'includes/compat/functions.php';
+require_once JCORE_DYNAMIC_ARCHIVE_PATH . 'includes/compat/blocks-functions.php';
+
+Plugin::instance()->register_early_hooks();
 
 add_action(
 	'plugins_loaded',
@@ -112,6 +113,3 @@ add_filter(
 		return $plugins;
 	}
 );
-
-// Registers the Timber location of the plugin templates.
-Blocks\dynamic_archive_setup_timber();
