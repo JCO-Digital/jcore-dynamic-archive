@@ -195,6 +195,36 @@ const groups: Record< string, Case[] > = {
 		{ name: 'rating', path: '/registered-sort/' + q( 'rsort', 'sort=fixture_rating-DESC' ) },
 		{ name: 'rating-page-2', path: '/registered-sort/' + q( 'rsort', 'sort=fixture_rating-DESC', 'archive-paged=2' ) },
 	],
+	// The author filter (instance "auth": events, checkbox) and, faceted per block, "authf" (posts,
+	// post_tag checkbox and an author multiselect with the id "writer"). The hostile cases prove
+	// D10: the URL names only filter ids the block has, and values of the wrong shape are dropped.
+	'author-filter': [
+		{ name: 'base', path: '/author-filter/' },
+		{ name: 'one', path: '/author-filter/' + q( 'auth', 'filter[author][]=3' ) },
+		{ name: 'two', path: '/author-filter/' + q( 'auth', 'filter[author][]=2', 'filter[author][]=3' ) },
+		{ name: 'client-indices', path: '/author-filter/' + q( 'auth', 'sort=', 'filter[author][0]=3' ) },
+		{ name: 'page-2', path: '/author-filter/' + q( 'auth', 'filter[author][]=2', 'archive-paged=2' ) },
+		{ name: 'author-without-events', path: '/author-filter/' + q( 'auth', 'filter[author][]=4' ) },
+		{ name: 'author-with-only-a-draft', path: '/author-filter/' + q( 'auth', 'filter[author][]=5' ) },
+		{ name: 'faceted', path: '/author-filter/' + q( 'authf', 'filter[writer][]=4' ) },
+		{ name: 'faceted-with-tag', path: '/author-filter/' + q( 'authf', 'filter[writer][]=4', 'taxonomy[post_tag][]=20' ) },
+		{ name: 'faceted-unknown-user', path: '/author-filter/' + q( 'authf', 'filter[writer][]=999' ) },
+		// Hostile input.
+		{ name: 'hostile-unknown-filter-id', path: '/author-filter/' + q( 'auth', 'filter[nope][]=3' ) },
+		{ name: 'hostile-column-name', path: '/author-filter/' + q( 'auth', 'filter[post_author][]=3' ) },
+		{ name: 'hostile-other-blocks-id', path: '/author-filter/' + q( 'auth', 'filter[writer][]=3' ) },
+		{ name: 'hostile-source-and-key', path: '/author-filter/' + q( 'auth', 'filter[author][source]=meta', 'filter[author][key]=_edit_lock' ) },
+		{ name: 'hostile-scalar', path: '/author-filter/' + q( 'auth', 'filter[author]=3' ) },
+		{ name: 'hostile-parameter-scalar', path: '/author-filter/' + q( 'auth', 'filter=3' ) },
+		{ name: 'hostile-nested-array', path: '/author-filter/' + q( 'auth', 'filter[author][0][]=3' ) },
+		{ name: 'hostile-text', path: '/author-filter/' + q( 'auth', 'filter[author][]=abc', 'filter[author][]=-3', 'filter[author][]=3%20OR%201=1', 'filter[author][]=0' ) },
+		{ name: 'hostile-taxonomy-parameter', path: '/author-filter/' + q( 'auth', 'taxonomy[author][]=3' ) },
+		// 300 values (the Playground server refuses longer request lines); the source takes 50.
+		{
+			name: 'hostile-huge-list',
+			path: '/author-filter/' + q( 'auth', ...Array.from( { length: 300 }, ( _, i ) => `filter[author][]=${ 1000 + i }` ), 'filter[author][]=3' ),
+		},
+	],
 	'latest-posts': [
 		{ name: 'page', path: '/latest-posts/' },
 		{ name: 'related', path: '/projects/lighthouse-poster/' },

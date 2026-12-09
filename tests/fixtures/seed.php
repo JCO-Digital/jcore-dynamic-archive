@@ -7,11 +7,12 @@
  * so every WordPress version gets byte-identical content and the expect snapshots can be shared.
  *
  * Fixed id ranges (the snapshots depend on them, change them only together with the snapshots):
- *   users  2-4      (the installer creates admin as 1)
+ *   users  2-5      (the installer creates admin as 1; 5 only has a draft event)
  *   terms  10-43    (inserted with explicit ids, see fixture_term())
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
- *   pages  900-914
+ *   events 301-310  (post type event, 2024 to 2026, for the author, date and meta filters)
+ *   pages  900-915
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -149,6 +150,7 @@ $jcore_da_authors = array(
 	2 => array( 'ada', 'Ada Fixture' ),
 	3 => array( 'ben', 'Ben Fixture' ),
 	4 => array( 'cy', 'Cy Fixture' ),
+	5 => array( 'dee', 'Dee Fixture' ),
 );
 foreach ( $jcore_da_authors as $expected_id => [ $login, $display_name ] ) {
 	$user_id = wp_insert_user(
@@ -301,6 +303,39 @@ foreach ( $jcore_da_projects as $n => [ $project_id, $slug, $title, $topics, $ma
 }
 
 /*
+ * Events 301-310, for the author, date and meta filters: several years, two authors with
+ * published events (Ada and Ben; Cy has posts and projects but no events), and a draft by Dee
+ * that no filter may offer.
+ */
+$jcore_da_events = array(
+	// id, slug, title, date, author, status.
+	array( 301, 'spring-fair', 'Spring fair', '2024-04-12 10:00:00', 2, 'publish' ),
+	array( 302, 'harbor-run', 'Harbor run', '2024-09-03 09:00:00', 3, 'publish' ),
+	array( 303, 'winter-market', 'Winter market', '2024-12-14 12:00:00', 2, 'publish' ),
+	array( 304, 'book-swap', 'Book swap', '2025-02-08 14:00:00', 3, 'publish' ),
+	array( 305, 'jazz-night', 'Jazz night', '2025-02-22 20:00:00', 2, 'publish' ),
+	array( 306, 'garden-day', 'Garden day', '2025-06-15 11:00:00', 3, 'publish' ),
+	array( 307, 'film-club', 'Film club', '2025-10-04 18:00:00', 2, 'publish' ),
+	array( 308, 'new-year-walk', 'New year walk', '2026-01-01 13:00:00', 3, 'publish' ),
+	array( 309, 'craft-fair', 'Craft fair', '2026-03-21 10:00:00', 2, 'publish' ),
+	array( 310, 'draft-gala', 'Draft gala', '2023-05-05 19:00:00', 5, 'draft' ),
+);
+foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $status ] ) {
+	jcore_da_fixture_post(
+		array(
+			'import_id'    => $event_id,
+			'post_type'    => 'event',
+			'post_title'   => $title,
+			'post_name'    => $slug,
+			'post_content' => "<!-- wp:paragraph -->\n<p>Fixture event $title.</p>\n<!-- /wp:paragraph -->",
+			'post_date'    => $date,
+			'post_author'  => $author,
+			'post_status'  => $status,
+		)
+	);
+}
+
+/*
  * Fixture pages. Block markup lives in tests/fixtures/pages/<slug>.html. Meta switches the test
  * modes of the fixture mu-plugin.
  */
@@ -321,6 +356,7 @@ $jcore_da_pages = array(
 	array( 912, 'term-usage', 'Term usage by post type', array( '_jcore_da_fixture_term_usage' => '1' ) ),
 	array( 913, 'extensions', 'Extension points', array() ),
 	array( 914, 'registered-sort', 'Registered sort option', array() ),
+	array( 915, 'author-filter', 'Author filter', array() ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {

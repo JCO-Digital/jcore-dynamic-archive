@@ -31,7 +31,7 @@ anonymous visitor and the test suite see).
 | --- | --- |
 | `.wp/blueprint.json` | Blueprint: constants, plugin and theme activation, seed |
 | `tests/playground.mjs` | Starts the CLI with the mounts; shared with `playwright.config.ts` |
-| `tests/fixtures/seed.php` | Fixed content: users 2-4, terms 10-43, posts 101-130, projects 201-214, pages 900-914 |
+| `tests/fixtures/seed.php` | Fixed content: users 2-5, terms 10-43, posts 101-130, projects 201-214, events 301-310, pages 900-915 |
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
 | `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig` |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |
@@ -40,7 +40,10 @@ anonymous visitor and the test suite see).
 Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_slug_mode` turns on `jcore_dynamic_archive_taxonomy_field_type = slug`, and
 `_jcore_da_fixture_faceted` turns on `jcore_dynamic_archive_taxonomies_filter_query_aware`, and
-`_jcore_da_fixture_term_usage` turns on `jcore_dynamic_archive_use_post_type_term_usage`.
+`_jcore_da_fixture_term_usage` turns on `jcore_dynamic_archive_use_post_type_term_usage`. A block
+with the class `is-fixture-faceted` is faceted on its own, so a page can hold a faceted archive
+next to a plain one. The `event` post type is not publicly queryable, so the post picker (which
+searches every viewable post type) does not see it.
 
 ## Unit tests (Jest)
 
@@ -116,6 +119,7 @@ always starts fresh ones. Booting takes a minute or two per version.
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
 | `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |
 | `e2e/loading.spec.ts` | the loading class while a navigation is in flight (the 7.2 router state on 7.2 and later) |
+| `e2e/sources.spec.ts` | the filters of the `filters` attribute: author (`/author-filter/`) |
 | `e2e/extensions.spec.ts` | extension points: a control registered on `jcore_dynamic_archive_register`, a control with its own store, `applyFilter`, `navigateWith` (`/extensions/`), and a registered sort option (`/registered-sort/`) |
 
 ### Expect snapshots

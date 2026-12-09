@@ -23,6 +23,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Block_Config {
 
 	/**
+	 * The URL parameter of the filters in the `filters` attribute:
+	 * `dynamic-archive-{id}-filter[{filter id}][]`.
+	 */
+	public const FILTER_PARAM = 'filter';
+
+	/**
+	 * What a filter id in the `filters` attribute may look like. It names the filter in the URL,
+	 * in HTML ids and in class names.
+	 */
+	public const FILTER_ID_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
+
+	/**
 	 * Use from_attributes() or wrap().
 	 *
 	 * @param array $attributes The block attributes.
@@ -98,7 +110,8 @@ final class Block_Config {
 	}
 
 	/**
-	 * The configured filters, in order.
+	 * The configured filters, in order: the taxonomy filters first, then the entries of the
+	 * `filters` attribute in their stored order.
 	 *
 	 * An inheriting block takes them from the `jcore_dynamic_archive_taxonomies_inherit` filter,
 	 * which runs on every call, as it did on every use in 1.1.
@@ -106,9 +119,10 @@ final class Block_Config {
 	 * @return Filter_Config[]
 	 */
 	public function filters(): array {
-		[ $taxonomies, $filter_types, $filter_types_child, $hierarchical_filter ] = $this->taxonomy_filter_settings();
+		[ $taxonomies, $filter_types, $filter_types_child, $hierarchical_filter, $entries ] = $this->filter_settings();
 
 		$filters = array();
+		$ids     = array();
 		foreach ( $taxonomies as $taxonomy ) {
 			$filters[] = new Filter_Config(
 				'taxonomy',
@@ -117,9 +131,60 @@ final class Block_Config {
 				Arrays::get( $filter_types_child, array( $taxonomy ), 'checkbox' ),
 				Arrays::get( $hierarchical_filter, array( $taxonomy ), false )
 			);
+			if ( is_scalar( $taxonomy ) ) {
+				$ids[ (string) $taxonomy ] = true;
+			}
+		}
+
+		foreach ( is_array( $entries ) ? $entries : array() as $entry ) {
+			$filter = self::source_filter( $entry );
+			if ( null === $filter || isset( $ids[ $filter->id() ] ) ) {
+				continue;
+			}
+			$ids[ $filter->id() ] = true;
+			$filters[]            = $filter;
 		}
 
 		return $filters;
+	}
+
+	/**
+	 * One entry of the `filters` attribute as a filter, or null when it is not one.
+	 *
+	 * An entry needs an id (see FILTER_ID_PATTERN) and a source. Filters share one URL parameter
+	 * and the template data, so an id that a taxonomy filter or an earlier entry already uses is
+	 * left out by filters(). Taxonomy filters keep their own attributes, so an entry cannot be one.
+	 *
+	 * @param mixed $entry The entry: `{ id, source, key?, control?, label?, … }`.
+	 *
+	 * @return Filter_Config|null
+	 */
+	private static function source_filter( mixed $entry ): ?Filter_Config {
+		if ( ! is_array( $entry ) ) {
+			return null;
+		}
+		$id      = $entry['id'] ?? null;
+		$source  = $entry['source'] ?? null;
+		$control = $entry['control'] ?? null;
+		$key     = $entry['key'] ?? null;
+		if ( ! is_string( $id ) || ! preg_match( self::FILTER_ID_PATTERN, $id ) ) {
+			return null;
+		}
+		if ( ! is_string( $source ) || '' === $source || 'taxonomy' === $source ) {
+			return null;
+		}
+		$control = is_string( $control ) && '' !== $control ? $control : 'checkbox';
+
+		return new Filter_Config(
+			$source,
+			is_string( $key ) ? $key : null,
+			$control,
+			$control,
+			false,
+			self::FILTER_PARAM,
+			$id,
+			$entry
+		);
 	}
 
 	/**
@@ -129,11 +194,23 @@ final class Block_Config {
 	 * @return array{0: mixed, 1: mixed, 2: mixed, 3: mixed} taxonomies, filterTypes, filterTypesChild, hierarchicalFilter.
 	 */
 	public function taxonomy_filter_settings(): array {
+		return array_slice( $this->filter_settings(), 0, 4 );
+	}
+
+	/**
+	 * The four taxonomy filter attributes and the `filters` attribute, all replaced by the
+	 * `jcore_dynamic_archive_taxonomies_inherit` filter when the block inherits the query (its
+	 * return value may carry a `filters` key in the shape of the attribute).
+	 *
+	 * @return array{0: mixed, 1: mixed, 2: mixed, 3: mixed, 4: mixed} taxonomies, filterTypes, filterTypesChild, hierarchicalFilter, filters.
+	 */
+	private function filter_settings(): array {
 		$attributes          = $this->attributes;
 		$taxonomy_filters    = Arrays::get( $attributes, array( 'taxonomies' ), array() );
 		$filter_types        = Arrays::get( $attributes, array( 'filterTypes' ), array() );
 		$filter_types_child  = Arrays::get( $attributes, array( 'filterTypesChild' ), array() );
 		$hierarchical_filter = Arrays::get( $attributes, array( 'hierarchicalFilter' ), array() );
+		$source_filters      = Arrays::get( $attributes, array( 'filters' ), array() );
 
 		if ( $attributes['inherit'] ) {
 			// Override the taxonomy filters with developer defined filters.
@@ -158,6 +235,10 @@ final class Block_Config {
 			 *  'hierarchicalFilter' => array(
 			 *   'taxonomy_name' => true|false
 			 *  ),
+			 *  // Optional, since 1.2: filters of other sources, as in the `filters` attribute.
+			 *  'filters' => array(
+			 *   array( 'id' => 'author', 'source' => 'author', 'control' => 'dropdown' ),
+			 *  ),
 			 * );
 			 */
 			$overrides = apply_filters( 'jcore_dynamic_archive_taxonomies_inherit', array(), $attributes );
@@ -168,9 +249,10 @@ final class Block_Config {
 			$filter_types        = Arrays::get( $overrides, array( 'filterTypes' ), array() );
 			$filter_types_child  = Arrays::get( $overrides, array( 'filterTypesChild' ), array() );
 			$hierarchical_filter = Arrays::get( $overrides, array( 'hierarchicalFilter' ), array() );
+			$source_filters      = Arrays::get( $overrides, array( 'filters' ), array() );
 		}
 
-		return array( $taxonomy_filters, $filter_types, $filter_types_child, $hierarchical_filter );
+		return array( $taxonomy_filters, $filter_types, $filter_types_child, $hierarchical_filter, $source_filters );
 	}
 
 	/**

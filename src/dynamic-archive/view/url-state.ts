@@ -6,6 +6,10 @@
  * nothing is percent-encoded, an empty sort stays as `…-sort=`, and with
  * "load more" a filter change keeps `…-archive-paged`. They are written by
  * `qs`, as before; the unit tests pin the output.
+ *
+ * The one exception is new in 1.2: the values of the `…-filter` parameter
+ * (author, date and meta filters) are percent-encoded, because a meta value is
+ * free text that may hold `&`, `#`, `+` or `=`.
  */
 import qs from 'qs';
 import type { FilterState } from './types';
@@ -19,6 +23,34 @@ import type { FilterState } from './types';
  */
 export const buildParamName = ( prefix: string, name: string ): string => {
 	return name ? `${ prefix }-${ name }` : prefix;
+};
+
+/**
+ * The short name of the parameter whose values are percent-encoded.
+ */
+export const ENCODED_PARAM = 'filter';
+
+/**
+ * Percent-encodes every string in a value, keeping its shape (an array that
+ * also carries named keys keeps them, as `qs` writes those too).
+ *
+ * @param value A parameter value.
+ * @return The value with its strings encoded.
+ */
+const encodeStrings = ( value: unknown ): unknown => {
+	if ( typeof value === 'string' ) {
+		return encodeURIComponent( value );
+	}
+	if ( value && typeof value === 'object' ) {
+		const copy: Record< string, unknown > = Array.isArray( value )
+			? ( [] as unknown as Record< string, unknown > )
+			: {};
+		Object.entries( value ).forEach( ( [ key, item ] ) => {
+			copy[ key ] = encodeStrings( item );
+		} );
+		return copy;
+	}
+	return value;
 };
 
 /**
@@ -43,6 +75,13 @@ const withParams = (
 		...params,
 	};
 	edit( urlState );
+	// Every archive's `…-filter` parameter, this block's and the others' on the
+	// page (qs.parse decoded theirs), so free-text values stay one parameter.
+	Object.keys( urlState ).forEach( ( key ) => {
+		if ( key.endsWith( `-${ ENCODED_PARAM }` ) ) {
+			urlState[ key ] = encodeStrings( urlState[ key ] );
+		}
+	} );
 	url.search = qs.stringify( urlState, {
 		encode: false,
 	} );

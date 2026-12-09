@@ -4,8 +4,10 @@
  * Description: Test-only must-use plugin for the Playground fixture site. Never shipped with the plugin.
  *
  * What it does:
- * - registers the fixture content model (post type `project`, taxonomies `topic` and `material`);
- * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see below);
+ * - registers the fixture content model (post types `project` and `event`, taxonomies `topic` and
+ *   `material`);
+ * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see
+ *   below), and faceted mode per block (the `is-fixture-faceted` class);
  * - serves pages whose path starts with /override- with the pagination-override child theme;
  * - feeds the inherit-mode taxonomy filters on archive pages;
  * - loads the fixture theme's custom control store on the /extensions/ page, and registers the
@@ -26,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SLUG_MODE_META     = '_jcore_da_fixture_slug_mode';
 const FACETED_MODE_META  = '_jcore_da_fixture_faceted';
 const TERM_USAGE_META    = '_jcore_da_fixture_term_usage';
+const FACETED_BLOCK_CLASS = 'is-fixture-faceted';
 const OVERRIDE_PREFIX    = '/override-';
 const OVERRIDE_THEME     = 'jcore-da-fixture-override';
 const EXPECT_HEADER      = 'HTTP_X_JCORE_DA_EXPECT';
@@ -52,6 +55,23 @@ add_action(
 				'show_in_rest' => true,
 				'rewrite'      => array( 'slug' => 'projects' ),
 				'supports'     => array( 'title', 'editor', 'author', 'page-attributes', 'custom-fields' ),
+			)
+		);
+		register_post_type(
+			'event',
+			array(
+				'label'        => 'Events',
+				'labels'       => array(
+					'name'          => 'Events',
+					'singular_name' => 'Event',
+				),
+				'public'             => true,
+				// Not viewable, so the post picker (which searches every viewable post type)
+				// and its snapshots do not see the events.
+				'publicly_queryable' => false,
+				'has_archive'        => false,
+				'show_in_rest'       => true,
+				'supports'           => array( 'title', 'editor', 'author', 'custom-fields' ),
 			)
 		);
 		register_taxonomy(
@@ -159,6 +179,20 @@ add_filter(
 	static function ( $aware ) {
 		return page_flag( FACETED_MODE_META ) ? true : $aware;
 	}
+);
+
+/*
+ * Faceted mode for one block: the pages of the author, date and meta filters hold a faceted
+ * archive next to a plain one.
+ */
+add_filter(
+	'jcore_dynamic_archive_taxonomies_filter_query_aware',
+	static function ( $aware, $attributes ) {
+		$class_name = is_array( $attributes ) && is_string( $attributes['className'] ?? null ) ? $attributes['className'] : '';
+		return in_array( FACETED_BLOCK_CLASS, explode( ' ', $class_name ), true ) ? true : $aware;
+	},
+	10,
+	2
 );
 
 add_filter(

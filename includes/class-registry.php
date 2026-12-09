@@ -7,6 +7,7 @@
 
 namespace Jcore\DynamicArchive;
 
+use Jcore\DynamicArchive\Filters\Author_Source;
 use Jcore\DynamicArchive\Filters\Control_Registry;
 use Jcore\DynamicArchive\Filters\Filter_Registry;
 use Jcore\DynamicArchive\Filters\Taxonomy_Source;
@@ -77,14 +78,15 @@ final class Registry {
 	}
 
 	/**
-	 * Creates the registries with the plugin's taxonomy source, its four controls and its date
-	 * and title sort options.
+	 * Creates the registries with the plugin's filter sources (taxonomy and author), its four
+	 * controls and its date and title sort options.
 	 */
 	public function __construct() {
 		$this->sort           = Sort_Registry::with_built_ins();
 		$this->controls       = Control_Registry::with_built_ins();
 		$this->filter_sources = new Filter_Registry();
 		$this->filter_sources->register( new Taxonomy_Source( $this->controls ) );
+		$this->filter_sources->register( new Author_Source( $this->controls ) );
 	}
 
 	/**

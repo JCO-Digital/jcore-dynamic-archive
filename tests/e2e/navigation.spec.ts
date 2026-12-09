@@ -221,6 +221,35 @@ const flows: { name: string; path: string; instanceId: string; steps: Step[] }[]
 			{ label: 'radio tag Delta', act: ( page ) => labelFor( region( page, 'slug' ), 'taxonomy-slug-post_tag-23' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
 		],
 	},
+	{
+		name: 'author-filter',
+		path: '/author-filter/',
+		instanceId: 'auth',
+		steps: [
+			{ label: 'checkbox author Ben', act: ( page ) => labelFor( region( page, 'auth' ), 'taxonomy-auth-author-3' ).click(), until: ( url ) => url.search.includes( '[author]' ) },
+			{ label: 'checkbox author Ada', act: ( page ) => labelFor( region( page, 'auth' ), 'taxonomy-auth-author-2' ).click(), until: ( url ) => url.search.includes( '[author][1]' ) },
+			{ label: 'page 2', act: ( page ) => region( page, 'auth' ).locator( '[data-page="2"]' ).click(), until: ( url ) => url.search.includes( 'archive-paged=2' ) },
+			{ label: 'checkbox author Ben off', act: ( page ) => labelFor( region( page, 'auth' ), 'taxonomy-auth-author-3' ).click(), until: ( url ) => ! url.search.includes( '[author][1]' ) },
+		],
+	},
+	{
+		name: 'author-faceted',
+		path: '/author-filter/',
+		instanceId: 'authf',
+		steps: [
+			{
+				label: 'multiselect author Cy',
+				act: async ( page ) => {
+					await region( page, 'authf' ).locator( '.jcore-multiselect__selection' ).click();
+					await region( page, 'authf' ).locator( '.jcore-multiselect__option[data-term="4"]' ).click();
+				},
+				// Closed with Escape: a click on the selection could land on the new pill's remove button.
+				after: ( page ) => page.keyboard.press( 'Escape' ),
+				until: ( url ) => url.search.includes( '[writer]' ),
+			},
+			{ label: 'checkbox tag Alpha', act: ( page ) => labelFor( region( page, 'authf' ), 'taxonomy-authf-post_tag-20' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
+		],
+	},
 ];
 
 test.describe( 'navigation equals server render', () => {

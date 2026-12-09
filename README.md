@@ -41,6 +41,7 @@ A post archive with optional front-end controls.
 **Filters**
 
 - Taxonomy filters per taxonomy, displayed as checkbox, radio, dropdown or multiselect.
+- Author filters (see [Author, date and meta filters](#author-date-and-meta-filters)), shown with the same controls after the taxonomy filters.
 - Hierarchical filters: child terms stay hidden until their parent is selected, and can use a different filter type than the parents.
 - Forced terms: restrict the archive (and its filter) to specific terms.
 - Free-text search with a configurable label. If Relevanssi is active, it is used for the search.
@@ -96,8 +97,58 @@ The archive state lives in the query string, prefixed per block instance as `dyn
 | `…-sort`                                | `dynamic-archive-3-sort=title-ASC`, `tax:category-DESC` |
 | `…-search`                              | `dynamic-archive-3-search=hello`                |
 | `…-archive-paged`                       | `dynamic-archive-3-archive-paged=2`             |
+| `…-filter[{filter id}][]`               | `dynamic-archive-3-filter[author][0]=3`         |
 
 Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynamic_archive_taxonomy_field_type` filter, and change the prefix with `jcore_dynamic_archive_param_prefix`.
+
+### Author, date and meta filters
+
+Filters other than taxonomy filters live in the block's `filters` attribute (an array, empty by
+default), one entry per filter, in the order they are shown after the taxonomy filters.
+
+```json
+[
+	{ "id": "author", "source": "author", "control": "checkbox", "label": "Organiser" }
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Names the filter in the URL. Letters, digits, `-` and `_`, at most 64 characters, unique within the block (an id that a taxonomy filter of the block or an earlier entry uses is ignored). The editor generates it once and never changes it, because shared links contain it. |
+| `source` | The filter source: `author`, or one a theme registers (see [Registries](#registries)). |
+| `control` | A control the source supports: `checkbox`, `radio`, `dropdown`, `multiselect` or a registered one. Another value falls back to the source's first control. |
+| `label` | The heading shown above the filter. Optional; the source's name by default. |
+
+The values are in `dynamic-archive-{instanceId}-filter[{filter id}][]`, next to the taxonomy
+parameter, which does not change. The URL names only filter ids the block was configured with,
+never a field, column or meta key: a request that names an id the block does not have is ignored,
+and so is a value of the wrong shape (a scalar where a list is expected, a nested array, a named
+key, a value the source cannot have). At most 50 values per filter are read. The front end
+percent-encodes the values of this parameter.
+
+| Source | Offers | Filters by | URL values |
+| --- | --- | --- | --- |
+| `author` | The users with published posts of the block's post type, by display name | `author__in` | User ids: `filter[author][0]=3` |
+
+In faceted mode (`jcore_dynamic_archive_taxonomies_filter_query_aware`) these filters narrow and
+are narrowed like taxonomy filters: each offers only the values of the posts that match the other
+filters, plus its own active values. An inheriting block takes them from the `filters` key of the
+`jcore_dynamic_archive_taxonomies_inherit` filter's return value.
+
+The options are cached: what a post type has in a transient (or the object cache when the site
+has a persistent one) for a day, invalidated whenever a post of a public or admin-editable post type is saved or
+deleted or a user's profile changes; what the posts of one faceted query have only in the object
+cache, keyed by the query and core's `posts` last-changed time. In faceted mode each filter still
+runs one query for the matching post ids per page view, as taxonomy filters do.
+
+The filters use the plugin's control templates: their template data (`taxonomies_filter`, and
+`terms` in the Interactivity context) has the shape of a taxonomy, with the filter id as `name`
+and each option as a term (`id` and `slug` hold the value, HTML-escaped; `name` the label; `value`
+the raw value), plus `param` (`filter`) and `source`. The front end writes a control's value to
+the parameter its entry names. A theme that overrides `filters.twig`, `filter-content.twig` or a
+control template keeps showing these filters as long as its copy prints `term.type`, the term
+value and the label the way the plugin's templates do; a copy that hard-codes taxonomy markup
+simply does not get the new sources in that control.
 
 ## Hooks
 
@@ -126,6 +177,9 @@ Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynami
 | `jcore_latest_posts_args` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `WP_Query` args of the Post Picker block. |
 | `jcore_dynamic_archive_rendering_engine` | The engine that renders a block (default the Timber engine); receives the engine and the block name. |
+| `jcore_dynamic_archive_filter_options` | The options of an author, date or meta filter: `( array $options /* label by value */, string $source, string $filter_id, string $post_type, array $settings )`. Labels are plain text. |
+| `jcore_dynamic_archive_filter_options_cache_ttl` | Cache TTL of those options: `( int $ttl /* DAY_IN_SECONDS */, string $source, string $post_type )`. |
+| `jcore_dynamic_archive_facet_filter_query_args` | Query args that find the posts whose values an author, date or meta filter offers in faceted mode: `( array $args, string $filter_id, string $source, array $attributes )`. |
 
 Example: enable faceted filters for all archives.
 

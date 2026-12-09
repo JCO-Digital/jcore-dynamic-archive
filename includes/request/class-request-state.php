@@ -25,7 +25,7 @@ final class Request_State {
 	/**
 	 * Keys of the array form, see from_array().
 	 */
-	private const KEYS = array( 'taxonomy', 'sort', 'search', 'order', 'orderby', 'page' );
+	private const KEYS = array( 'taxonomy', 'sort', 'search', 'order', 'orderby', 'page', 'filter' );
 
 	/**
 	 * Use from_query() or from_array().
@@ -61,6 +61,8 @@ final class Request_State {
 	 *     Every key is optional.
 	 *
 	 *     @type array  $taxonomy Active term ids (or slugs) per taxonomy: `{ category: [ 12 ] }`.
+	 *     @type array  $filter   Active values of the `filters` attribute's filters, by filter id:
+	 *                            `{ author: [ 3 ], when: { from: '2025-01-01' } }`.
 	 *     @type string $sort     Sort option, e.g. `title-ASC` or `tax:category-DESC`.
 	 *     @type string $search   Search text.
 	 *     @type string $order    `ASC` or `DESC`, used when no sort is set.
@@ -72,6 +74,7 @@ final class Request_State {
 	 */
 	public static function from_array( array $state ): self {
 		$taxonomy = $state['taxonomy'] ?? array();
+		$filter   = $state['filter'] ?? array();
 
 		return new self(
 			null,
@@ -83,6 +86,7 @@ final class Request_State {
 				'order'    => self::string_or( $state['order'] ?? null, null ),
 				'orderby'  => self::string_or( $state['orderby'] ?? null, null ),
 				'page'     => max( 1, absint( is_scalar( $state['page'] ?? null ) ? $state['page'] : 1 ) ),
+				'filter'   => is_array( $filter ) ? self::sanitize_deep( $filter, true ) : array(),
 			)
 		);
 	}
@@ -104,7 +108,7 @@ final class Request_State {
 
 	/**
 	 * Active filter values of one URL parameter, by filter id. `taxonomy` is taxonomy_values();
-	 * the array form only carries that one.
+	 * the array form carries that one and `filter`.
 	 *
 	 * @param string $param The parameter, by short name (see Filter_Config::$param).
 	 *
@@ -115,7 +119,7 @@ final class Request_State {
 			return $this->taxonomy_values();
 		}
 		if ( null !== $this->state ) {
-			return array();
+			return is_array( $this->state[ $param ] ?? null ) && in_array( $param, self::KEYS, true ) ? $this->state[ $param ] : array();
 		}
 
 		return self::read_array( $this->query(), $this->names->name( $param ) );
@@ -225,6 +229,7 @@ final class Request_State {
 				self::read( $this->query(), $this->names->name( 'order' ) ),
 				self::read( $this->query(), $this->names->name( 'orderby' ) ),
 				$this->page(),
+				$this->values( 'filter' ),
 			)
 		);
 	}

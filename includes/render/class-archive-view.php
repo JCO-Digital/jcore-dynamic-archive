@@ -7,6 +7,7 @@
 
 namespace Jcore\DynamicArchive\Render;
 
+use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Filters\Facets;
 use Jcore\DynamicArchive\Query\Archive_Query;
@@ -151,7 +152,7 @@ final class Archive_View {
 			'filters'          => array(
 				$taxonomy_key => $request->taxonomy_values( $taxonomy_key ),
 				$sort_key     => $request->sort( $sort_key ),
-			) + self::other_filter_values( $context['taxonomies_filter'], $names, $request ),
+			) + self::other_filter_values( $config, $context['taxonomies_filter'], $names, $request ),
 			'currentSort'      => $request->sort( $sort_key ),
 			'terms'            => $context['taxonomies_filter'],
 			'blockId'          => $attributes['instanceId'],
@@ -194,17 +195,42 @@ final class Archive_View {
 
 	/**
 	 * The values of filters kept in other URL parameters than `taxonomy`, for the context's
-	 * `filters`: a filter source names its parameter with a `param` key in its entry.
+	 * `filters`.
 	 *
+	 * A configured filter (an entry of the `filters` attribute) contributes its values as its
+	 * source sanitized them, and only while its options are shown, so a filter id the block does
+	 * not have, or a value of the wrong shape, never reaches the context and from there the next
+	 * URL. Entries that name a `param` but have no configured filter (added through the
+	 * `jcore_dynamic_archive_taxonomies_filter` filter) contribute the request values as they are.
+	 *
+	 * @param Block_Config  $config  The attributes after Archive_Query::base().
 	 * @param mixed         $filters The `taxonomies_filter` data.
 	 * @param Param_Names   $names   The block's parameter names.
 	 * @param Request_State $request The visitor's request.
 	 *
 	 * @return array Values by full parameter name.
 	 */
-	private static function other_filter_values( mixed $filters, Param_Names $names, Request_State $request ): array {
-		$values = array();
-		foreach ( is_array( $filters ) ? $filters : array() as $filter ) {
+	private static function other_filter_values( Block_Config $config, mixed $filters, Param_Names $names, Request_State $request ): array {
+		$filters = is_array( $filters ) ? $filters : array();
+		$sources = Registry::instance()->filter_sources();
+		$values  = array();
+		foreach ( $config->filters() as $filter ) {
+			if ( 'taxonomy' === $filter->param || 'sort' === $filter->param ) {
+				continue;
+			}
+			$name            = $names->name( $filter->param );
+			$values[ $name ] = $values[ $name ] ?? array();
+			$source          = $sources->get( $filter->source );
+			if ( null === $source || ! isset( $filters[ $filter->id() ] ) ) {
+				continue;
+			}
+			$active = $source->sanitize( Arrays::get( $request->values( $filter->param ), array( $filter->id() ), array() ), $filter );
+			if ( array() !== $active ) {
+				$values[ $name ][ $filter->id() ] = $active;
+			}
+		}
+
+		foreach ( $filters as $filter ) {
 			$param = is_array( $filter ) ? ( $filter['param'] ?? 'taxonomy' ) : 'taxonomy';
 			if ( ! is_string( $param ) || 'taxonomy' === $param || 'sort' === $param ) {
 				continue;

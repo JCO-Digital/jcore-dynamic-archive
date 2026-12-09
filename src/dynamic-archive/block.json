@@ -109,6 +109,10 @@
 		"hierarchicalFilter": {
 			"type": "object",
 			"default": {}
+		},
+		"filters": {
+			"type": "array",
+			"default": []
 		}
 	},
 	"textdomain": "jcore-dynamic-archive",
