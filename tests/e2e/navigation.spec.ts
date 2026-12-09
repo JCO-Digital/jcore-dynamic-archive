@@ -66,11 +66,18 @@ function serializeRegion( { html, selector }: { html: string | null; selector: s
 async function expectRegionMatchesServer( page: Page, instanceId: string ): Promise< void > {
 	const selector = `[data-wp-router-region="dynamic-archive-${ instanceId }"]`;
 	const baseURL = new URL( page.url() ).origin;
-	const client = await page.evaluate( serializeRegion, { html: null, selector } );
-	const response = await page.request.get( page.url() );
+	const url = page.url();
+	const response = await page.request.get( url );
 	expect( response.status() ).toBe( 200 );
-	const server = await page.evaluate( serializeRegion, { html: await response.text(), selector } );
-	expect( normalize( client, baseURL ), `router-updated region differs from the server render of ${ page.url() }` ).toBe( normalize( server, baseURL ) );
+	const server = normalize( await page.evaluate( serializeRegion, { html: await response.text(), selector } ), baseURL );
+	// The pointer rests where the last click left it, and the control under it can start a
+	// prefetch at any moment, which sets is-prefetching for as long as it runs. Poll until the
+	// region is at rest instead of reading it once: the expected markup is unchanged.
+	await expect
+		.poll( async () => normalize( await page.evaluate( serializeRegion, { html: null, selector } ), baseURL ), {
+			message: `router-updated region differs from the server render of ${ url }`,
+		} )
+		.toBe( server );
 }
 
 /**
