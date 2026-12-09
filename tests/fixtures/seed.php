@@ -26,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $message What went wrong.
  */
 function jcore_da_fixture_fail( string $message ): void {
+	echo 'Fixture seed failed: ' . $message . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	throw new RuntimeException( 'Fixture seed failed: ' . $message );
 }
 
@@ -343,5 +344,9 @@ update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', 900 );
 
 flush_rewrite_rules( false );
+
+// Playground already answers HTTP while the blueprint runs. The suite waits for this flag (see
+// the environment route in the fixture mu-plugin) so no test sees a half-seeded site.
+update_option( 'jcore_da_fixture_seeded', '1' );
 
 echo "Fixture seed complete.\n";

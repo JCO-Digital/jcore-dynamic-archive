@@ -33,6 +33,8 @@ function selectedProjects(): string[] {
 
 const selected = selectedProjects();
 const active = matrix.filter( ( entry ) => selected.length === 0 || selected.includes( entry.name ) );
+// Read by tests/e2e/support/global-setup.ts, which waits until those sites are seeded.
+process.env.JCORE_DA_ACTIVE_PROJECTS = JSON.stringify( active.map( ( entry ) => entry.name ) );
 
 if ( ! process.env.JCORE_DA_SKIP_PREREQUISITES ) {
 	assertPrerequisites();
@@ -40,6 +42,7 @@ if ( ! process.env.JCORE_DA_SKIP_PREREQUISITES ) {
 
 export default defineConfig( {
 	testDir: './tests/e2e',
+	globalSetup: './tests/e2e/support/global-setup.ts',
 	outputDir: './tests/.results/output',
 	// Snapshots are shared across WordPress versions: no project name in the path.
 	snapshotPathTemplate: '{testDir}/../expect/{testFileName}/{arg}{ext}',

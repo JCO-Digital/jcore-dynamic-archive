@@ -330,6 +330,10 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
 				'callback'            => static function () {
+					// Readiness check for the suite: not ready until the blueprint's seed has finished.
+					if ( '1' !== get_option( 'jcore_da_fixture_seeded' ) ) {
+						return new \WP_Error( 'jcore_da_fixture_not_seeded', 'The fixture seed has not finished.', array( 'status' => 503 ) );
+					}
 					return array(
 						'wordpress' => get_bloginfo( 'version' ),
 						'php'       => PHP_VERSION,
