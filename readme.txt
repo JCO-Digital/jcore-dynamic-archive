@@ -4,7 +4,7 @@ Tags: archive, posts, filters, block, interactivity
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.10
+Stable tag: 1.1.1
 License: GPL-2.0-only
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
