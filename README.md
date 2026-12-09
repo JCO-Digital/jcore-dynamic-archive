@@ -80,7 +80,7 @@ The template receives `post` (a Timber post) and `nr` (the 1-based loop index).
 
 ### Overriding templates
 
-The plugin's `blocks/templates/` directory is registered as a Timber location after the theme's own locations. To override a template, place a file with the same relative path in your theme's Timber views directory, e.g. `dynamic-archive/partials/filters/filter-checkbox.twig`.
+The plugin's `templates/` directory is registered as a Timber location after the theme's own locations. To override a template, place a file with the same relative path in your theme's Timber views directory, e.g. `dynamic-archive/partials/filters/filter-checkbox.twig`.
 
 Pagination and "load more" can also be overridden via `dynamic-archive/overrides/partials/pagination.twig` and `dynamic-archive/overrides/partials/load-more.twig`.
 
@@ -147,23 +147,51 @@ add_filter( 'jcore_dynamic_archive_taxonomies_filter_query_aware', '__return_tru
 
 ## Development
 
-The block sources live in `blocks/` and are built with `@wordpress/scripts`, using pnpm.
+Requirements: Node 22+ and [pnpm](https://pnpm.io/) 10, [Composer](https://getcomposer.org/), and [WP-CLI](https://wp-cli.org/) for the translation scripts.
 
 ```sh
-make install   # composer install + pnpm install
-make dev       # watch and rebuild blocks
-make build     # production build into blocks/build
-make make-pot  # regenerate languages/jcore-dynamic-archive.pot (requires WP-CLI)
+pnpm install
+composer install
+pnpm build
 ```
 
-Don't edit files under `blocks/build/`; they are generated from `blocks/src/`.
+| Command | What it does |
+| --- | --- |
+| `pnpm build` | Build the blocks from `src/` into `build/` (with `build/blocks-manifest.php`). |
+| `pnpm start` | Same, in watch mode. |
+| `pnpm check` | Everything CI lints: ESLint, Stylelint and PHPCS. |
+| `pnpm lint:js` / `lint:css` / `lint:php` | One linter at a time. |
+| `pnpm format` | Format `src/` with `wp-scripts format`. |
+| `composer lint:fix` | Fix what PHPCBF can fix. |
+| `pnpm i18n` | Regenerate the POT, the MO files and the JS translation JSON from the committed `.po` files. |
+| `pnpm playground` | Serve the fixture site in WordPress Playground (see [tests/README.md](tests/README.md)). |
+| `pnpm test` | Run the Playwright suite on WordPress 7.0, 7.1 and 7.2. |
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/). The changelog and releases are generated from them.
+A `Makefile` wraps the same scripts (`make ci` is the entry point the shared publish workflow calls).
+
+Layout:
+
+```
+jcore-dynamic-archive.php   Plugin header, constants, autoloader, bootstrap
+includes/                   Plugin class and the namespaced helper functions
+src/<block>/, src/shared/   Block sources, built by @wordpress/scripts
+templates/                  Twig templates, registered as a Timber location
+languages/                  .po sources; .pot, .mo and .json are generated
+tests/                      Playwright suite and the Playground fixture site
+```
+
+Don't edit files under `build/`; they are generated from `src/` and not committed.
+
+### Releasing
+
+Pushing to `main` runs `.github/workflows/release.yml`: the check job (composer validate, lint, build, Plugin Check on the tree minus `.distignore`, also on pull requests), then [foonver](https://github.com/foonly/foonver) bumps the version from the Conventional Commits since the last tag and writes the changelog into `readme.txt`, and the shared publish workflow in jcore-update builds the zip, registers the release with `update.jcore.fi` and pushes to the Composer dist repository. Pull requests also run the Playwright matrix (`.github/workflows/tests.yml`).
+
+Every commit that reaches `main` produces a release, so work on branches and merge through pull requests. `.distignore` is the single list of what does not ship.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See the `== Changelog ==` section of [readme.txt](readme.txt); [CHANGELOG.md](CHANGELOG.md) keeps the older history up to 1.0.8.
 
 ## License
 
-GPL-2.0-only. See `composer.json`.
+GPL-2.0-only. See [LICENSE](LICENSE).
