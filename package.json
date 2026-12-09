@@ -1,15 +1,20 @@
 {
 	"name": "jcore-dynamic-archive-dev",
 	"private": true,
+	"type": "module",
 	"description": "Development tooling only (Playground and the Playwright suite). The plugin's own build still lives in blocks/.",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
-		"setup": "make install && make build && pnpm fixtures:install",
+		"bootstrap": "make install && make build && pnpm fixtures:install",
 		"fixtures:install": "composer install --no-interaction --no-dev --working-dir=tests/fixtures/themes/jcore-da-fixture",
 		"playground": "node tests/playground.mjs --wp=7.2 --php=8.4 --port=9472",
 		"playground:7.0": "node tests/playground.mjs --wp=7.0 --php=8.2 --port=9470",
 		"playground:7.1": "node tests/playground.mjs --wp=7.1 --php=8.3 --port=9471",
-		"playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473"
+		"playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473",
+		"test": "playwright test --project=wp-7.0 --project=wp-7.1 --project=wp-7.2",
+		"test:next": "playwright test --project=wp-next",
+		"test:update": "playwright test --project=wp-7.2 --update-snapshots=all",
+		"test:report": "playwright show-report tests/.results/report"
 	},
 	"devDependencies": {
 		"@playwright/test": "1.64.1",

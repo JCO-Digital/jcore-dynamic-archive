@@ -21,7 +21,7 @@
 			aria-label="{{ label_previous_page }}"
 			{% if current_page == 1 %}aria-disabled="true" tabindex="-1"{% endif %}
 		>
-			<i data-icon="arrow-left"></i>
+			<i data-icon="arrow-left" aria-hidden="true">&larr;</i>
 		</a>
 
 		{% for page in pagination %}
@@ -54,7 +54,7 @@
 			aria-label="{{ label_next_page }}"
 			{% if current_page == total_pages %}aria-disabled="true" tabindex="-1"{% endif %}
 		>
-			<i data-icon="arrow-right"></i>
+			<i data-icon="arrow-right" aria-hidden="true">&rarr;</i>
 		</a>
 	</nav>
 {% endif %}

@@ -1,0 +1,108 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { knownDefect } from './support/archive';
+
+/*
+ * Known defects from docs/design.md section 2 that are not front-end interactions. Each test
+ * asserts the correct behaviour. Defects 1 and 2 are covered in two-archives.spec.ts and
+ * filters.spec.ts.
+ */
+
+const repoRoot = resolve( import.meta.dirname, '../..' );
+
+async function logIn( page: Page ): Promise< void > {
+	await page.goto( '/wp-login.php' );
+	await page.locator( '#user_login' ).fill( 'admin' );
+	await page.locator( '#user_pass' ).fill( 'password' );
+	await page.locator( '#wp-submit' ).click();
+	await page.waitForURL( /\/wp-admin\/?/ );
+}
+
+/**
+ * Opens a post in the block editor and waits until the given number of blocks of one type are
+ * rendered in the canvas, so their edit() has run. (wp-admin never reaches network idle: the
+ * heartbeat keeps polling admin-ajax.php.)
+ */
+async function openEditor( page: Page, postId: number, blockName: string, count: number ): Promise< void > {
+	await page.goto( `/wp-admin/post.php?post=${ postId }&action=edit` );
+	await page.waitForFunction( () => !! ( window as unknown as { wp?: any } ).wp?.data?.select( 'core/block-editor' )?.getBlocks()?.length );
+	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+	await expect( canvas.locator( `[data-type="${ blockName }"]` ) ).toHaveCount( count, { timeout: 30_000 } );
+	await page.waitForTimeout( 500 );
+}
+
+test.describe( 'known defects outside the front end', () => {
+	/*
+	 * Defect 3: blocks/dynamic-archive.php checks is_a( $block, WP_Block_Type::class ) inside a
+	 * namespace, so the class resolves to Jcore\DynamicArchive\Blocks\WP_Block_Type, the check is
+	 * always false and the plugin's own wp_set_script_translations() never runs.
+	 *
+	 * Not reproduced as a visible failure: core already calls wp_set_script_translations() for
+	 * block.json scripts with a textdomain, and the textdomain registry (fed by the plugin's
+	 * load_plugin_textdomain() call) points at the plugin's languages/ directory. So the bundled
+	 * JSON translations load anyway. This test guards that outcome; it passes today.
+	 */
+	test( 'editor scripts load their translations from the plugin languages directory (defect 3)', async ( { request } ) => {
+		const response = await request.get( '/wp-json/jcore-da-fixture/v1/block-scripts' );
+		expect( response.ok() ).toBe( true );
+		const blocks = ( await response.json() ) as Record< string, Record< string, { textdomain: string; fi_translations: boolean; fi_files: string[] } > >;
+		expect( Object.keys( blocks ).sort() ).toEqual( [ 'jcore/dynamic-archive', 'jcore/latest-posts', 'jcore/post-picker' ] );
+		for ( const [ block, handles ] of Object.entries( blocks ) ) {
+			expect( Object.keys( handles ).length, block ).toBeGreaterThan( 0 );
+			for ( const [ handle, info ] of Object.entries( handles ) ) {
+				expect( info.textdomain, handle ).toBe( 'jcore-dynamic-archive' );
+				expect( info.fi_translations, handle ).toBe( true );
+				expect( info.fi_files, handle ).toEqual( [ expect.stringMatching( /^wp-content\/plugins\/jcore-dynamic-archive\/languages\/jcore-dynamic-archive-fi-[0-9a-f]{32}\.json$/ ) ] );
+			}
+		}
+	} );
+
+	/*
+	 * Defect 4: edit.js calls setAttributes( { instanceId } ) during render with a per-session
+	 * counter (useInstanceId). Opening a post rewrites stored ids and marks the post dirty.
+	 * Correct: an existing instanceId is never rewritten and opening a post changes nothing.
+	 */
+	test( 'opening a post in the editor keeps stored instance ids and leaves the post clean (defect 4)', async ( { page } ) => {
+		knownDefect( 4, 'instanceId is rewritten on every editor render' );
+		await logIn( page );
+		await openEditor( page, 902, 'jcore/dynamic-archive', 2 );
+		const state = await page.evaluate( () => {
+			const wp = ( window as unknown as { wp: any } ).wp;
+			return {
+				instanceIds: wp.data
+					.select( 'core/block-editor' )
+					.getBlocks()
+					.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
+					.map( ( block: { attributes: { instanceId: string } } ) => block.attributes.instanceId ),
+				dirty: wp.data.select( 'core/editor' ).isEditedPostDirty(),
+			};
+		} );
+		expect( state ).toEqual( { instanceIds: [ 'first', 'second' ], dirty: false } );
+	} );
+
+	/*
+	 * Defect 5: composer.json autoloads Jcore\DynamicArchive\ from classes/, which does not exist.
+	 * Static check of the repository; runs in one project only.
+	 */
+	test( 'every Composer autoload path exists (defect 5)', async ( {}, testInfo ) => {
+		test.skip( testInfo.project.name !== 'wp-7.2', 'static repository check, run once' );
+		knownDefect( 5, 'composer.json autoloads classes/, which does not exist' );
+		const composer = JSON.parse( readFileSync( resolve( repoRoot, 'composer.json' ), 'utf8' ) );
+		const paths = Object.values( composer.autoload?.[ 'psr-4' ] ?? {} ).flat() as string[];
+		const missing = paths.filter( ( path ) => ! existsSync( resolve( repoRoot, path ) ) );
+		expect( missing ).toEqual( [] );
+	} );
+
+	/*
+	 * Defect 6: render.php and build_dynamic_archive_block_base_args() read
+	 * get_site_option( 'posts_per_page' ), the network option, so on multisite a block without
+	 * perPage ignores the site's "Blog pages show at most" setting. ($final_posts in render.php is
+	 * never defined; `$final_posts ?? $timber_posts` always picks $timber_posts, so that half has
+	 * no observable effect.)
+	 *
+	 * The fixture site is single-site, where get_site_option() falls back to get_option(), so the
+	 * suite cannot show it. The test is kept as a fixme until a multisite fixture project exists.
+	 */
+	test.fixme( 'on multisite a block without perPage uses the site posts_per_page (defect 6)', async () => {} );
+} );

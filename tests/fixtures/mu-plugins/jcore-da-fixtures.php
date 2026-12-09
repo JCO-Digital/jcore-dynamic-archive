@@ -206,6 +206,29 @@ foreach ( RECORDED_HOOKS as $recorded_hook ) {
 	);
 }
 
+/*
+ * PHP notices, warnings and deprecations raised from the plugin's own files during a recorded
+ * request. Errors from core, Timber or the fixtures are left to the normal handler.
+ */
+$GLOBALS['jcore_da_fixture_php_errors'] = array();
+$jcore_da_previous_handler              = set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+	static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$jcore_da_previous_handler ) {
+		$plugin_dir = WP_CONTENT_DIR . '/plugins/jcore-dynamic-archive/';
+		if ( recording() && str_starts_with( (string) $errfile, $plugin_dir ) && ! str_starts_with( (string) $errfile, $plugin_dir . 'tests/' ) ) {
+			$GLOBALS['jcore_da_fixture_php_errors'][] = array(
+				'type'    => $errno,
+				'message' => $errstr,
+				'file'    => substr( (string) $errfile, strlen( $plugin_dir ) ),
+				'line'    => $errline,
+			);
+		}
+		if ( $jcore_da_previous_handler ) {
+			return (bool) call_user_func( $jcore_da_previous_handler, $errno, $errstr, $errfile, $errline );
+		}
+		return false;
+	}
+);
+
 $GLOBALS['jcore_da_fixture_block_index'] = 0;
 
 add_filter(
@@ -235,7 +258,13 @@ add_action(
 		}
 		printf(
 			'<script type="application/json" id="jcore-da-fixture-records">%s</script>',
-			wp_json_encode( $GLOBALS['jcore_da_fixture_records'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP )
+			wp_json_encode(
+				array(
+					'queries'   => $GLOBALS['jcore_da_fixture_records'],
+					'phpErrors' => $GLOBALS['jcore_da_fixture_php_errors'],
+				),
+				JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
+			)
 		);
 	},
 	PHP_INT_MAX
@@ -264,10 +293,29 @@ add_action(
 							continue;
 						}
 						foreach ( (array) $type->editor_script_handles as $handle ) {
-							$registered                  = $scripts->registered[ $handle ] ?? null;
+							$registered = $scripts->registered[ $handle ] ?? null;
+							// What WordPress would print for a Finnish editor: the plugin bundles fi JSON files.
+							$force_fi = static function () {
+								return 'fi';
+							};
+							$fi_files = array();
+							$record   = static function ( $file ) use ( &$fi_files ) {
+								if ( is_string( $file ) && is_readable( $file ) ) {
+									$fi_files[] = str_replace( WP_CONTENT_DIR, 'wp-content', $file );
+								}
+								return $file;
+							};
+							add_filter( 'determine_locale', $force_fi );
+							add_filter( 'load_script_translation_file', $record );
+							$fi_translations = $scripts->print_translations( $handle, false );
+							remove_filter( 'load_script_translation_file', $record );
+							remove_filter( 'determine_locale', $force_fi );
 							$result[ $name ][ $handle ] = array(
+								'src'               => $registered ? wp_make_link_relative( (string) $registered->src ) : null,
 								'textdomain'        => $registered->textdomain ?? null,
 								'translations_path' => $registered->translations_path ?? null,
+								'fi_translations'   => is_string( $fi_translations ) && '' !== $fi_translations,
+								'fi_files'          => $fi_files,
 							);
 						}
 					}
