@@ -186,7 +186,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 												/* translators: %s: the maximum number of post types. */
 												__(
 													'You have selected the maximum amount of post types. (%s)',
-													'jcore'
+													'jcore-dynamic-archive'
 												),
 												maxSelected
 											) }
@@ -298,7 +298,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 					) }
 				</PanelBody>
 				<PanelBody
-					title={ __( 'Layout', 'jcore' ) }
+					title={ __( 'Layout', 'jcore-dynamic-archive' ) }
 					icon={ layout }
 					initialOpen={ expanded }
 				>
