@@ -118,6 +118,20 @@ final class Request_State {
 	}
 
 	/**
+	 * The sort parameter as the sort options compare it: null when it is not set, and
+	 * sanitize_text_field() of the raw value otherwise (so an array gives an empty string).
+	 *
+	 * @return string|null
+	 */
+	public function selected_sort(): ?string {
+		if ( null !== $this->state ) {
+			return '' === $this->state['sort'] ? null : $this->state['sort'];
+		}
+
+		return self::read( $this->query(), $this->names->name( 'sort' ) );
+	}
+
+	/**
 	 * The search text, or an empty string.
 	 *
 	 * @return string

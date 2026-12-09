@@ -4,6 +4,9 @@ namespace Jcore\DynamicArchive\Helpers;
 
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Query\Archive_Query;
+use Jcore\DynamicArchive\Query\Sorting;
+use Jcore\DynamicArchive\Query\Taxonomy_Order;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
 use Jcore\DynamicArchive\Request\Request_State;
@@ -35,65 +38,8 @@ function is_post_type( string $post_type ): bool {
  * @return array
  */
 function handle_dynamic_args( array $args, array $attributes, ?string $skip_taxonomy = null ): array {
-	$instance_id = $attributes['instanceId'] ?? '';
-	if ( ( $attributes['showPagination'] ?? false ) && ! ( $attributes['infiniteScroll'] ?? false ) ) {
-		$args['paged'] = get_current_page( $attributes );
-	} elseif ( ( $attributes['showPagination'] ?? false ) && ( $attributes['infiniteScroll'] ?? false ) ) {
-		$args['posts_per_page'] *= get_current_page( $attributes );
-	}
-
-	$sort             = get_string_parameter( build_param_name( 'sort', $instance_id, $attributes ) );
-	$allowed_order_by = array( 'date', 'post_date', 'title', 'post_title', 'modified', 'author', 'ID', 'menu_order' );
-	if ( $sort ) {
-		if ( str_starts_with( $sort, 'tax:' ) ) {
-			$tax_sort = str_replace( 'tax:', '', $sort );
-			if ( preg_match( '/^(.*)-(ASC|DESC)$/i', $tax_sort, $matches ) ) {
-				$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $matches[1] );
-				$args['jcore_dynamic_archive_sort_order']    = strtoupper( $matches[2] );
-			} else {
-				$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $tax_sort );
-				$args['jcore_dynamic_archive_sort_order']    = 'ASC';
-			}
-			// Set a default orderby so WP_Query generates an ORDER BY clause we can prepend to.
-			$args['orderby'] = 'post_date';
-			$args['order']   = $args['jcore_dynamic_archive_sort_order'];
-		} elseif ( preg_match( '/^(.*)-(ASC|DESC)$/i', $sort, $matches ) ) {
-			$args['orderby'] = in_array( $matches[1], $allowed_order_by, true ) ? $matches[1] : 'post_date';
-			$args['order']   = strtoupper( $matches[2] );
-		} else {
-			$args['orderby'] = in_array( $sort, $allowed_order_by, true ) ? $sort : 'post_date';
-			$args['order']   = 'ASC';
-		}
-	} else {
-		$order           = get_string_parameter( build_param_name( 'order', $instance_id, $attributes ), (string) ( $attributes['order'] ?? 'DESC' ) );
-		$args['order']   = strtoupper( $order ) === 'ASC' ? 'ASC' : 'DESC';
-		$orderby         = get_string_parameter( build_param_name( 'orderby', $instance_id, $attributes ), (string) ( $attributes['orderBy'] ?? 'post_date' ) );
-		$args['orderby'] = in_array( $orderby, $allowed_order_by, true ) ? $orderby : 'post_date';
-	}
-
-	// Ensure orderby values are compatible with WP_Query.
-	if ( 'date' === $args['orderby'] ) {
-		$args['orderby'] = 'post_date';
-	} elseif ( 'title' === $args['orderby'] ) {
-		$args['orderby'] = 'post_title';
-	}
-
-	// Load all posts regardless of language.
-	if ( $attributes['showAllLanguages'] ) {
-		$args['lang'] = '';
-	}
-
-	if ( $attributes['search'] ) {
-		$search = get_string_parameter( build_param_name( 'search', $instance_id, $attributes ) );
-		if ( $search ) {
-			$args['s']          = $search;
-			$args['relevanssi'] = true;
-		}
-	}
-
-	$args = handle_taxonomies_filter( $args, $attributes, $skip_taxonomy );
-
-	return handle_taxonomy_sorting( $args, $attributes );
+	$config = Block_Config::wrap( $attributes );
+	return ( new Archive_Query( $config, Page_Context::from_main_query() ) )->apply_request( $args, $config, $skip_taxonomy );
 }
 
 /**
@@ -106,98 +52,8 @@ function handle_dynamic_args( array $args, array $attributes, ?string $skip_taxo
  * @return array
  */
 function handle_taxonomies_filter( array $args, array $attributes, ?string $skip_taxonomy = null ): array {
-	$instance_id = $attributes['instanceId'] ?? '';
-	$all_filters = get_array_parameter( build_param_name( 'taxonomy', $instance_id, $attributes ) );
-
-	[$taxonomy_filters] = extract_taxonomy_filter_attributes( $attributes );
-
-	foreach ( $taxonomy_filters ?? array() as $taxonomy ) {
-		if ( $taxonomy === $skip_taxonomy ) {
-			continue;
-		}
-		$active_filters = get_nested_value( $all_filters, array( $taxonomy ), array() );
-		if ( empty( $active_filters ) ) {
-			continue;
-		}
-		if ( ! is_array( $active_filters ) ) {
-			$active_filters = array( $active_filters );
-		}
-		if ( get_taxonomy_param_field_type( $attributes ) === 'slug' ) {
-			foreach ( $active_filters as $key => $slug ) {
-				$term = get_term_by( 'slug', $slug, $taxonomy );
-				if ( $term ) {
-					$active_filters[ $key ] = $term->term_id;
-				}
-			}
-		}
-		$active_filters   = array_map( 'absint', $active_filters );
-		$has_active_child = array_filter(
-			$active_filters,
-			static function ( $term_id ) use ( $taxonomy ) {
-				$term = get_term( $term_id, $taxonomy );
-				// A value that names no term of this taxonomy gives null or a WP_Error, not a child.
-				return $term instanceof \WP_Term && $term->parent > 0;
-			}
-		);
-
-		if ( $attributes['showAllLanguages'] && function_exists( 'pll_get_term_translations' ) ) {
-			$new_filters = array();
-			foreach ( $active_filters as $term_id ) {
-				$translations = pll_get_term_translations( $term_id );
-				if ( is_array( $translations ) ) {
-					foreach ( $translations as $translation ) {
-						$new_filters[] = $translation;
-					}
-				}
-			}
-			$active_filters = array_unique( array_merge( $active_filters, $new_filters ) );
-		}
-
-		$tax_query = array(
-			'taxonomy'         => $taxonomy,
-			'field'            => 'id',
-			'terms'            => $active_filters,
-			'include_children' => count( $has_active_child ) === 0,
-		);
-
-		if ( count( $active_filters ) > 1 ) {
-			$tax_query['operator'] = 'IN';
-		}
-
-		$args['tax_query'][] = $tax_query;
-	}
-	if ( empty( $args['tax_query'] ) ) {
-		$forced_terms = get_nested_value( $attributes, array( 'forcedCategories' ), array() );
-		if ( ! is_array( $forced_terms ) || $attributes['inherit'] ) {
-			$forced_terms = array();
-		}
-		if ( ! empty( $forced_terms ) ) {
-			foreach ( $forced_terms as $taxonomy => $term ) {
-				$term = array_map( 'absint', $term );
-				if ( empty( $term ) ) {
-					continue;
-				}
-				$args['tax_query'][] = array(
-					'taxonomy'         => $taxonomy,
-					'field'            => 'id',
-					'terms'            => $term,
-					'operator'         => 'IN',
-					'include_children' => true,
-				);
-			}
-			$args['tax_query']['relation'] = apply_filters( 'jcore_dynamic_archive_tax_query_relation', 'OR', $args, $attributes, $all_filters );
-		}
-	}
-	/**
-	 * Filters the tax query for the dynamic archive block. (Includes the active filters)
-	 *
-	 * @param array $args The tax query args.
-	 * @param array $attributes The attributes of the dynamic archive block.
-	 * @param array $all_filters All currently active filters (Ids).
-	 *
-	 * @hooked jcore_dynamic_archive_tax_query
-	 */
-	return apply_filters( 'jcore_dynamic_archive_tax_query', $args, $attributes, $all_filters );
+	$config = Block_Config::wrap( $attributes );
+	return ( new Archive_Query( $config, Page_Context::from_main_query() ) )->apply_taxonomy_filters( $args, $config, $skip_taxonomy );
 }
 
 /**
@@ -209,49 +65,10 @@ function handle_taxonomies_filter( array $args, array $attributes, ?string $skip
  * @return array
  */
 function handle_taxonomy_sorting( array $args, array $attributes ): array {
-	if ( ! isset( $args['jcore_dynamic_archive_sort_taxonomy'] ) ) {
-		return $args;
-	}
-
-	/**
-	 * Filters the arguments for taxonomy sorting.
-	 *
-	 * @param array $args The arguments to handle.
-	 * @param array $attributes The attributes of the dynamic archive block.
-	 */
-	return apply_filters( 'jcore_dynamic_archive_handle_taxonomy_sorting', $args, $attributes );
+	return Archive_Query::apply_taxonomy_sorting( $args, $attributes );
 }
 
-add_filter(
-	'posts_clauses',
-	function ( $clauses, $query ) {
-		global $wpdb;
-		$taxonomy = $query->get( 'jcore_dynamic_archive_sort_taxonomy' );
-		$order    = strtoupper( $query->get( 'jcore_dynamic_archive_sort_order' ) ) === 'DESC' ? 'DESC' : 'ASC';
-		if ( $taxonomy && taxonomy_exists( $taxonomy ) ) {
-			$clauses['join'] .= " LEFT JOIN {$wpdb->term_relationships} AS jcore_tr ON {$wpdb->posts}.ID = jcore_tr.object_id";
-			$clauses['join'] .= " LEFT JOIN {$wpdb->term_taxonomy} AS jcore_tt ON jcore_tr.term_taxonomy_id = jcore_tt.term_taxonomy_id AND jcore_tt.taxonomy = " . $wpdb->prepare( '%s', $taxonomy );
-			$clauses['join'] .= " LEFT JOIN {$wpdb->terms} AS jcore_t ON jcore_tt.term_id = jcore_t.term_id";
-
-			if ( empty( $clauses['groupby'] ) ) {
-				$clauses['groupby'] = "{$wpdb->posts}.ID";
-			} elseif ( ! str_contains( $clauses['groupby'], "{$wpdb->posts}.ID" ) ) {
-				$clauses['groupby'] .= ", {$wpdb->posts}.ID";
-			}
-
-			$aggregate   = 'ASC' === $order ? 'MIN' : 'MAX';
-			$tax_orderby = "$aggregate(jcore_t.name) $order";
-			if ( ! empty( $clauses['orderby'] ) ) {
-				$clauses['orderby'] = "$tax_orderby, {$clauses['orderby']}";
-			} else {
-				$clauses['orderby'] = $tax_orderby;
-			}
-		}
-		return $clauses;
-	},
-	10,
-	2
-);
+Taxonomy_Order::register();
 
 /**
  * Builds base WP_Query args for the dynamic archive block (before handle_dynamic_args).
@@ -264,80 +81,8 @@ add_filter(
  * @return array{0: array, 1: array} [ $attributes, $args ]
  */
 function build_dynamic_archive_block_base_args( array $attributes ): array {
-	$attributes['instanceId'] = sanitize_instance_id( $attributes['instanceId'] ?? '' );
-
-	if ( ! is_post_type( $attributes['postType'] ?? '' ) ) {
-		$attributes['postType'] = 'post';
-	}
-
-	$block_per_page = $attributes['perPage'] ?? get_option( 'posts_per_page', 10 );
-	$args           = array(
-		'post_type'      => $attributes['postType'],
-		'posts_per_page' => $block_per_page,
-		'post_status'    => 'publish',
-	);
-
-	if ( is_singular() ) {
-		$args['post__not_in'] = array( get_the_ID() );
-	}
-
-	if ( ! empty( $attributes['inherit'] ) ) {
-		$inherited = get_inherited_query_args();
-
-		if ( ! empty( $inherited['post_type'] ) ) {
-			$args['post_type']      = $inherited['post_type'];
-			$attributes['postType'] = is_array( $inherited['post_type'] ) ? $inherited['post_type'][0] : $inherited['post_type'];
-		}
-
-		if ( ! empty( $inherited['tax_query'] ) ) {
-			$args['tax_query'] = array_merge( $args['tax_query'] ?? array(), $inherited['tax_query'] );
-		}
-
-		if ( ! empty( $inherited['author'] ) ) {
-			$args['author'] = $inherited['author'];
-		}
-
-		if ( ! ( $attributes['search'] ?? false ) && ! empty( $inherited['s'] ) ) {
-			$args['s'] = $inherited['s'];
-		}
-
-		foreach ( array( 'year', 'monthnum', 'day' ) as $date_key ) {
-			if ( ! empty( $inherited[ $date_key ] ) ) {
-				$args[ $date_key ] = $inherited[ $date_key ];
-			}
-		}
-
-		$selected_post_type = get_post_type_object( $attributes['postType'] );
-		if ( ! $selected_post_type ) {
-			$selected_post_type = get_post_type_object( 'post' );
-		}
-		$attributes['postType'] = $selected_post_type->name;
-	} else {
-		$selected_post_type = get_post_type_object( $attributes['postType'] );
-		if ( ! $selected_post_type ) {
-			$selected_post_type = get_post_type_object( 'post' );
-		}
-	}
-
-	if ( $selected_post_type->hierarchical && ( $attributes['hideChildren'] ?? false ) === true ) {
-		$args['post_parent'] = 0;
-	}
-
-	if ( isset( $attributes['sticky'] ) || ( ! empty( $attributes['inherit'] ) && apply_filters( 'jcore_dynamic_archive_inherit_sticky', false ) ) ) {
-		$args_to_add = match ( $attributes['sticky'] ?? 'include' ) {
-			'exclude' => array(
-				'post__not_in' => get_option( 'sticky_posts' ),
-			),
-			'only' => array(
-				'post__in'            => get_option( 'sticky_posts' ),
-				'ignore_sticky_posts' => true,
-			),
-			default => array(),
-		};
-		$args = array_merge( $args, $args_to_add );
-	}
-
-	return array( $attributes, $args );
+	[ $config, $args ] = ( new Archive_Query( Block_Config::wrap( $attributes ), Page_Context::from_main_query() ) )->base();
+	return array( $config->attributes(), $args );
 }
 
 /**
@@ -435,9 +180,7 @@ function with_ancestor_term_ids( array $term_ids, string $taxonomy ): array {
  * @return array
  */
 function build_dynamic_archive_query_args( array $attributes, ?string $skip_taxonomy = null ): array {
-	[ $merged_attributes, $base_args ] = build_dynamic_archive_block_base_args( $attributes );
-	$args                              = handle_dynamic_args( $base_args, $merged_attributes, $skip_taxonomy );
-	return apply_filters( 'jcore_dynamic_archive_args', $args, $merged_attributes );
+	return ( new Archive_Query( Block_Config::wrap( $attributes ), Page_Context::from_main_query() ) )->args( $skip_taxonomy );
 }
 
 /**
@@ -502,21 +245,8 @@ function get_array_parameter( string $name ): array {
  * @return int
  */
 function get_current_page( array $attributes ): int {
-	$page = absint( get_string_parameter( build_param_name( 'archive-paged', $attributes['instanceId'] ?? '', $attributes ), '1' ) );
-	$page = max( 1, $page );
-
-	if ( $attributes['infiniteScroll'] ?? false ) {
-		/**
-		 * Filters the maximum page number reachable with infinite scroll ("load more").
-		 *
-		 * @param int   $max_pages The maximum page number.
-		 * @param array $attributes The block attributes.
-		 */
-		$max_pages = max( 1, (int) apply_filters( 'jcore_dynamic_archive_infinite_scroll_max_pages', 50, $attributes ) );
-		$page      = min( $page, $max_pages );
-	}
-
-	return $page;
+	$config = Block_Config::wrap( $attributes );
+	return ( new Archive_Query( $config, Page_Context::from_main_query() ) )->current_page( $config );
 }
 
 /**
@@ -770,37 +500,5 @@ function get_inherited_query_args(): array {
  * @return array
  */
 function build_sort_options( array $attributes ): array {
-	if ( ! ( $attributes['showSort'] ?? false ) ) {
-		return array();
-	}
-	$instance_id      = $attributes['instanceId'] ?? '';
-	$selected_options = $attributes['sortOptions'] ?? array();
-	$current_sort     = get_parameter( build_param_name( 'sort', $instance_id, $attributes ) );
-
-	$all_options = array(
-		'date-DESC'  => __( 'Date ↓', 'jcore-dynamic-archive' ),
-		'date-ASC'   => __( 'Date ↑', 'jcore-dynamic-archive' ),
-		'title-ASC'  => __( 'Title ↑', 'jcore-dynamic-archive' ),
-		'title-DESC' => __( 'Title ↓', 'jcore-dynamic-archive' ),
-	);
-
-	// Add taxonomies.
-	$taxonomies = get_object_taxonomies( $attributes['postType'], 'objects' );
-	foreach ( $taxonomies as $taxonomy ) {
-		$all_options[ 'tax:' . $taxonomy->name . '-ASC' ]  = $taxonomy->label . ' ↑';
-		$all_options[ 'tax:' . $taxonomy->name . '-DESC' ] = $taxonomy->label . ' ↓';
-	}
-
-	$sort_options = array();
-	foreach ( $selected_options as $option_value ) {
-		if ( isset( $all_options[ $option_value ] ) ) {
-			$sort_options[] = array(
-				'value'    => $option_value,
-				'label'    => $all_options[ $option_value ],
-				'selected' => $current_sort === $option_value,
-			);
-		}
-	}
-
-	return $sort_options;
+	return Sorting::options( $attributes, Request_State::from_query( new Param_Names( $attributes ) ) );
 }
