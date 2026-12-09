@@ -61,17 +61,19 @@ test.describe( 'URL state', () => {
 		states.push( await controls( page ) );
 		urls.push( page.url() );
 
+		// The router can serve a visited page from its cache, with no request to wait for, and the
+		// controls follow the new server context a moment later. Poll until they show the state.
 		for ( let step = states.length - 2; step >= 0; step-- ) {
 			await page.goBack();
 			await page.waitForURL( urls[ step ] );
 			await page.waitForLoadState( 'networkidle' );
-			expect( await controls( page ), `after going back to state ${ step }` ).toEqual( states[ step ] );
+			await expect.poll( () => controls( page ), { message: `after going back to state ${ step }` } ).toEqual( states[ step ] );
 		}
 		for ( let step = 1; step < states.length; step++ ) {
 			await page.goForward();
 			await page.waitForURL( urls[ step ] );
 			await page.waitForLoadState( 'networkidle' );
-			expect( await controls( page ), `after going forward to state ${ step }` ).toEqual( states[ step ] );
+			await expect.poll( () => controls( page ), { message: `after going forward to state ${ step }` } ).toEqual( states[ step ] );
 		}
 	} );
 } );
