@@ -1,8 +1,13 @@
 {
 	"name": "jcodigital/jcore-dynamic-archive",
-	"description": "JCORE Dynamic Archive module",
+	"description": "Filterable post archive, latest posts and post picker blocks for WordPress.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-only",
+	"homepage": "https://github.com/JCO-Digital/jcore-dynamic-archive",
+	"support": {
+		"issues": "https://github.com/JCO-Digital/jcore-dynamic-archive/issues",
+		"source": "https://github.com/JCO-Digital/jcore-dynamic-archive"
+	},
 	"autoload": {
 		"psr-4": {
 			"Jcore\\DynamicArchive\\": "classes/"
@@ -10,11 +15,13 @@
 	},
 	"authors": [
 		{
-			"name": "JCO Digital",
-			"email": "support@jco.fi"
+			"name": "J&Co Digital Oy",
+			"email": "support@jco.fi",
+			"homepage": "https://jco.fi"
 		}
 	],
 	"require": {
+		"php": ">=8.2",
 		"composer/installers": "^2.3",
 		"jcodigital/jcore-update": "^1.7"
 	},

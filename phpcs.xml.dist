@@ -16,7 +16,7 @@
 	<exclude-pattern>*/tests/*</exclude-pattern>
 
 	<config name="testVersion" value="8.2-"/>
-	<config name="minimum_wp_version" value="6.7"/>
+	<config name="minimum_wp_version" value="7.0"/>
 
 	<rule ref="PHPCompatibilityWP"/>
 

@@ -4,8 +4,8 @@
  * Plugin URI:        https://github.com/JCO-Digital/jcore-dynamic-archive
  * Description:       JCORE Dynamic Archive module.
  * Version:           1.1.1
- * Requires at least: 6.7
- * Requires PHP:      8.1
+ * Requires at least: 7.0
+ * Requires PHP:      8.2
  * Author:            J&Co Digital Oy
  * Author URI:        https://jco.fi
  * License:           GPL-2.0-only
@@ -32,6 +32,22 @@ define( 'JCORE_DYNAMIC_ARCHIVE_URL', plugin_dir_url( __FILE__ ) );
 defined( 'JCORE_DYNAMIC_ARCHIVE_PLUGIN_FILE' ) || define( 'JCORE_DYNAMIC_ARCHIVE_PLUGIN_FILE', __FILE__ );
 define( 'DYNAMIC_ARCHIVE_URL', JCORE_DYNAMIC_ARCHIVE_URL ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Public name since 1.0, kept for compatibility.
 define( 'DYNAMIC_ARCHIVE_PATH', JCORE_DYNAMIC_ARCHIVE_PATH ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Public name since 1.0, kept for compatibility.
+
+// The blocks use editor and Interactivity APIs from WordPress 7.0. On an older
+// site, say so in the admin instead of loading half-working blocks.
+if ( ! is_wp_version_compatible( '7.0' ) ) {
+	add_action(
+		'admin_notices',
+		static function (): void {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html__( 'JCORE Dynamic Archive needs WordPress 7.0 or newer. Update WordPress to use its blocks.', 'jcore-dynamic-archive' )
+			);
+		}
+	);
+
+	return;
+}
 
 // The update library is vendored into the release, but a source checkout has
 // no vendor directory until `composer install` has run.

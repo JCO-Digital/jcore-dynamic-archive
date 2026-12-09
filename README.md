@@ -6,8 +6,8 @@ Templates are rendered with [Timber](https://timber.github.io/docs/v2/), and the
 
 ## Requirements
 
-- WordPress 6.7 or newer
-- PHP 8.1 or newer
+- WordPress 7.0 or newer
+- PHP 8.2 or newer
 - [Timber](https://github.com/timber/timber) 2.x (installed by the theme or site, not bundled with this plugin)
 
 An admin notice is shown if Timber is missing.
