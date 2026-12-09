@@ -31,7 +31,7 @@ anonymous visitor and the test suite see).
 | --- | --- |
 | `.wp/blueprint.json` | Blueprint: constants, plugin and theme activation, seed |
 | `tests/playground.mjs` | Starts the CLI with the mounts; shared with `playwright.config.ts` |
-| `tests/fixtures/seed.php` | Fixed content: users 2-4, terms 10-43, posts 101-130, projects 201-214, pages 900-912 |
+| `tests/fixtures/seed.php` | Fixed content: users 2-4, terms 10-43, posts 101-130, projects 201-214, pages 900-913 |
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
 | `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig` |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |

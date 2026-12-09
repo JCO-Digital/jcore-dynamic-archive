@@ -30,12 +30,18 @@ import {
 	setSort,
 } from './view/filters';
 import { navigate, navigateAsync, prefetch } from './view/navigation';
-import { buildParamName, filterUrl, sortUrl } from './view/url-state';
+import {
+	buildParamName,
+	filterUrl,
+	paramsUrl,
+	prefixParams,
+	sortUrl,
+} from './view/url-state';
 import type {
+	ApplyFilterArgs,
 	ArchiveContext,
 	FilterMode,
 	FilterState,
-	FilterValue,
 	MultiselectContext,
 	TermsContext,
 } from './view/types';
@@ -76,24 +82,20 @@ const getParamPrefix = ( context: ArchiveContext ): string =>
  * The block's filter state after one control's value, and the URL it leads to.
  *
  * @param context The block's context.
- * @param type    `data-filter-type` of the control.
- * @param name    The taxonomy.
- * @param value   The value.
- * @return The new filter state and the URL.
+ * @param change  The filter, its value and how the value applies.
+ * @return The new filter state, the changed group's key and the URL.
  */
 const filterChangeOf = (
 	context: ArchiveContext,
-	type: string | undefined,
-	name: string,
-	value: FilterValue
+	change: Omit< ApplyFilterArgs, 'type' >
 ): { filters: FilterState; key: string; url: string } => {
 	const prefix = getParamPrefix( context );
-	const key = buildParamName( prefix, 'taxonomy' );
+	const key = buildParamName( prefix, change.param ?? 'taxonomy' );
 	const filters = applyFilter( context.filters, {
 		key,
-		name,
-		mode: modeOf( type, state.controlModes ),
-		value,
+		name: change.name,
+		mode: change.mode,
+		value: change.value,
 		terms: context.terms as TermsContext | undefined,
 	} );
 	const url = filterUrl( {
@@ -105,6 +107,19 @@ const filterChangeOf = (
 	} );
 	return { filters, key, url };
 };
+
+/**
+ * Whether an action received a plain object, not an event (it was bound in
+ * a directive) or nothing.
+ *
+ * @param value The argument.
+ * @return True for a plain object.
+ */
+const isArgs = ( value: unknown ): value is Record< string, unknown > =>
+	!! value &&
+	typeof value === 'object' &&
+	! ( value instanceof Event ) &&
+	! Array.isArray( value );
 
 const { state } = store( 'jcore/dynamic-archive', {
 	state: {
@@ -232,14 +247,68 @@ const { state } = store( 'jcore/dynamic-archive', {
 				return;
 			}
 			const context = getContext< ArchiveContext >();
-			const { filters, key, url } = filterChangeOf(
-				context,
-				type,
+			const { filters, key, url } = filterChangeOf( context, {
 				name,
-				value
-			);
+				value,
+				mode: modeOf( type, state.controlModes ),
+			} );
 			context.filters[ key ] = filters[ key ];
 			yield* navigate( context, url );
+		},
+		/**
+		 * Applies one filter value and navigates, for custom controls with
+		 * their own store: `yield actions.applyFilter( { name: 'category',
+		 * value: '12', mode: 'toggle' } )`. Call it from an element inside the
+		 * archive, so the archive's context is in scope. The page is kept with
+		 * "load more" and reset otherwise, as for the plugin's own controls.
+		 *
+		 * @param args The filter, its value and its mode (or a control type).
+		 * @yield The navigation.
+		 */
+		*applyFilter( args: ApplyFilterArgs ) {
+			if ( ! isArgs( args ) || ! args.name ) {
+				return;
+			}
+			const context = getContext< ArchiveContext >();
+			const { filters, key, url } = filterChangeOf( context, {
+				name: args.name,
+				value: args.value,
+				mode: args.mode ?? modeOf( args.type, state.controlModes ),
+				param: args.param,
+			} );
+			context.filters[ key ] = filters[ key ];
+			yield* navigate( context, url );
+		},
+		/**
+		 * Navigates with some of the block's URL parameters set, by short
+		 * name: `yield actions.navigateWith( { sort: 'title-ASC' } )`. Values
+		 * replace the current ones; `undefined` or `[]` removes a parameter.
+		 * Everything else in the URL, the page included, stays.
+		 *
+		 * @param params Short parameter names (`taxonomy`, `sort`, `search`,
+		 *               `archive-paged`, …) to values.
+		 * @yield The navigation.
+		 */
+		*navigateWith( params: Record< string, unknown > ) {
+			if ( ! isArgs( params ) ) {
+				return;
+			}
+			const context = getContext< ArchiveContext >();
+			const changes = prefixParams( getParamPrefix( context ), params );
+			const filters = { ...context.filters, ...changes };
+			Object.keys( changes ).forEach( ( key ) => {
+				context.filters[ key ] = changes[ key ];
+			} );
+			if ( typeof params.sort === 'string' ) {
+				context.currentSort = params.sort;
+			}
+			if ( typeof params.search === 'string' ) {
+				context.searchTerm = params.search;
+			}
+			yield* navigate(
+				context,
+				paramsUrl( window.location.href, filters )
+			);
 		},
 		searchInputChange( event: Event ) {
 			const input = event.target as HTMLInputElement;
@@ -286,7 +355,11 @@ const { state } = store( 'jcore/dynamic-archive', {
 			}
 			const context = getContext< ArchiveContext >();
 			// The filter state is not changed: this only warms the router's cache.
-			const { url } = filterChangeOf( context, type, name, value );
+			const { url } = filterChangeOf( context, {
+				name,
+				value,
+				mode: modeOf( type, state.controlModes ),
+			} );
 			yield* prefetch( context, url );
 		},
 		*pageChange( event: MouseEvent ) {

@@ -8,6 +8,7 @@
  * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see below);
  * - serves pages whose path starts with /override- with the pagination-override child theme;
  * - feeds the inherit-mode taxonomy filters on archive pages;
+ * - loads the fixture theme's custom control store on the /extensions/ page;
  * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
  *   comments and prints the WP_Query args every block used as JSON in the footer, for the expect tests;
  * - blocks outgoing HTTP so the site never depends on the network.
@@ -178,6 +179,25 @@ add_filter(
 				'post_tag' => 'checkbox',
 				'material' => 'dropdown',
 			),
+		);
+	}
+);
+
+/*
+ * Extension points, on the /extensions/ fixture page: the store of the fixture theme's custom
+ * "chips" control, which calls the archive's applyFilter and navigateWith actions.
+ */
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		if ( ! is_page( 'extensions' ) ) {
+			return;
+		}
+		wp_enqueue_script_module(
+			'jcore-da-fixture-extensions',
+			get_template_directory_uri() . '/js/extensions.js',
+			array( '@wordpress/interactivity' ),
+			'1.0.0'
 		);
 	}
 );

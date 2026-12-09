@@ -98,3 +98,33 @@ export const sortUrl = (
 	withParams( href, filters, ( urlState ) => {
 		delete urlState[ buildParamName( prefix, 'archive-paged' ) ];
 	} );
+
+/**
+ * The URL with some of the block's parameters set, for `actions.navigateWith`.
+ * Nothing else changes: the page stays unless `archive-paged` is given.
+ *
+ * @param href    The current URL.
+ * @param filters The block's filter state with the changed parameters.
+ * @return The URL to navigate to.
+ */
+export const paramsUrl = ( href: string, filters: FilterState ): string =>
+	withParams( href, filters, () => undefined );
+
+/**
+ * Prefixes short parameter names: `{ sort: 'title-ASC' }` becomes
+ * `{ 'dynamic-archive-3-sort': 'title-ASC' }`.
+ *
+ * @param prefix The block's parameter prefix.
+ * @param params Short names to values.
+ * @return Full names to values.
+ */
+export const prefixParams = (
+	prefix: string,
+	params: Record< string, unknown >
+): FilterState =>
+	Object.fromEntries(
+		Object.entries( params ).map( ( [ name, value ] ) => [
+			buildParamName( prefix, name ),
+			value,
+		] )
+	);

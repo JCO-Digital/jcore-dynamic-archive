@@ -146,6 +146,36 @@ add_filter( 'jcore_dynamic_archive_taxonomies_filter_query_aware', '__return_tru
 | `jcore.postPicker.taxonomies` | Taxonomies offered in the Post Picker's term mode. |
 | `jcore.postPicker.maxItems` | Maximum number of posts in the Post Picker's term mode (default `25`). |
 
+### Interactivity API store (front end)
+
+The archive's store is `jcore/dynamic-archive`. Besides the actions the plugin's templates bind
+to, two low-level actions give a theme's own controls a supported entry point. Call them from
+your own store, from an element inside the archive, so the archive's context is in scope:
+
+| Action | What it does |
+| --- | --- |
+| `applyFilter( { name, value, mode?, type?, param? } )` | Applies one value to the filter `name` (a taxonomy) and navigates. `mode` is `toggle`, `single` (with the parent/child rule of hierarchical taxonomies), `set` or `range`; or give `type`, a control type whose mode applies. The page is kept with "load more" and reset otherwise, as for the plugin's own controls. |
+| `navigateWith( params )` | Navigates with some of the block's URL parameters set, by short name (`taxonomy`, `sort`, `search`, `archive-paged`, …). Values replace the current ones; `undefined` or `[]` removes a parameter. Everything else in the URL, the page included, stays. |
+
+```js
+import { getElement, store } from '@wordpress/interactivity';
+
+const archive = store( 'jcore/dynamic-archive' );
+
+store( 'my-theme/chips', {
+	actions: {
+		*choose() {
+			const { ref } = getElement();
+			yield archive.actions.applyFilter( {
+				name: ref.dataset.taxonomy,
+				value: ref.dataset.term,
+				mode: 'single',
+			} );
+		},
+	},
+} );
+```
+
 ## Development
 
 Requirements: Node 22+ and [pnpm](https://pnpm.io/) 10, [Composer](https://getcomposer.org/), and [WP-CLI](https://wp-cli.org/) for the translation scripts.

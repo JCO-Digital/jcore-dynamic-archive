@@ -92,3 +92,20 @@ export interface ControlInput {
 	/** `data-is-child`. */
 	isChild: unknown;
 }
+
+/**
+ * What `actions.applyFilter` takes: one value for one filter, as a custom
+ * control's own store passes it.
+ */
+export interface ApplyFilterArgs {
+	/** The filter in the group: the taxonomy name. */
+	name: string;
+	/** The value: a term id or slug, a list of them (`set`), or `{ from, to }`. */
+	value: FilterValue;
+	/** How the value changes the filter. Defaults to the mode of `type`. */
+	mode?: FilterMode;
+	/** A control type (`data-filter-type`) whose mode applies. */
+	type?: string;
+	/** The URL parameter group, `taxonomy` by default. */
+	param?: string;
+}

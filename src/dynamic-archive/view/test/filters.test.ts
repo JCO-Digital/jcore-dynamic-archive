@@ -409,3 +409,113 @@ describe( 'search', () => {
 ` );
 	} );
 } );
+
+describe( 'modes of registered controls', () => {
+	it( 'applies the mode a registered control declares', () => {
+		expect(
+			filterUrl(
+				{
+					href: '/extensions/',
+					prefix: p,
+					filters: selected( { post_tag: [ '20' ] } ),
+					terms: fixtureTerms,
+					type: 'pills',
+					taxonomy: 'post_tag',
+					value: '21',
+				},
+				{ pills: 'toggle' }
+			).filters
+		).toMatchInlineSnapshot( `
+{
+  "dynamic-archive-all-sort": "",
+  "dynamic-archive-all-taxonomy": {
+    "post_tag": [
+      "20",
+      "21",
+    ],
+  },
+}
+` );
+	} );
+
+	it( 'keeps the built-in mode of a plugin control type', () => {
+		expect(
+			filterUrl(
+				{
+					href: '/extensions/',
+					prefix: p,
+					filters: selected( { post_tag: [ '20' ] } ),
+					terms: fixtureTerms,
+					type: 'checkbox',
+					taxonomy: 'post_tag',
+					value: '21',
+				},
+				{ checkbox: 'single' }
+			).filters
+		).toMatchInlineSnapshot( `
+{
+  "dynamic-archive-all-sort": "",
+  "dynamic-archive-all-taxonomy": {
+    "post_tag": [
+      "20",
+      "21",
+    ],
+  },
+}
+` );
+	} );
+} );
+
+describe( 'range controls', () => {
+	it( 'stores the ends that are set', () => {
+		expect(
+			filterUrl(
+				{
+					href: '/extensions/',
+					prefix: p,
+					filters: emptyFilters( p ),
+					type: 'years',
+					taxonomy: 'year',
+					value: { from: '2020', to: '' },
+				},
+				{ years: 'range' }
+			)
+		).toMatchInlineSnapshot( `
+{
+  "filters": {
+    "dynamic-archive-all-sort": "",
+    "dynamic-archive-all-taxonomy": {
+      "Array": [],
+      "year": {
+        "from": "2020",
+      },
+    },
+  },
+  "url": "/extensions/?dynamic-archive-all-taxonomy[year][from]=2020&dynamic-archive-all-sort=",
+}
+` );
+	} );
+
+	it( 'clears the filter when no end is set', () => {
+		expect(
+			filterUrl(
+				{
+					href: '/extensions/',
+					prefix: p,
+					filters: selected( { year: [ '2020' ] } ),
+					type: 'years',
+					taxonomy: 'year',
+					value: { from: null },
+				},
+				{ years: 'range' }
+			).filters
+		).toMatchInlineSnapshot( `
+{
+  "dynamic-archive-all-sort": "",
+  "dynamic-archive-all-taxonomy": {
+    "year": [],
+  },
+}
+` );
+	} );
+} );
