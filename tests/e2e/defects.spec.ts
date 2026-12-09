@@ -140,6 +140,7 @@ test.describe( 'known defects outside the front end', () => {
 	 *
 	 * The fixture site is single-site, where get_site_option() falls back to get_option(), so the
 	 * suite cannot show it. The test is kept as a fixme until a multisite fixture project exists.
+	 * Fixed in 1.2 (get_option, and $final_posts is gone), but not covered by the suite.
 	 */
 	test.fixme( 'on multisite a block without perPage uses the site posts_per_page (defect 6)', async () => {} );
 } );

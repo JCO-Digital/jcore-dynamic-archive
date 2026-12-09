@@ -35,7 +35,7 @@ $context['block_wrapper_attributes'] = new FunctionWrapper( 'get_block_wrapper_a
 
 [ $attributes, $base_args ] = build_dynamic_archive_block_base_args( $attributes );
 
-$block_per_page = $attributes['perPage'] ?? get_site_option( 'posts_per_page', 10 );
+$block_per_page = $attributes['perPage'] ?? get_option( 'posts_per_page', 10 );
 
 $args = handle_dynamic_args( $base_args, $attributes );
 /**
@@ -115,7 +115,7 @@ if ( ( $attributes['showPagination'] ?? false ) && ( $attributes['infiniteScroll
 	$context['next_page_link'] = build_pagination_url( $attributes, ( $current_page < $total_pages ) ? $current_page + 1 : $total_pages );
 }
 
-$context['posts'] = $final_posts ?? $timber_posts;
+$context['posts'] = $timber_posts;
 
 $context['taxonomies_filter'] = build_taxonomies_filter( $attributes, $base_args );
 $context['sort_options']      = build_sort_options( $attributes );

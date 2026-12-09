@@ -265,7 +265,7 @@ function build_dynamic_archive_block_base_args( array $attributes ): array {
 		$attributes['postType'] = 'post';
 	}
 
-	$block_per_page = $attributes['perPage'] ?? get_site_option( 'posts_per_page', 10 );
+	$block_per_page = $attributes['perPage'] ?? get_option( 'posts_per_page', 10 );
 	$args           = array(
 		'post_type'      => $attributes['postType'],
 		'posts_per_page' => $block_per_page,
