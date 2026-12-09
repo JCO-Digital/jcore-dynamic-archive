@@ -103,3 +103,7 @@ a bug found while building the suite (`knownFinding( … )`) assert the correct 
 marked expected-to-fail. When a fix lands, Playwright reports "expected to fail, but passed";
 remove the marker in the fixing commit. `JCORE_DA_SHOW_DEFECTS=1 pnpm test` runs them as ordinary
 tests, to see the real failures.
+
+Version 1.2 fixed every marked defect and finding, so no test carries a marker now. The one test
+left as `test.fixme` is defect 6 on multisite: the code is fixed, but the fixture site is
+single-site, where the bug cannot show.
