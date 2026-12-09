@@ -286,6 +286,27 @@ const handleToggle = ( filters, taxonomyKey, taxonomyName, value ) => {
 };
 
 /**
+ * Whether a filter value names a child term of a hierarchical taxonomy. The
+ * value is a term id, or a term slug when the jcore_dynamic_archive_taxonomy_field_type
+ * filter switches the archive to slugs, so both are compared.
+ *
+ * @param {string} taxonomyName The taxonomy name.
+ * @param {any}    value        The filter value.
+ * @return {boolean} True for a child term.
+ */
+const isChildTerm = ( taxonomyName, value ) => {
+	const taxonomy = getContext().terms?.[ taxonomyName ];
+	if ( ! taxonomy?.hierarchical ) {
+		return false;
+	}
+	return ( taxonomy.terms ?? [] ).some(
+		( term ) =>
+			term.isChild &&
+			( String( term.id ) === String( value ) || term.slug === value )
+	);
+};
+
+/**
  * Handles radio buttons (only one can be selected at a time)
  *
  * @param {Object} filters      The filters object
@@ -301,8 +322,7 @@ const handleRadio = ( filters, taxonomyKey, taxonomyName, value ) => {
 		filters[ taxonomyKey ][ taxonomyName ] = [];
 		return;
 	}
-	const currentChildren = state.children[ taxonomyName ] ?? [];
-	const isChild = currentChildren.includes( parseInt( value ) );
+	const isChild = isChildTerm( taxonomyName, value );
 	// If the value is already in the filters, remove it
 	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
 		// If the value is a child, then only remove the child (since we don't want to remove the parent)

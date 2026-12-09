@@ -41,10 +41,10 @@ test.describe( 'slug mode', () => {
 	 * term with state.children, which holds numeric term ids. In slug mode the value is a slug, so
 	 * a child radio is never recognised as a child: it replaces the parent instead of narrowing it,
 	 * and the child list disappears (the parent is no longer active). In id mode the same click
-	 * keeps the parent (see the faceted test below).
+	 * keeps the parent (see the faceted test below). Fixed in 1.2: the front end matches the value
+	 * against the term ids and slugs in the context.
 	 */
 	test( 'a child radio under an active parent keeps the parent', async ( { page } ) => {
-		knownFinding( 'in slug mode a hierarchical child radio replaces its parent' );
 		await open( page, `/slug-mode/?${ taxParam( 'category' ) }[]=news` );
 		const archive = region( page, ID );
 		await navigateBy( page, ID, () => labelFor( archive, `taxonomy-${ ID }-category-12-child` ).click(), ( url ) => url.search.includes( 'news-world' ) );
