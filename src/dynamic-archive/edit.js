@@ -42,6 +42,7 @@ import useSiteSetting from '@/shared/useSiteSetting';
 import useTaxonomies from '@/shared/useTaxonomies';
 import { filterControlOptions, registeredSortOptions } from './registry';
 import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
+import SourceFilters from './SourceFilters';
 
 /**
  * Makes a new instance id. The id ends up in the archive's URL parameters
@@ -92,6 +93,7 @@ export default function Edit( {
 		sortOptions,
 		search,
 		instanceId,
+		filters,
 	} = attributes;
 	const { isSingular } = useQueryContextFromTemplate( context.templateSlug );
 
@@ -653,6 +655,11 @@ export default function Edit( {
 								</VStack>
 							</>
 						) }
+						<SourceFilters
+							filters={ filters }
+							taxonomies={ taxonomies }
+							setAttributes={ setAttributes }
+						/>
 					</PanelBody>
 				) }
 			</InspectorControls>

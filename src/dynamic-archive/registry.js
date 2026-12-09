@@ -77,6 +77,22 @@ export const filterControlOptions = ( source = 'taxonomy' ) => {
 };
 
 /**
+ * The filter sources a `filters` entry can use, in registration order. The
+ * taxonomy source is set up with the block's taxonomy settings instead.
+ *
+ * @return {Array<{label: string, value: string}>} Select options.
+ */
+export const filterSourceOptions = () => {
+	const { filterSources } = registry();
+	return ( Array.isArray( filterSources ) ? filterSources : [] )
+		.filter( ( entry ) => entry?.id && entry.id !== 'taxonomy' )
+		.map( ( entry ) => ( {
+			label: entry.label ?? entry.id,
+			value: entry.id,
+		} ) );
+};
+
+/**
  * The registered sort options, in registration order. The taxonomy options
  * are generated per post type and are not part of this list.
  *

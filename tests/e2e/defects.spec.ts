@@ -157,6 +157,122 @@ test.describe( 'known defects outside the front end', () => {
 			expect( await filterTypes.evaluateAll( ( selects ) => selects.map( ( select ) => ( select as HTMLSelectElement ).value ) ) ).toContain( 'pills' );
 			expect( await isDirty() ).toBe( false );
 		} );
+
+		/*
+		 * Not a defect: the "More filters" settings add, edit, reorder and remove entries of the
+		 * `filters` attribute. An entry's id is made once, is unique in the block and stays through
+		 * every edit, a save and a reload. /editor-filters/ (page 916) is used by this test only;
+		 * the test empties its `filters` first, so it can run again on the same site.
+		 */
+		test( 'the editor adds, edits, reorders and removes filters, and their ids stay after a save', async ( { page } ) => {
+			const sidebar = page.locator( '.interface-complementary-area' );
+			const readFilters = () =>
+				page.evaluate( () => {
+					const wp = ( window as unknown as { wp: any } ).wp;
+					return wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' ).attributes.filters;
+				} );
+			const openSettings = async () => {
+				await openEditor( page, 916, 'jcore/dynamic-archive', 1 );
+				await page.evaluate( () => {
+					const wp = ( window as unknown as { wp: any } ).wp;
+					// The welcome guide is a modal that hides the rest of the editor from clicks.
+					wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
+					const block = wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find( ( candidate: { name: string } ) => candidate.name === 'jcore/dynamic-archive' );
+					wp.data.dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+					wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+				} );
+				// The panel's toggle has an icon, so it is found by its text rather than its name.
+				const panel = sidebar.locator( '.components-panel__body-toggle', { hasText: /^\s*Filters\s*$/ } );
+				if ( ( await panel.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+					await panel.click();
+				}
+			};
+			const save = async () => {
+				await page.evaluate( () => ( window as unknown as { wp: any } ).wp.data.dispatch( 'core/editor' ).savePost() );
+				await expect
+					.poll( () =>
+						page.evaluate( () => {
+							const editor = ( window as unknown as { wp: any } ).wp.data.select( 'core/editor' );
+							return ! editor.isSavingPost() && ! editor.isEditedPostDirty();
+						} )
+					)
+					.toBe( true );
+			};
+			const entry = ( id: string ) => sidebar.locator( `.jcore-source-filter[data-filter-id="${ id }"]` );
+			const add = async () => {
+				await sidebar.getByLabel( 'Filter source', { exact: true } ).selectOption( 'author' );
+				await sidebar.getByRole( 'button', { name: 'Add filter', exact: true } ).click();
+			};
+
+			await logIn( page );
+			await openSettings();
+			// Start from an empty list, whatever an earlier run left.
+			await page.evaluate( () => {
+				const wp = ( window as unknown as { wp: any } ).wp;
+				const block = wp.data
+					.select( 'core/block-editor' )
+					.getBlocks()
+					.find( ( candidate: { name: string } ) => candidate.name === 'jcore/dynamic-archive' );
+				wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( block.clientId, { filters: [] } );
+			} );
+			await expect( sidebar.locator( '.jcore-source-filter' ) ).toHaveCount( 0 );
+
+			// The source list offers the registered sources but not the taxonomy source.
+			const sources = await sidebar.getByLabel( 'Filter source', { exact: true } ).locator( 'option' ).evaluateAll( ( options ) => options.map( ( option ) => ( option as HTMLOptionElement ).value ) );
+			expect( sources ).toContain( 'author' );
+			expect( sources ).not.toContain( 'taxonomy' );
+
+			await add();
+			await add();
+			await expect.poll( readFilters ).toEqual( [
+				{ id: 'author', source: 'author', control: 'checkbox' },
+				{ id: 'author-2', source: 'author', control: 'checkbox' },
+			] );
+
+			await entry( 'author-2' ).getByLabel( 'Label', { exact: true } ).fill( 'Writer' );
+			await entry( 'author-2' ).getByLabel( 'Filter type', { exact: true } ).selectOption( 'dropdown' );
+			await entry( 'author-2' ).getByRole( 'button', { name: 'Move up' } ).click();
+			await add();
+			await expect.poll( readFilters ).toEqual( [
+				{ id: 'author-2', source: 'author', control: 'dropdown', label: 'Writer' },
+				{ id: 'author', source: 'author', control: 'checkbox' },
+				{ id: 'author-3', source: 'author', control: 'checkbox' },
+			] );
+			await entry( 'author-3' ).getByRole( 'button', { name: 'Remove filter' } ).click();
+			// An emptied label is removed from the entry, not stored as ''.
+			await entry( 'author' ).getByLabel( 'Label', { exact: true } ).fill( 'Organiser' );
+			await entry( 'author' ).getByLabel( 'Label', { exact: true } ).fill( '' );
+			const edited = [
+				{ id: 'author-2', source: 'author', control: 'dropdown', label: 'Writer' },
+				{ id: 'author', source: 'author', control: 'checkbox' },
+			];
+			await expect.poll( readFilters ).toEqual( edited );
+
+			await save();
+			await openSettings();
+			expect( await readFilters() ).toEqual( edited );
+			await expect( sidebar.locator( '.jcore-source-filter' ) ).toHaveCount( 2 );
+			expect( await sidebar.locator( '.jcore-source-filter' ).evaluateAll( ( entries ) => entries.map( ( element ) => element.getAttribute( 'data-filter-id' ) ) ) ).toEqual( [ 'author-2', 'author' ] );
+			await expect( entry( 'author-2' ).getByLabel( 'Label', { exact: true } ) ).toHaveValue( 'Writer' );
+			await expect( entry( 'author-2' ).getByLabel( 'Filter type', { exact: true } ) ).toHaveValue( 'dropdown' );
+			// A filter added after the reload does not reuse an id that is in use.
+			await add();
+			await expect.poll( async () => ( await readFilters() ).map( ( filter: { id: string } ) => filter.id ) ).toEqual( [ 'author-2', 'author', 'author-3' ] );
+
+			// The saved page shows the two filters in their order with their ids in the URL names.
+			await page.goto( '/editor-filters/' );
+			const filters = page.locator( '.wp-block-jcore-dynamic-archive__filters' );
+			await expect( filters.locator( 'select option[data-taxonomy="author-2"]' ).first() ).toBeAttached();
+			await expect( filters.locator( 'input[type="checkbox"][data-taxonomy="author"]' ).first() ).toBeAttached();
+			const order = await filters.locator( '[data-taxonomy]' ).evaluateAll( ( elements ) => [ ...new Set( elements.map( ( element ) => element.getAttribute( 'data-taxonomy' ) ) ) ] );
+			expect( order ).toEqual( [ 'author-2', 'author' ] );
+		} );
 	} );
 
 	/*

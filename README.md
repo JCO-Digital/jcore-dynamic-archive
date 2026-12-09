@@ -119,6 +119,11 @@ default), one entry per filter, in the order they are shown after the taxonomy f
 | `control` | A control the source supports: `checkbox`, `radio`, `dropdown`, `multiselect` or a registered one. Another value falls back to the source's first control. |
 | `label` | The heading shown above the filter. Optional; the source's name by default. |
 
+In the editor, the block's **Filters** panel lists these entries under **More filters**: pick a
+source and press **Add filter**, then set the label and the filter type, move an entry up or down,
+or remove it. The panel writes the `filters` attribute; the id it shows next to the source is the
+one in the URL.
+
 The values are in `dynamic-archive-{instanceId}-filter[{filter id}][]`, next to the taxonomy
 parameter, which does not change. The URL names only filter ids the block was configured with,
 never a field, column or meta key: a request that names an id the block does not have is ignored,
