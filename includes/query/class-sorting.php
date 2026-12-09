@@ -7,7 +7,9 @@
 
 namespace Jcore\DynamicArchive\Query;
 
+use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Request_State;
+use Jcore\DynamicArchive\Sort\Sort_Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Applies the visitor's sort choice (or the block's own order) to the query args, and lists
- * the sort options the block offers.
+ * the sort options the block offers, from the sort registry.
  *
  * Sort values look like `date-DESC`, `title-ASC` or `tax:{taxonomy}-ASC`.
  */
@@ -27,36 +29,22 @@ final class Sorting {
 	public const ALLOWED_ORDER_BY = array( 'date', 'post_date', 'title', 'post_title', 'modified', 'author', 'ID', 'menu_order' );
 
 	/**
-	 * Sets `order` and `orderby` (and the taxonomy sort query vars for `tax:` values).
+	 * Sets `order` and `orderby` (and the taxonomy sort query vars for `tax:` values): through
+	 * the registered sort option with the requested id, else by reading the value as
+	 * `{field}-{ASC|DESC}` or `tax:{taxonomy}-{ASC|DESC}`.
 	 *
-	 * @param array         $args       The query args.
-	 * @param array         $attributes The block attributes.
-	 * @param Request_State $request    The visitor's request.
+	 * @param array              $args       The query args.
+	 * @param array              $attributes The block attributes.
+	 * @param Request_State      $request    The visitor's request.
+	 * @param Sort_Registry|null $sorts      The sort options, or null for the plugin's registry.
 	 *
 	 * @return array
 	 */
-	public static function apply( array $args, array $attributes, Request_State $request ): array {
+	public static function apply( array $args, array $attributes, Request_State $request, ?Sort_Registry $sorts = null ): array {
 		$sort = $request->sort();
 		if ( $sort ) {
-			if ( str_starts_with( $sort, 'tax:' ) ) {
-				$tax_sort = str_replace( 'tax:', '', $sort );
-				if ( preg_match( '/^(.*)-(ASC|DESC)$/i', $tax_sort, $matches ) ) {
-					$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $matches[1] );
-					$args['jcore_dynamic_archive_sort_order']    = strtoupper( $matches[2] );
-				} else {
-					$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $tax_sort );
-					$args['jcore_dynamic_archive_sort_order']    = 'ASC';
-				}
-				// Set a default orderby so WP_Query generates an ORDER BY clause we can prepend to.
-				$args['orderby'] = 'post_date';
-				$args['order']   = $args['jcore_dynamic_archive_sort_order'];
-			} elseif ( preg_match( '/^(.*)-(ASC|DESC)$/i', $sort, $matches ) ) {
-				$args['orderby'] = in_array( $matches[1], self::ALLOWED_ORDER_BY, true ) ? $matches[1] : 'post_date';
-				$args['order']   = strtoupper( $matches[2] );
-			} else {
-				$args['orderby'] = in_array( $sort, self::ALLOWED_ORDER_BY, true ) ? $sort : 'post_date';
-				$args['order']   = 'ASC';
-			}
+			$option = ( $sorts ?? Registry::instance()->sort() )->get( $sort );
+			$args   = null !== $option ? $option->apply( $args ) : self::apply_value( $args, $sort );
 		} else {
 			$order           = $request->order( (string) ( $attributes['order'] ?? 'DESC' ) );
 			$args['order']   = strtoupper( $order ) === 'ASC' ? 'ASC' : 'DESC';
@@ -65,10 +53,44 @@ final class Sorting {
 		}
 
 		// Ensure orderby values are compatible with WP_Query.
-		if ( 'date' === $args['orderby'] ) {
+		if ( 'date' === ( $args['orderby'] ?? null ) ) {
 			$args['orderby'] = 'post_date';
-		} elseif ( 'title' === $args['orderby'] ) {
+		} elseif ( 'title' === ( $args['orderby'] ?? null ) ) {
 			$args['orderby'] = 'post_title';
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Reads a sort value as `{field}-{ASC|DESC}`, `{field}` (ascending) or
+	 * `tax:{taxonomy}-{ASC|DESC}`, and sets the order. A field outside ALLOWED_ORDER_BY orders
+	 * by date.
+	 *
+	 * @param array  $args The query args.
+	 * @param string $sort The sort value.
+	 *
+	 * @return array
+	 */
+	public static function apply_value( array $args, string $sort ): array {
+		if ( str_starts_with( $sort, 'tax:' ) ) {
+			$tax_sort = str_replace( 'tax:', '', $sort );
+			if ( preg_match( '/^(.*)-(ASC|DESC)$/i', $tax_sort, $matches ) ) {
+				$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $matches[1] );
+				$args['jcore_dynamic_archive_sort_order']    = strtoupper( $matches[2] );
+			} else {
+				$args['jcore_dynamic_archive_sort_taxonomy'] = sanitize_key( $tax_sort );
+				$args['jcore_dynamic_archive_sort_order']    = 'ASC';
+			}
+			// Set a default orderby so WP_Query generates an ORDER BY clause we can prepend to.
+			$args['orderby'] = 'post_date';
+			$args['order']   = $args['jcore_dynamic_archive_sort_order'];
+		} elseif ( preg_match( '/^(.*)-(ASC|DESC)$/i', $sort, $matches ) ) {
+			$args['orderby'] = in_array( $matches[1], self::ALLOWED_ORDER_BY, true ) ? $matches[1] : 'post_date';
+			$args['order']   = strtoupper( $matches[2] );
+		} else {
+			$args['orderby'] = in_array( $sort, self::ALLOWED_ORDER_BY, true ) ? $sort : 'post_date';
+			$args['order']   = 'ASC';
 		}
 
 		return $args;
@@ -77,30 +99,28 @@ final class Sorting {
 	/**
 	 * The sort options the block offers, in the order the block lists them.
 	 *
-	 * @param array         $attributes The block attributes.
-	 * @param Request_State $request    The visitor's request (marks the chosen option).
+	 * @param array              $attributes The block attributes.
+	 * @param Request_State      $request    The visitor's request (marks the chosen option).
+	 * @param Sort_Registry|null $sorts      The sort options, or null for the plugin's registry.
 	 *
 	 * @return array<int, array{value: string, label: string, selected: bool}>
 	 */
-	public static function options( array $attributes, Request_State $request ): array {
+	public static function options( array $attributes, Request_State $request, ?Sort_Registry $sorts = null ): array {
 		if ( ! ( $attributes['showSort'] ?? false ) ) {
 			return array();
 		}
 		$selected_options = $attributes['sortOptions'] ?? array();
 		$current_sort     = $request->selected_sort();
+		$sorts            = $sorts ?? Registry::instance()->sort();
 
-		$all_options = array(
-			'date-DESC'  => __( 'Date ↓', 'jcore-dynamic-archive' ),
-			'date-ASC'   => __( 'Date ↑', 'jcore-dynamic-archive' ),
-			'title-ASC'  => __( 'Title ↑', 'jcore-dynamic-archive' ),
-			'title-DESC' => __( 'Title ↓', 'jcore-dynamic-archive' ),
-		);
+		$all_options = array();
+		foreach ( $sorts->all() as $id => $option ) {
+			$all_options[ $id ] = $option->label();
+		}
 
 		// Add taxonomies.
-		$taxonomies = get_object_taxonomies( $attributes['postType'], 'objects' );
-		foreach ( $taxonomies as $taxonomy ) {
-			$all_options[ 'tax:' . $taxonomy->name . '-ASC' ]  = $taxonomy->label . ' ↑';
-			$all_options[ 'tax:' . $taxonomy->name . '-DESC' ] = $taxonomy->label . ' ↓';
+		foreach ( $sorts->taxonomy_options( $attributes['postType'] ) as $id => $option ) {
+			$all_options[ $id ] = $option->label();
 		}
 
 		$sort_options = array();

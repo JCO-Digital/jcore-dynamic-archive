@@ -10,15 +10,16 @@ namespace Jcore\DynamicArchive;
 use Jcore\DynamicArchive\Filters\Control_Registry;
 use Jcore\DynamicArchive\Filters\Filter_Registry;
 use Jcore\DynamicArchive\Filters\Taxonomy_Source;
+use Jcore\DynamicArchive\Sort\Sort_Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Holds the filter sources and the filter controls, with the plugin's own registered, and
- * hands them to `jcore_dynamic_archive_register` once on `init` so a theme or plugin can add
- * its own (see the README).
+ * Holds the filter sources, the filter controls and the sort options, with the plugin's own
+ * registered, and hands them to `jcore_dynamic_archive_register` once on `init` so a theme or
+ * plugin can add its own (see the README).
  */
 final class Registry {
 
@@ -49,6 +50,13 @@ final class Registry {
 	private readonly Control_Registry $controls;
 
 	/**
+	 * The sort options.
+	 *
+	 * @var Sort_Registry
+	 */
+	private readonly Sort_Registry $sort;
+
+	/**
 	 * Whether the action has run.
 	 *
 	 * @var bool
@@ -69,9 +77,11 @@ final class Registry {
 	}
 
 	/**
-	 * Creates the registries with the plugin's taxonomy source and its four controls.
+	 * Creates the registries with the plugin's taxonomy source, its four controls and its date
+	 * and title sort options.
 	 */
 	public function __construct() {
+		$this->sort           = Sort_Registry::with_built_ins();
 		$this->controls       = Control_Registry::with_built_ins();
 		$this->filter_sources = new Filter_Registry();
 		$this->filter_sources->register( new Taxonomy_Source( $this->controls ) );
@@ -93,6 +103,15 @@ final class Registry {
 	 */
 	public function controls(): Control_Registry {
 		return $this->controls;
+	}
+
+	/**
+	 * The sort options the sort select offers.
+	 *
+	 * @return Sort_Registry
+	 */
+	public function sort(): Sort_Registry {
+		return $this->sort;
 	}
 
 	/**

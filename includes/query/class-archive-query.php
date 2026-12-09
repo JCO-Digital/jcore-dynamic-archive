@@ -138,7 +138,7 @@ final class Archive_Query {
 			$args['posts_per_page'] *= $this->current_page( $config );
 		}
 
-		$args = Sorting::apply( $args, $attributes, $request );
+		$args = Sorting::apply( $args, $attributes, $request, $this->registry?->sort() );
 
 		// Load all posts regardless of language.
 		if ( $attributes['showAllLanguages'] ) {
