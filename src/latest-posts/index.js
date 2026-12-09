@@ -40,10 +40,10 @@ registerBlockType( metadata.name, {
 				viewBox="0 0 24 24"
 				fill="none"
 				stroke="currentColor"
-				stroke-width="1.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				class="lucide lucide-layout-list-icon lucide-layout-list"
+				strokeWidth="1.5"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+				className="lucide lucide-layout-list-icon lucide-layout-list"
 			>
 				<rect width="7" height="7" x="3" y="3" rx="1" fill="none" />
 				<rect width="7" height="7" x="3" y="14" rx="1" fill="none" />
