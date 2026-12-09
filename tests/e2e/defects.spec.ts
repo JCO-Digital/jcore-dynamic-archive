@@ -133,10 +133,11 @@ test.describe( 'known defects outside the front end', () => {
 			await openEditor( page, 914, 'jcore/dynamic-archive', 1 );
 			await selectArchive();
 			const sortList = sidebar.locator( 'p', { hasText: 'Options to show in dropdown' } ).locator( 'xpath=..' );
-			await expect( sortList.locator( 'label' ).first() ).toBeVisible();
-			const sortLabels = ( await sortList.locator( 'label' ).allTextContents() ).map( ( text ) => text.trim() );
+			const readSortLabels = async () => ( await sortList.locator( 'label' ).allTextContents() ).map( ( text ) => text.trim() );
+			// The taxonomy options follow once the post type's taxonomies have loaded.
+			await expect.poll( readSortLabels ).toEqual( expect.arrayContaining( [ 'Categories ↑', 'Categories ↓', 'Tags ↑', 'Tags ↓' ] ) );
+			const sortLabels = await readSortLabels();
 			expect( sortLabels.slice( 0, 5 ) ).toEqual( [ 'Date ↓', 'Date ↑', 'Title ↑', 'Title ↓', 'Rating ↓' ] );
-			expect( sortLabels.slice( 5 ) ).toEqual( expect.arrayContaining( [ 'Categories ↑', 'Categories ↓', 'Tags ↑', 'Tags ↓' ] ) );
 			const checked = await sortList.locator( 'label' ).evaluateAll( ( labels ) =>
 				( labels as HTMLLabelElement[] )
 					.filter( ( label ) => ( document.getElementById( label.htmlFor ) as HTMLInputElement | null )?.checked )
