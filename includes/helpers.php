@@ -709,7 +709,7 @@ function build_taxonomies_filter( array $attributes, array $base_args = array() 
 		$use_post_type_term_usage    = ! ( $attributes['showAllLanguages'] ?? false )
 			&& '' !== $selected_post_type
 			&& apply_filters( 'jcore_dynamic_archive_use_post_type_term_usage', false, $taxonomy, $selected_post_type, $attributes, $all_filters );
-		$post_type_used_term_ids     = $use_post_type_term_usage ? get_term_ids_in_use_for_post_type( $taxonomy, $selected_post_type ) : array();
+		$post_type_used_term_ids     = $use_post_type_term_usage ? with_ancestor_term_ids( get_term_ids_in_use_for_post_type( $taxonomy, $selected_post_type ), $taxonomy ) : array();
 		$post_type_used_term_ids_map = $use_post_type_term_usage ? array_fill_keys( $post_type_used_term_ids, true ) : array();
 
 		if ( ! is_array( $forced_terms ) || $attributes['inherit'] ) {

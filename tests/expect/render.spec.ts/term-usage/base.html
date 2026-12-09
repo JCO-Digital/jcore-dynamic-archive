@@ -33,6 +33,30 @@ data-wp-context='jcore/dynamic-archive::{
 					"disabled": false
 				},
 				{
+					"id": 30,
+					"type": "topic",
+					"slug": "design",
+					"name": "Design",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "checkbox",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 33,
+					"type": "topic",
+					"slug": "engineering",
+					"name": "Engineering",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "checkbox",
+					"active": false,
+					"disabled": false
+				},
+				{
 					"id": 35,
 					"type": "topic",
 					"slug": "engineering-frontend",
@@ -141,6 +165,62 @@ data-wp-watch="callbacks.updateServerContext"
 >
 <div class="wp-block-jcore-dynamic-archive__filters">
 <div class="wp-block-jcore-dynamic-archive__filters__taxonomies">
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__label"
+id="taxonomy-usage-topic-label"
+>
+Topics
+</h3>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__parents"
+>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-usage-topic-30"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Design
+</label>
+<input
+type="checkbox"
+id="taxonomy-usage-topic-30"
+name="topic"
+value="30"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="topic"
+data-filter-type="checkbox"
+data-term="30"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-usage-topic-33"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Engineering
+</label>
+<input
+type="checkbox"
+id="taxonomy-usage-topic-33"
+name="topic"
+value="33"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="topic"
+data-filter-type="checkbox"
+data-term="33"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+</div>
+</div>
 <div
 class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material"
 >

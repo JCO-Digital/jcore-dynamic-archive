@@ -1,4 +1,4 @@
-import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor, knownFinding } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, teases, labelFor } from './support/archive';
 
 /*
  * Slug mode (jcore_dynamic_archive_taxonomy_field_type = slug) on /slug-mode/ (instance "slug":
@@ -112,10 +112,10 @@ test.describe( 'post type term usage', () => {
 	 * directly to posts of the block's post type. Fixture posts only use child topics (their
 	 * parents 30 and 33 are used directly by projects alone), so the parents are dropped, and
 	 * children only render under an active parent: the Topics filter is not rendered at all.
-	 * Without term usage, get_terms( hide_empty ) keeps the parents (see all-controls).
+	 * Without term usage, get_terms( hide_empty ) keeps the parents (see all-controls). Fixed in
+	 * 1.2: the ancestors of used terms count as used.
 	 */
 	test( 'a hierarchical filter whose posts are all in child terms still offers options', async ( { page } ) => {
-		knownFinding( 'post type term usage drops parent terms that the post type does not use directly' );
 		await open( page, '/term-usage/' );
 		const archive = region( page, ID );
 		await expect( archive.locator( '.taxonomy-type-material label' ) ).toHaveCount( 4 );
