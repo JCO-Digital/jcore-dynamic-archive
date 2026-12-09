@@ -16,9 +16,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Holds the filter sources and the filter controls, with the plugin's own registered.
+ * Holds the filter sources and the filter controls, with the plugin's own registered, and
+ * hands them to `jcore_dynamic_archive_register` once on `init` so a theme or plugin can add
+ * its own (see the README).
  */
 final class Registry {
+
+	/**
+	 * The action that receives the registries.
+	 */
+	public const ACTION = 'jcore_dynamic_archive_register';
 
 	/**
 	 * The single instance.
@@ -40,6 +47,13 @@ final class Registry {
 	 * @var Control_Registry
 	 */
 	private readonly Control_Registry $controls;
+
+	/**
+	 * Whether the action has run.
+	 *
+	 * @var bool
+	 */
+	private bool $fired = false;
 
 	/**
 	 * Returns the plugin's registries.
@@ -79,5 +93,25 @@ final class Registry {
 	 */
 	public function controls(): Control_Registry {
 		return $this->controls;
+	}
+
+	/**
+	 * Fires `jcore_dynamic_archive_register` with the registries, once. Hooked on `init` at
+	 * priority 20, after the post types and taxonomies registered at the default priority.
+	 *
+	 * @return void
+	 */
+	public function fire(): void {
+		if ( $this->fired ) {
+			return;
+		}
+		$this->fired = true;
+
+		/**
+		 * Registers filter sources, filter controls and sort options.
+		 *
+		 * @param Registry $registry The plugin's registries.
+		 */
+		do_action( 'jcore_dynamic_archive_register', $this );
 	}
 }

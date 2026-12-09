@@ -151,7 +151,7 @@ final class Archive_View {
 			'filters'          => array(
 				$taxonomy_key => $request->taxonomy_values( $taxonomy_key ),
 				$sort_key     => $request->sort( $sort_key ),
-			),
+			) + self::other_filter_values( $context['taxonomies_filter'], $names, $request ),
 			'currentSort'      => $request->sort( $sort_key ),
 			'terms'            => $context['taxonomies_filter'],
 			'blockId'          => $attributes['instanceId'],
@@ -178,11 +178,70 @@ final class Archive_View {
 			)
 		);
 
+		// The modes of registered controls the front end does not know by itself.
+		$control_modes = Registry::instance()->controls()->custom_modes( self::used_controls( $context['taxonomies_filter'] ) );
+		if ( ! empty( $control_modes ) ) {
+			wp_interactivity_state( self::STORE, array( 'controlModes' => $control_modes ) );
+		}
+
 		$context['interactivity_context_attribute'] = wp_interactivity_data_wp_context( $interactivity_context, self::STORE );
 
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
 		return wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+	}
+
+	/**
+	 * The values of filters kept in other URL parameters than `taxonomy`, for the context's
+	 * `filters`: a filter source names its parameter with a `param` key in its entry.
+	 *
+	 * @param mixed         $filters The `taxonomies_filter` data.
+	 * @param Param_Names   $names   The block's parameter names.
+	 * @param Request_State $request The visitor's request.
+	 *
+	 * @return array Values by full parameter name.
+	 */
+	private static function other_filter_values( mixed $filters, Param_Names $names, Request_State $request ): array {
+		$values = array();
+		foreach ( is_array( $filters ) ? $filters : array() as $filter ) {
+			$param = is_array( $filter ) ? ( $filter['param'] ?? 'taxonomy' ) : 'taxonomy';
+			if ( ! is_string( $param ) || 'taxonomy' === $param || 'sort' === $param ) {
+				continue;
+			}
+			$name = $names->name( $param );
+			if ( ! isset( $values[ $name ] ) ) {
+				$values[ $name ] = $request->values( $param );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * The control ids the block's filters use, for their own terms and for child terms.
+	 *
+	 * @param mixed $filters The `taxonomies_filter` data.
+	 *
+	 * @return string[]
+	 */
+	private static function used_controls( mixed $filters ): array {
+		$ids = array();
+		foreach ( is_array( $filters ) ? $filters : array() as $filter ) {
+			if ( ! is_array( $filter ) ) {
+				continue;
+			}
+			$types = array( $filter['filterType'] ?? null, $filter['filterTypeChild'] ?? null );
+			foreach ( is_array( $filter['terms'] ?? null ) ? $filter['terms'] : array() as $term ) {
+				$types[] = is_array( $term ) ? ( $term['filterType'] ?? null ) : null;
+			}
+			foreach ( $types as $type ) {
+				if ( is_string( $type ) && '' !== $type ) {
+					$ids[ $type ] = $type;
+				}
+			}
+		}
+
+		return array_values( $ids );
 	}
 }

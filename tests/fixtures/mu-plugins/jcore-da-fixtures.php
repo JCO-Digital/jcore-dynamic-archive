@@ -8,7 +8,8 @@
  * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see below);
  * - serves pages whose path starts with /override- with the pagination-override child theme;
  * - feeds the inherit-mode taxonomy filters on archive pages;
- * - loads the fixture theme's custom control store on the /extensions/ page;
+ * - loads the fixture theme's custom control store on the /extensions/ page, and registers the
+ *   "pills" filter control on jcore_dynamic_archive_register;
  * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
  *   comments and prints the WP_Query args every block used as JSON in the footer, for the expect tests;
  * - blocks outgoing HTTP so the site never depends on the network.
@@ -198,6 +199,24 @@ add_action(
 			get_template_directory_uri() . '/js/extensions.js',
 			array( '@wordpress/interactivity' ),
 			'1.0.0'
+		);
+	}
+);
+
+/*
+ * A registered filter control, used on /extensions/: toggle mode, with a template outside the
+ * filter-{type}.twig convention.
+ */
+add_action(
+	'jcore_dynamic_archive_register',
+	static function ( \Jcore\DynamicArchive\Registry $registry ) {
+		$registry->controls()->register(
+			new \Jcore\DynamicArchive\Filters\Filter_Control(
+				id: 'pills',
+				label: 'Pills',
+				mode: 'toggle',
+				template: 'fixture/control-pills.twig'
+			)
 		);
 	}
 );

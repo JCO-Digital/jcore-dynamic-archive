@@ -146,6 +146,45 @@ add_filter( 'jcore_dynamic_archive_taxonomies_filter_query_aware', '__return_tru
 | `jcore.postPicker.taxonomies` | Taxonomies offered in the Post Picker's term mode. |
 | `jcore.postPicker.maxItems` | Maximum number of posts in the Post Picker's term mode (default `25`). |
 
+### Registries
+
+The action `jcore_dynamic_archive_register` fires once, on `init` (priority 20), with the plugin's
+`Jcore\DynamicArchive\Registry`. Its registries hold what the archive builds on:
+
+| Registry | Holds | Built in |
+| --- | --- | --- |
+| `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy` |
+| `$registry->controls()` | `Filters\Filter_Control( id, label, mode, template )`: how a filter is shown. `mode` is `toggle`, `single`, `set` or `range`; the front end applies values in that mode, so a control needs no JavaScript of its own. | `checkbox`, `radio`, `dropdown`, `multiselect` |
+
+A control's template is rendered once per term with `term` and `taxonomy`, like the checkbox
+template. It marks its element with `data-taxonomy`, `data-term` and `data-filter-type="{id}"` and
+binds `actions.filterChange`. A template path that starts with `dynamic-archive/` is also looked up
+without that prefix, as the plugin's own are. The plugin's four controls can get another template
+this way, but keep their mode.
+
+```php
+use Jcore\DynamicArchive\Registry;
+use Jcore\DynamicArchive\Filters\Filter_Control;
+
+add_action( 'jcore_dynamic_archive_register', function ( Registry $registry ) {
+	$registry->controls()->register(
+		new Filter_Control( id: 'pills', label: 'Pills', mode: 'toggle', template: 'dynamic-archive/partials/filters/filter-pills.twig' )
+	);
+} );
+```
+
+```twig
+{# views/dynamic-archive/partials/filters/filter-pills.twig #}
+<button
+	type="button"
+	data-wp-on-async--click="actions.filterChange"
+	data-taxonomy="{{ term.type }}"
+	data-term="{{ attribute(term, taxonomy_field_type) }}"
+	data-filter-type="{{ term.filterType }}"
+	data-is-child="{{ term.isChild }}"
+>{{ term.name }}</button>
+```
+
 ### Interactivity API store (front end)
 
 The archive's store is `jcore/dynamic-archive`. Besides the actions the plugin's templates bind

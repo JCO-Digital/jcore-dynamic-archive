@@ -1,0 +1,350 @@
+<!-- block 1: jcore/dynamic-archive -->
+<div
+id="dynamic-archive-ext"
+class="wp-block-jcore-dynamic-archive"
+data-wp-context='jcore/dynamic-archive::{
+	"currentPage": 1,
+	"isInfiniteScroll": false,
+	"showAllLanguages": false,
+	"filters": {
+		"dynamic-archive-ext-taxonomy": {
+			"material": [
+				"41"
+			]
+		},
+		"dynamic-archive-ext-sort": ""
+	},
+	"currentSort": "",
+	"terms": {
+		"material": {
+			"name": "material",
+			"label": "Materials",
+			"filterType": "chips",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"forcedTerms": [],
+			"terms": [
+				{
+					"id": 42,
+					"type": "material",
+					"slug": "glass",
+					"name": "Glass",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "chips",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 43,
+					"type": "material",
+					"slug": "paper",
+					"name": "Paper",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "chips",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 41,
+					"type": "material",
+					"slug": "steel",
+					"name": "Steel",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "chips",
+					"active": true,
+					"disabled": false
+				},
+				{
+					"id": 40,
+					"type": "material",
+					"slug": "wood",
+					"name": "Wood",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "chips",
+					"active": false,
+					"disabled": false
+				}
+			]
+		},
+		"post_tag": {
+			"name": "post_tag",
+			"label": "Tags",
+			"filterType": "pills",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"forcedTerms": [],
+			"terms": [
+				{
+					"id": 20,
+					"type": "post_tag",
+					"slug": "alpha",
+					"name": "Alpha",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "pills",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 21,
+					"type": "post_tag",
+					"slug": "beta",
+					"name": "Beta",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "pills",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 23,
+					"type": "post_tag",
+					"slug": "delta",
+					"name": "Delta",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "pills",
+					"active": false,
+					"disabled": false
+				},
+				{
+					"id": 22,
+					"type": "post_tag",
+					"slug": "gamma",
+					"name": "Gamma",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "pills",
+					"active": false,
+					"disabled": false
+				}
+			]
+		}
+	},
+	"blockId": "ext",
+	"searchTerm": "",
+	"paramPrefix": "dynamic-archive-ext"
+}'
+data-wp-interactive="jcore/dynamic-archive"
+data-wp-router-region="dynamic-archive-ext"
+data-wp-class--is-loading="state.isLoading"
+data-wp-class--is-prefetching="context.isPrefetching"
+data-wp-watch="callbacks.updateServerContext"
+>
+<div class="wp-block-jcore-dynamic-archive__filters">
+<div class="wp-block-jcore-dynamic-archive__filters__taxonomies">
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material__label"
+id="taxonomy-ext-material-label"
+>
+Materials
+</h3>
+<span class="fixture-chip-group">
+<button
+type="button"
+class="fixture-chip"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.choose"
+data-taxonomy="material"
+data-term="42"
+>Glass</button>
+<button
+type="button"
+class="fixture-chip-only"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.only"
+data-taxonomy="material"
+data-term="42"
+>Glass only, oldest first</button>
+</span>
+<span class="fixture-chip-group">
+<button
+type="button"
+class="fixture-chip"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.choose"
+data-taxonomy="material"
+data-term="43"
+>Paper</button>
+<button
+type="button"
+class="fixture-chip-only"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.only"
+data-taxonomy="material"
+data-term="43"
+>Paper only, oldest first</button>
+</span>
+<span class="fixture-chip-group">
+<button
+type="button"
+class="fixture-chip is-active"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.choose"
+data-taxonomy="material"
+data-term="41"
+>Steel</button>
+<button
+type="button"
+class="fixture-chip-only"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.only"
+data-taxonomy="material"
+data-term="41"
+>Steel only, oldest first</button>
+</span>
+<span class="fixture-chip-group">
+<button
+type="button"
+class="fixture-chip"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.choose"
+data-taxonomy="material"
+data-term="40"
+>Wood</button>
+<button
+type="button"
+class="fixture-chip-only"
+data-wp-interactive="jcore-da-fixture"
+data-wp-on-async--click="actions.only"
+data-taxonomy="material"
+data-term="40"
+>Wood only, oldest first</button>
+</span>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag__label"
+id="taxonomy-ext-post_tag-label"
+>
+Tags
+</h3>
+<button
+type="button"
+class="fixture-pill"
+aria-pressed="false"
+data-wp-on-async--click="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="pills"
+data-term="20"
+data-is-child=""
+>Alpha</button>
+<button
+type="button"
+class="fixture-pill"
+aria-pressed="false"
+data-wp-on-async--click="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="pills"
+data-term="21"
+data-is-child=""
+>Beta</button>
+<button
+type="button"
+class="fixture-pill"
+aria-pressed="false"
+data-wp-on-async--click="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="pills"
+data-term="23"
+data-is-child=""
+>Delta</button>
+<button
+type="button"
+class="fixture-pill"
+aria-pressed="false"
+data-wp-on-async--click="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="pills"
+data-term="22"
+data-is-child=""
+>Gamma</button>
+</div>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts post-type-post">
+<div
+class="wp-block-jcore-dynamic-archive-posts__inner columns-3"
+>
+<article class="fixture-tease" data-post-id="129" data-nr="1">
+<h3 class="fixture-tease__title"><a href="{origin}/xenon-notes/">Xenon notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-03-29T10:00">2025-03-29</time>
+<span class="fixture-tease__author">Cy Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">4</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="post_tag">beta</li>
+<li data-taxonomy="category">events</li>
+<li data-taxonomy="material">steel</li>
+<li data-taxonomy="topic">design-web</li>
+</ul>
+</article>
+<article class="fixture-tease" data-post-id="113" data-nr="2">
+<h3 class="fixture-tease__title"><a href="{origin}/birch-notes/">Birch notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-02-09T12:00">2025-02-09</time>
+<span class="fixture-tease__author">Ben Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">2</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="category">guides-advanced</li>
+<li data-taxonomy="post_tag">beta</li>
+<li data-taxonomy="material">steel</li>
+<li data-taxonomy="topic">design-web</li>
+</ul>
+</article>
+<article class="fixture-tease" data-post-id="105" data-nr="3">
+<h3 class="fixture-tease__title"><a href="{origin}/fjord-notes/">Fjord notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-01-16T13:00">2025-01-16</time>
+<span class="fixture-tease__author">Cy Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">1</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="post_tag">beta</li>
+<li data-taxonomy="category">news-local</li>
+<li data-taxonomy="material">steel</li>
+<li data-taxonomy="topic">design-web</li>
+</ul>
+</article>
+<article class="fixture-tease" data-post-id="101" data-nr="4">
+<h3 class="fixture-tease__title"><a href="{origin}/harbor-notes/">Harbor notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-01-04T09:00">2025-01-04</time>
+<span class="fixture-tease__author">Ben Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">3</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="post_tag">beta</li>
+<li data-taxonomy="material">steel</li>
+<li data-taxonomy="topic">design-web</li>
+<li data-taxonomy="category">news-world</li>
+</ul>
+</article>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts__pagination">
+</div>
+</div>

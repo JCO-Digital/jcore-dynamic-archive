@@ -33,6 +33,27 @@ test.describe( 'extension points', () => {
 		await expect( chip( 'Steel' ) ).not.toHaveClass( /is-active/ );
 	} );
 
+	test( 'a control registered in PHP renders its own template and filters in its mode', async ( { page } ) => {
+		const archive = region( page, ID );
+		const pill = ( name: string ) => archive.locator( 'button.fixture-pill', { hasText: new RegExp( `^\\s*${ name }\\s*$` ) } );
+		const tags = () => paramValues( page, taxParam( 'post_tag' ) );
+
+		// The template comes from the registry (fixture/control-pills.twig), not filter-pills.twig.
+		await expect( pill( 'Alpha' ) ).toHaveAttribute( 'data-filter-type', 'pills' );
+
+		await navigateBy( page, ID, () => pill( 'Alpha' ).click(), () => tags().length === 1 );
+		// "toggle" mode, from state.controlModes: a second pill adds to the first.
+		await navigateBy( page, ID, () => pill( 'Beta' ).click(), () => tags().length === 2 );
+		expect( tags() ).toEqual( [ '20', '21' ] );
+		await expect( pill( 'Alpha' ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		await expect( pill( 'Beta' ) ).toHaveAttribute( 'aria-pressed', 'true' );
+
+		// And the same pill again takes it off.
+		await navigateBy( page, ID, () => pill( 'Alpha' ).click(), () => tags().length === 1 );
+		expect( tags() ).toEqual( [ '21' ] );
+		await expect( pill( 'Alpha' ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
 	test( 'a custom control sets several parameters through actions.navigateWith, keeping the page', async ( { page } ) => {
 		const archive = region( page, ID );
 		await navigateBy(

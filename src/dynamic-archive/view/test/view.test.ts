@@ -208,6 +208,31 @@ describe( 'actions.applyFilter', () => {
 ` );
 	} );
 
+	it( 'writes to the parameter a filter source names in context.terms', async () => {
+		const { url, filters } = await act(
+			'applyFilter',
+			'/extensions/',
+			archive( {
+				terms: { city: { name: 'city', param: 'filter' } },
+			} ),
+			{ name: 'city', value: 'Turku', mode: 'toggle' }
+		);
+		expect( { url, filters } ).toMatchInlineSnapshot( `
+{
+  "filters": {
+    "dynamic-archive-ext-filter": {
+      "city": [
+        "Turku",
+      ],
+    },
+    "dynamic-archive-ext-sort": "",
+    "dynamic-archive-ext-taxonomy": [],
+  },
+  "url": "/extensions/?dynamic-archive-ext-sort=&dynamic-archive-ext-filter[city][0]=Turku",
+}
+` );
+	} );
+
 	it( 'keeps the page with load more', async () => {
 		expect(
 			await act(

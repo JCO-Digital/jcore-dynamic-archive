@@ -182,6 +182,13 @@ const groups: Record< string, Case[] > = {
 		{ name: 'year', path: '/2025/' },
 		{ name: 'month', path: '/2025/02/' },
 	],
+	// Extension points (instance "ext"): the fixture theme's unregistered "chips" control on
+	// material and the "pills" control the fixture plugin registers, on post_tag.
+	extensions: [
+		{ name: 'base', path: '/extensions/' },
+		{ name: 'chips', path: '/extensions/' + q( 'ext', 'taxonomy[material][0]=41', 'sort=' ) },
+		{ name: 'pills-two', path: '/extensions/' + q( 'ext', 'taxonomy[post_tag][0]=20', 'taxonomy[post_tag][1]=21', 'sort=' ) },
+	],
 	'latest-posts': [
 		{ name: 'page', path: '/latest-posts/' },
 		{ name: 'related', path: '/projects/lighthouse-poster/' },

@@ -74,6 +74,7 @@ final class Plugin {
 		$this->register_updater();
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+		add_action( 'init', array( Registry::instance(), 'fire' ), 20 );
 
 		if ( ! class_exists( 'Timber\\Timber' ) && is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'timber_missing_notice' ) );

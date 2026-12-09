@@ -100,7 +100,11 @@ const filterChangeOf = (
 	change: Omit< ApplyFilterArgs, 'type' >
 ): { filters: FilterState; key: string; url: string } => {
 	const prefix = getParamPrefix( context );
-	const key = buildParamName( prefix, change.param ?? 'taxonomy' );
+	// A filter source that keeps its values elsewhere than `taxonomy` names
+	// its parameter in its `context.terms` entry.
+	const param =
+		change.param ?? context.terms?.[ change.name ]?.param ?? 'taxonomy';
+	const key = buildParamName( prefix, param );
 	const filters = applyFilter( context.filters, {
 		key,
 		name: change.name,

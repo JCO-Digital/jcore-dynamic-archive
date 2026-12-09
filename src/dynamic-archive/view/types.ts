@@ -47,6 +47,8 @@ export interface TermData {
 /** One taxonomy filter as the server describes it in `context.terms`. */
 export interface TaxonomyData {
 	name?: string;
+	/** The URL parameter of a filter source other than `taxonomy`, by short name. */
+	param?: string;
 	label?: string;
 	filterType?: string;
 	filterTypeChild?: string;
