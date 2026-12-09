@@ -382,16 +382,18 @@ function get_applicable_term_ids_for_taxonomy( string $taxonomy, array $attribut
 	}
 
 	global $wpdb;
-	$ids_list = implode( ',', array_map( 'intval', $ids ) );
+	$ids_list     = implode( ',', array_map( 'intval', $ids ) );
 	$taxonomy_sql = $wpdb->prepare( '%s', $taxonomy );
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// The IDs are cast to integers and the taxonomy is prepared above, so the interpolated values are safe.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$term_ids = $wpdb->get_col(
 		"SELECT DISTINCT tt.term_id
          FROM {$wpdb->term_relationships} tr
          JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
          WHERE tr.object_id IN ($ids_list) AND tt.taxonomy = $taxonomy_sql"
 	);
+	// phpcs:enable
 
 	return array_map( 'intval', $term_ids );
 }
@@ -834,18 +836,18 @@ function get_inherited_query_args(): array {
 	$args = array();
 
 	if ( is_category() || is_tag() || is_tax() ) {
-		$obj                = get_queried_object();
-		$args['post_type']  = get_post_type() ?: 'post';
-		$args['tax_query']  = array(
+		$obj               = get_queried_object();
+		$args['post_type'] = get_post_type() ? get_post_type() : 'post';
+		$args['tax_query'] = array(
 			array(
 				'taxonomy' => $obj->taxonomy,
 				'field'    => 'id',
 				'terms'    => $obj->term_id,
 			),
 		);
-		$args['post_type']  = get_taxonomy( $obj->taxonomy )->object_type;
+		$args['post_type'] = get_taxonomy( $obj->taxonomy )->object_type;
 	} elseif ( is_author() ) {
-		$args['post_type'] = get_post_type() ?: 'post';
+		$args['post_type'] = get_post_type() ? get_post_type() : 'post';
 		$args['author']    = get_queried_object_id();
 	} elseif ( is_post_type_archive() ) {
 		$args['post_type'] = get_queried_object()->name;

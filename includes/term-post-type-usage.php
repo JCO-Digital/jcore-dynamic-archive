@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-const TERM_POST_TYPE_USAGE_CACHE_GROUP = 'jcore_dynamic_archive_term_pt';
+const TERM_POST_TYPE_USAGE_CACHE_GROUP    = 'jcore_dynamic_archive_term_pt';
 const TERM_POST_TYPE_USAGE_VERSION_OPTION = 'jcore_dynamic_archive_term_pt_usage_version';
 
 /**
@@ -135,7 +135,7 @@ function get_term_ids_in_use_for_post_type( string $taxonomy, string $post_type 
 		AND p.post_status IN ($placeholders)
 	";
 	$args         = array_merge( array( $taxonomy, $post_type ), $post_statuses );
-	$prepared     = $wpdb->prepare( $query, $args );
+	$prepared     = $wpdb->prepare( $query, $args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $query only interpolates table names and %s placeholders.
 	$term_ids     = $prepared ? $wpdb->get_col( $prepared ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	$term_ids     = array_values( array_unique( array_map( 'absint', $term_ids ) ) );
 
