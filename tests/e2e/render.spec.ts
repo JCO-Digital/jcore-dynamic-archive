@@ -86,6 +86,8 @@ const groups: Record< string, Case[] > = {
 		{ name: 'malformed-search-array', path: '/all-controls/' + q( 'all', 'search[]=lighthouse' ) },
 		{ name: 'other-instance-ignored', path: '/all-controls/' + q( 'other', 'taxonomy[category][]=10', 'archive-paged=2', 'sort=title-ASC' ) },
 		{ name: 'unrelated-query-args-kept', path: '/all-controls/?utm_source=fixture&' + q( 'all', 'archive-paged=2' ).slice( 1 ) },
+		// Encoded &, #, + and % in a query value stay encoded in the page links (1.1 decoded them).
+		{ name: 'unrelated-query-arg-delimiters', path: '/all-controls/?utm_source=a%26b%23c%2Bd%3De%25f&' + q( 'all', 'archive-paged=2' ).slice( 1 ) },
 	],
 	// Two archives on one page: "first" (posts, numbered) and "second" (projects, load more).
 	'two-archives': [

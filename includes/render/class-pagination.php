@@ -48,7 +48,25 @@ final class Pagination {
 		$param_name = rawurlencode( $this->names->name( 'archive-paged' ) );
 		$url        = remove_query_arg( $param_name, $url );
 
-		return esc_attr( rawurldecode( add_query_arg( $param_name, absint( $page ), $url ) ) );
+		return esc_attr( self::readable( add_query_arg( $param_name, absint( $page ), $url ) ) );
+	}
+
+	/**
+	 * Decodes a URL for reading, as 1.1 did with rawurldecode() (brackets and the like stay
+	 * readable: `taxonomy[category][0]=10`), except for the characters that would change what
+	 * the query string means once decoded: `%`, `&`, `#` and `+` stay encoded, so a value such
+	 * as `R&D` stays one value. (An `=` inside a value is harmless and is decoded as before.)
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string
+	 */
+	private static function readable( string $url ): string {
+		return (string) preg_replace_callback(
+			'/%[0-9A-Fa-f]{2}/',
+			static fn( array $matches ): string => in_array( strtoupper( $matches[0] ), array( '%23', '%25', '%26', '%2B' ), true ) ? $matches[0] : rawurldecode( $matches[0] ),
+			$url
+		);
 	}
 
 	/**
