@@ -137,6 +137,8 @@ $interactivity_context = array(
 	'terms'            => $context['taxonomies_filter'],
 	'blockId'          => $attributes['instanceId'],
 	'searchTerm'       => get_string_parameter( build_param_name( 'search', $attributes['instanceId'] ?? '', $attributes ) ),
+	// This block's own URL parameter prefix. state.prefix below is shared by every block on the page.
+	'paramPrefix'      => build_param_name( '', $attributes['instanceId'] ?? '', $attributes ),
 );
 /**
  * Filters the interactivity context for the dynamic archive block.

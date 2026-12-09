@@ -16,8 +16,18 @@ import { debounce } from 'es-toolkit/function';
 /** @typedef {Record<TaxonomyName, TaxonomyValues>} TaxonomyState */
 /** @typedef {Record<FilterName, TaxonomyState>} FilterState */
 
-const buildParamName = ( instanceId, name ) => {
-	return name ? `${ state.prefix }-${ name }` : state.prefix;
+/**
+ * Returns the URL parameter prefix of an archive block. Each block has its own
+ * in its context. state.prefix holds only the prefix of the last block on the
+ * page, so it is a fallback for contexts filtered without paramPrefix.
+ *
+ * @param {Object} context The block's interactivity context.
+ * @return {string} The parameter prefix, for example dynamic-archive-abc123.
+ */
+const getParamPrefix = ( context ) => context.paramPrefix ?? state.prefix;
+
+const buildParamName = ( prefix, name ) => {
+	return name ? `${ prefix }-${ name }` : prefix;
 };
 
 const isValidLink = ( ref ) =>
@@ -86,7 +96,7 @@ const parseAttributes = ( event, ref, attributes ) => {
  * Builds a filter url for the dynamic archive block.
  *
  * @param {Object}        args                  The filter arguments.
- * @param {string|number} args.blockId          The block id.
+ * @param {string}        args.paramPrefix      The block's URL parameter prefix.
  * @param {boolean}       args.isInfiniteScroll Whether the block is infinite scroll.
  * @param {string|number} args.currentPage      The current page number.
  * @param {string}        args.type             The type of filter to apply.
@@ -98,7 +108,7 @@ const parseAttributes = ( event, ref, attributes ) => {
  * @return {string} The url to navigate to.
  */
 const buildFilterUrl = ( {
-	blockId,
+	paramPrefix,
 	isInfiniteScroll,
 	currentPage,
 	type,
@@ -108,7 +118,7 @@ const buildFilterUrl = ( {
 	skipSetup = false,
 	paramName = 'taxonomy',
 } ) => {
-	const taxonomyKey = buildParamName( blockId, paramName );
+	const taxonomyKey = buildParamName( paramPrefix, paramName );
 
 	if ( ! skipSetup ) {
 		setupFilter( filterState, taxonomyKey, taxonomyName );
@@ -141,9 +151,10 @@ const buildFilterUrl = ( {
 	};
 	const parsedPage = parseInt( currentPage );
 	if ( isInfiniteScroll && ! isNaN( parsedPage ) && parsedPage > 1 ) {
-		urlState[ buildParamName( blockId, 'archive-paged' ) ] = currentPage;
+		urlState[ buildParamName( paramPrefix, 'archive-paged' ) ] =
+			currentPage;
 	} else {
-		delete urlState[ buildParamName( blockId, 'archive-paged' ) ];
+		delete urlState[ buildParamName( paramPrefix, 'archive-paged' ) ];
 	}
 	url.search = qs.stringify( urlState, {
 		encode: false,
@@ -306,8 +317,9 @@ const { state } = store( 'jcore/dynamic-archive', {
 	actions: {
 		*sortChange( event ) {
 			const context = getContext();
-			const { filters, blockId } = context;
-			const sortKey = buildParamName( blockId, 'sort' );
+			const { filters } = context;
+			const paramPrefix = getParamPrefix( context );
+			const sortKey = buildParamName( paramPrefix, 'sort' );
 			context.currentSort = event.target.value;
 			filters[ sortKey ] = event.target.value;
 
@@ -317,7 +329,7 @@ const { state } = store( 'jcore/dynamic-archive', {
 				...parsedUrl,
 				...filters,
 			};
-			delete urlState[ buildParamName( blockId, 'archive-paged' ) ];
+			delete urlState[ buildParamName( paramPrefix, 'archive-paged' ) ];
 
 			url.search = qs.stringify( urlState, {
 				encode: false,
@@ -406,10 +418,10 @@ const { state } = store( 'jcore/dynamic-archive', {
 				return;
 			}
 			const context = getContext();
-			const { filters, blockId, isInfiniteScroll, currentPage } = context;
+			const { filters, isInfiniteScroll, currentPage } = context;
 			// TODO: Figure out if we need this, or we can use the exported context in the functions.
 			const newUrl = buildFilterUrl( {
-				blockId,
+				paramPrefix: getParamPrefix( context ),
 				type,
 				filterState: filters,
 				taxonomyName,
@@ -430,10 +442,9 @@ const { state } = store( 'jcore/dynamic-archive', {
 					const value = inputEvent.target.value;
 					const context = getContext();
 
-					const { filters, blockId, isInfiniteScroll, currentPage } =
-						context;
+					const { filters, isInfiniteScroll, currentPage } = context;
 					const newUrl = buildFilterUrl( {
-						blockId,
+						paramPrefix: getParamPrefix( context ),
 						type: 'text',
 						filterState: filters,
 						value,
@@ -473,10 +484,10 @@ const { state } = store( 'jcore/dynamic-archive', {
 				return;
 			}
 			const context = getContext();
-			const { blockId, filters, isInfiniteScroll, currentPage } = context;
+			const { filters, isInfiniteScroll, currentPage } = context;
 			const fakeFilter = cloneDeep( filters );
 			const newUrl = buildFilterUrl( {
-				blockId,
+				paramPrefix: getParamPrefix( context ),
 				type,
 				filterState: fakeFilter,
 				taxonomyName,

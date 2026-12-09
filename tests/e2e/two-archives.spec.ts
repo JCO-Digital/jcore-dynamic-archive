@@ -1,4 +1,4 @@
-import { test, expect, open, region, navigateBy, param, paramValues, ids, teases, labelFor, knownDefect } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, ids, teases, labelFor } from './support/archive';
 
 /*
  * /two-archives/: archive "first" (posts, category checkboxes, numbered pagination) and archive
@@ -14,10 +14,10 @@ test.describe( 'two archives on one page', () => {
 	/*
 	 * Defect 1: render.php writes one global `state.prefix`, so the last block wins, and
 	 * buildParamName() in view.js ignores its instanceId. A filter in the first archive is written
-	 * under the second archive's prefix. Correct: each archive uses its own parameters.
+	 * under the second archive's prefix. Correct: each archive uses its own parameters. Fixed in
+	 * 1.2: each block carries its own prefix in its context (paramPrefix).
 	 */
 	test( 'a filter in the first archive uses the first archive parameters and filters only it', async ( { page } ) => {
-		knownDefect( 1, 'two archives on one page share one URL prefix (last block wins)' );
 		const first = region( page, 'first' );
 		const second = region( page, 'second' );
 		const secondBefore = await ids( second );
