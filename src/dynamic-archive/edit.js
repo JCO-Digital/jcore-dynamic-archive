@@ -3,8 +3,12 @@
  */
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
-import { useInstanceId } from '@wordpress/compose';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { useSelect } from '@wordpress/data';
+import {
+	InspectorControls,
+	store as blockEditorStore,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import { settings, layout, funnel } from '@wordpress/icons';
 
 /**
@@ -39,6 +43,15 @@ import useTaxonomies from '@/shared/useTaxonomies';
 import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
 
 /**
+ * Makes a new instance id. The id ends up in the archive's URL parameters
+ * (dynamic-archive-{id}-taxonomy and so on), so it is short and URL-safe.
+ *
+ * @return {string} Eight random characters from a-z and 0-9.
+ */
+const createInstanceId = () =>
+	Math.random().toString( 36 ).slice( 2, 10 ).padEnd( 8, '0' );
+
+/**
  * The edit function describes the structure of your block in the context of the
  * editor. This represents what the editor will render when the block is used.
  *
@@ -48,10 +61,16 @@ import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
  * @param {Object}   props.attributes    Block attributes.
  * @param {Function} props.setAttributes Updates block attributes.
  * @param {Object}   props.context       Block context from the parent query.
+ * @param {string}   props.clientId      The block's client id in the editor.
  *
  * @return {Element} Element to render.
  */
-export default function Edit( { attributes, setAttributes, context } ) {
+export default function Edit( {
+	attributes,
+	setAttributes,
+	context,
+	clientId,
+} ) {
 	const {
 		hideChildren,
 		postType,
@@ -71,15 +90,45 @@ export default function Edit( { attributes, setAttributes, context } ) {
 		showSort,
 		sortOptions,
 		search,
+		instanceId,
 	} = attributes;
 	const { isSingular } = useQueryContextFromTemplate( context.templateSlug );
 
-	if ( isSingular === true ) {
-		setAttributes( { inherit: false } );
-	}
+	useEffect( () => {
+		if ( isSingular === true && inherit ) {
+			setAttributes( { inherit: false } );
+		}
+	}, [ isSingular, inherit, setAttributes ] );
 
-	const instanceId = useInstanceId( Edit );
-	setAttributes( { instanceId: instanceId.toString() } );
+	// The instance id names the archive's URL parameters, so shared and
+	// bookmarked filter links depend on it: an id that is set is kept. Only a
+	// block without an id, or a later copy of a block whose id another Dynamic
+	// Archive block earlier in the editor already uses, gets a new one.
+	const isDuplicateId = useSelect(
+		( select ) => {
+			if ( ! instanceId ) {
+				return false;
+			}
+			const {
+				getBlockAttributes,
+				getBlockName,
+				getClientIdsWithDescendants,
+			} = select( blockEditorStore );
+			const firstWithId = getClientIdsWithDescendants().find(
+				( id ) =>
+					getBlockName( id ) === 'jcore/dynamic-archive' &&
+					getBlockAttributes( id )?.instanceId === instanceId
+			);
+			return firstWithId !== undefined && firstWithId !== clientId;
+		},
+		[ instanceId, clientId ]
+	);
+
+	useEffect( () => {
+		if ( ! instanceId || isDuplicateId ) {
+			setAttributes( { instanceId: createInstanceId() } );
+		}
+	}, [ instanceId, isDuplicateId, setAttributes ] );
 
 	// BEGIN: Post Types
 	const { postTypes, loading: postTypeLoading } = usePostTypes();
@@ -149,7 +198,11 @@ export default function Edit( { attributes, setAttributes, context } ) {
 			const newStoredTaxonomies = taxonomies.filter( ( taxonomy ) =>
 				filteredTaxonomies.map( ( t ) => t.value ).includes( taxonomy )
 			);
-			setAttributes( { taxonomies: newStoredTaxonomies } );
+			// Only write when a stored taxonomy is gone, so opening a post
+			// does not mark it as changed.
+			if ( newStoredTaxonomies.length !== taxonomies.length ) {
+				setAttributes( { taxonomies: newStoredTaxonomies } );
+			}
 		} else {
 			setTaxonomyOptions( [] );
 		}
