@@ -1,0 +1,25 @@
+{
+	"name": "jcore-dynamic-archive-dev",
+	"private": true,
+	"description": "Development tooling only (Playground and the Playwright suite). The plugin's own build still lives in blocks/.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"setup": "make install && make build && pnpm fixtures:install",
+		"fixtures:install": "composer install --no-interaction --no-dev --working-dir=tests/fixtures/themes/jcore-da-fixture",
+		"playground": "node tests/playground.mjs --wp=7.2 --php=8.4 --port=9472",
+		"playground:7.0": "node tests/playground.mjs --wp=7.0 --php=8.2 --port=9470",
+		"playground:7.1": "node tests/playground.mjs --wp=7.1 --php=8.3 --port=9471",
+		"playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.64.1",
+		"@types/node": "^24.0.0",
+		"@wp-playground/cli": "3.1.68"
+	},
+	"packageManager": "pnpm@10.11.0",
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"fs-ext-extra-prebuilt"
+		]
+	}
+}

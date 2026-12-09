@@ -1,0 +1,60 @@
+{#
+	Fixture copy of a real-world theme override, with invented markup. What it keeps from the
+	real one: only previous/next arrows plus the page list, aria-disabled ends, and the
+	actions.pageChange / actions.prefetchPage directives bound to previous_page_link,
+	next_page_link and page.href.
+#}
+{% set label_pagination = __( 'Pagination', 'jcore-dynamic-archive' ) %}
+{% set label_previous_page = __( 'Previous page', 'jcore-dynamic-archive' ) %}
+{% set label_next_page = __( 'Next page', 'jcore-dynamic-archive' ) %}
+{% if total_pages > 1 %}
+	<nav
+		aria-label="{{ label_pagination }}"
+		data-fixture-override="pagination"
+		class="wp-block-jcore-dynamic-archive__pagination fixture-pager{{ current_page == 1 ? ' is-first-page' : '' }}{{ current_page > 1 ? ' has-previous-page' : '' }}{{ current_page < total_pages ? ' has-next-page' : '' }}{{ current_page == total_pages ? ' is-last-page' : '' }}"
+	>
+		<a
+			href="{{ previous_page_link }}"
+			class="wp-block-jcore-dynamic-archive__pagination__link-previous fixture-pager__arrow"
+			data-wp-on--click="actions.pageChange"
+			data-wp-on-async--mouseover="actions.prefetchPage"
+			aria-label="{{ label_previous_page }}"
+			{% if current_page == 1 %}aria-disabled="true" tabindex="-1"{% endif %}
+		>
+			<i data-icon="arrow-left"></i>
+		</a>
+
+		{% for page in pagination %}
+			{% if page.type == 'dots' %}
+				<span class="wp-block-jcore-dynamic-archive__pagination__link wp-block-jcore-dynamic-archive__pagination__link-dots">
+					{{ page.title }}
+				</span>
+			{% else %}
+				<a
+					href="{{ page.href }}"
+					data-wp-on--click="actions.pageChange"
+					data-wp-on-async--mouseover="actions.prefetchPage"
+					data-page="{{ page.number }}"
+					class="wp-block-jcore-dynamic-archive__pagination__link{{ page.current ? ' is-current' : '' }}"
+					{% if page.current %}
+						data-current
+						aria-current="page"
+					{% endif %}
+				>
+					{{ page.title }}
+				</a>
+			{% endif %}
+		{% endfor %}
+
+		<a
+			href="{{ next_page_link }}"
+			class="wp-block-jcore-dynamic-archive__pagination__link-next fixture-pager__arrow"
+			data-wp-on--click="actions.pageChange"
+			data-wp-on-async--mouseover="actions.prefetchPage"
+			aria-label="{{ label_next_page }}"
+			{% if current_page == total_pages %}aria-disabled="true" tabindex="-1"{% endif %}
+		>
+			<i data-icon="arrow-right"></i>
+		</a>
+	</nav>
+{% endif %}

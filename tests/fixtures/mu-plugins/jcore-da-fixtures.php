@@ -1,0 +1,309 @@
+<?php
+/**
+ * Plugin Name: JCORE Dynamic Archive test fixtures
+ * Description: Test-only must-use plugin for the Playground fixture site. Never shipped with the plugin.
+ *
+ * What it does:
+ * - registers the fixture content model (post type `project`, taxonomies `topic` and `material`);
+ * - switches slug mode and faceted mode per fixture page (page meta, see below);
+ * - serves pages whose path starts with /override- with the pagination-override child theme;
+ * - feeds the inherit-mode taxonomy filters on archive pages;
+ * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
+ *   comments and prints the WP_Query args every block used as JSON in the footer, for the expect tests;
+ * - blocks outgoing HTTP so the site never depends on the network.
+ *
+ * @package Jcore\DynamicArchive\Tests
+ */
+
+namespace Jcore\DynamicArchive\Tests\Fixtures;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const SLUG_MODE_META     = '_jcore_da_fixture_slug_mode';
+const FACETED_MODE_META  = '_jcore_da_fixture_faceted';
+const OVERRIDE_PREFIX    = '/override-';
+const OVERRIDE_THEME     = 'jcore-da-fixture-override';
+const EXPECT_HEADER      = 'HTTP_X_JCORE_DA_EXPECT';
+const RECORDED_HOOKS     = array( 'jcore_dynamic_archive_args', 'jcore_latest_posts_args', 'jcore_post_picker_args' );
+const MARKER_BLOCK_NAMES = array( 'jcore/dynamic-archive', 'jcore/latest-posts', 'jcore/post-picker' );
+
+/*
+ * Content model.
+ */
+add_action(
+	'init',
+	static function () {
+		register_post_type(
+			'project',
+			array(
+				'label'        => 'Projects',
+				'labels'       => array(
+					'name'          => 'Projects',
+					'singular_name' => 'Project',
+				),
+				'public'       => true,
+				'has_archive'  => true,
+				'hierarchical' => true,
+				'show_in_rest' => true,
+				'rewrite'      => array( 'slug' => 'projects' ),
+				'supports'     => array( 'title', 'editor', 'author', 'page-attributes', 'custom-fields' ),
+			)
+		);
+		register_taxonomy(
+			'topic',
+			array( 'post', 'project' ),
+			array(
+				'label'        => 'Topics',
+				'labels'       => array(
+					'name'          => 'Topics',
+					'singular_name' => 'Topic',
+				),
+				'public'       => true,
+				'hierarchical' => true,
+				'show_in_rest' => true,
+			)
+		);
+		register_taxonomy(
+			'material',
+			array( 'post', 'project' ),
+			array(
+				'label'        => 'Materials',
+				'labels'       => array(
+					'name'          => 'Materials',
+					'singular_name' => 'Material',
+				),
+				'public'       => true,
+				'hierarchical' => false,
+				'show_in_rest' => true,
+			)
+		);
+		foreach ( array( 'post', 'project' ) as $post_type ) {
+			register_post_meta(
+				$post_type,
+				'fixture_rating',
+				array(
+					'type'         => 'integer',
+					'single'       => true,
+					'show_in_rest' => true,
+				)
+			);
+			register_post_meta(
+				$post_type,
+				'fixture_city',
+				array(
+					'type'         => 'string',
+					'single'       => true,
+					'show_in_rest' => true,
+				)
+			);
+		}
+	},
+	0
+);
+
+/*
+ * Never talk to the network: the fixture site must behave the same offline.
+ */
+add_filter(
+	'pre_http_request',
+	static function ( $pre, $args, $url ) {
+		return new \WP_Error( 'jcore_da_fixture_offline', 'Outgoing HTTP is disabled on the fixture site: ' . $url );
+	},
+	10,
+	3
+);
+
+/*
+ * Pagination-override variant: any path that starts with /override- is rendered with the
+ * child theme that carries dynamic-archive/partials/pagination.twig. Decided from the request
+ * path because the theme is chosen before the main query runs.
+ */
+function is_override_request(): bool {
+	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	return str_starts_with( $path, OVERRIDE_PREFIX );
+}
+
+if ( is_override_request() ) {
+	add_filter(
+		'stylesheet',
+		static function () {
+			return OVERRIDE_THEME;
+		}
+	);
+}
+
+/*
+ * Slug mode and faceted mode are switched per fixture page with page meta, so the URL the
+ * plugin sees is exactly what a visitor would have.
+ */
+function page_flag( string $meta_key ): bool {
+	$queried = get_queried_object();
+	return $queried instanceof \WP_Post && '1' === get_post_meta( $queried->ID, $meta_key, true );
+}
+
+add_filter(
+	'jcore_dynamic_archive_taxonomy_field_type',
+	static function ( $type ) {
+		return page_flag( SLUG_MODE_META ) ? 'slug' : $type;
+	}
+);
+
+add_filter(
+	'jcore_dynamic_archive_taxonomies_filter_query_aware',
+	static function ( $aware ) {
+		return page_flag( FACETED_MODE_META ) ? true : $aware;
+	}
+);
+
+/*
+ * Inherit mode takes its filters from this hook, not from block attributes.
+ */
+add_filter(
+	'jcore_dynamic_archive_taxonomies_inherit',
+	static function () {
+		return array(
+			'taxonomies'  => array( 'post_tag', 'material' ),
+			'filterTypes' => array(
+				'post_tag' => 'checkbox',
+				'material' => 'dropdown',
+			),
+		);
+	}
+);
+
+/*
+ * Expect-test recording.
+ */
+function recording(): bool {
+	return isset( $_SERVER[ EXPECT_HEADER ] ) && '1' === $_SERVER[ EXPECT_HEADER ];
+}
+
+/**
+ * Recorded query args, in the order the filters ran.
+ *
+ * @var array<int, array<string, mixed>>
+ */
+$GLOBALS['jcore_da_fixture_records'] = array();
+
+foreach ( RECORDED_HOOKS as $recorded_hook ) {
+	add_filter(
+		$recorded_hook,
+		static function ( $args, $attributes = array() ) use ( $recorded_hook ) {
+			if ( recording() ) {
+				$GLOBALS['jcore_da_fixture_records'][] = array(
+					'hook'       => $recorded_hook,
+					'instanceId' => is_array( $attributes ) ? ( $attributes['instanceId'] ?? null ) : null,
+					'args'       => $args,
+				);
+			}
+			return $args;
+		},
+		PHP_INT_MAX,
+		2
+	);
+}
+
+$GLOBALS['jcore_da_fixture_block_index'] = 0;
+
+add_filter(
+	'render_block',
+	static function ( $content, $block ) {
+		if ( ! recording() || ! in_array( $block['blockName'] ?? '', MARKER_BLOCK_NAMES, true ) ) {
+			return $content;
+		}
+		$index = ++$GLOBALS['jcore_da_fixture_block_index'];
+		return sprintf(
+			"<!-- jcore-da-block:start %d %s -->%s<!-- jcore-da-block:end %d -->",
+			$index,
+			$block['blockName'],
+			$content,
+			$index
+		);
+	},
+	PHP_INT_MAX,
+	2
+);
+
+add_action(
+	'wp_footer',
+	static function () {
+		if ( ! recording() ) {
+			return;
+		}
+		printf(
+			'<script type="application/json" id="jcore-da-fixture-records">%s</script>',
+			wp_json_encode( $GLOBALS['jcore_da_fixture_records'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP )
+		);
+	},
+	PHP_INT_MAX
+);
+
+/*
+ * Read-only diagnostics for the suite.
+ */
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/block-scripts',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					$registry = \WP_Block_Type_Registry::get_instance();
+					$scripts  = wp_scripts();
+					$result   = array();
+					foreach ( MARKER_BLOCK_NAMES as $name ) {
+						$type = $registry->get_registered( $name );
+						if ( ! $type ) {
+							$result[ $name ] = null;
+							continue;
+						}
+						foreach ( (array) $type->editor_script_handles as $handle ) {
+							$registered                  = $scripts->registered[ $handle ] ?? null;
+							$result[ $name ][ $handle ] = array(
+								'textdomain'        => $registered->textdomain ?? null,
+								'translations_path' => $registered->translations_path ?? null,
+							);
+						}
+					}
+					return $result;
+				},
+			)
+		);
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/environment',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					return array(
+						'wordpress' => get_bloginfo( 'version' ),
+						'php'       => PHP_VERSION,
+						'timber'    => class_exists( '\Timber\Timber' ) ? \Timber\Timber::$version : null,
+						'theme'     => get_stylesheet(),
+					);
+				},
+			)
+		);
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/debug-log',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					$file = WP_CONTENT_DIR . '/debug.log';
+					return array(
+						'log' => is_readable( $file ) ? (string) file_get_contents( $file ) : '', // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+					);
+				},
+			)
+		);
+	}
+);

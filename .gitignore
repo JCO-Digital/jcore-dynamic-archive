@@ -7,3 +7,7 @@ blocks/build
 *.log
 .history/
 *~
+# Test suite output (Playwright)
+/tests/.results/
+/test-results/
+/playwright-report/

@@ -14,3 +14,9 @@ blocks/.npmrc
 blocks/package.json
 blocks/pnpm-lock.yaml
 blocks/webpack.config.js
+/tests/
+/docs/
+/.wp/
+/package.json
+/pnpm-lock.yaml
+/playwright.config.ts

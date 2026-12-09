@@ -27,3 +27,7 @@ node_modules
 Makefile
 .wp
 versionsync.toml
+tests/*
+docs/*
+.wp/*
+playwright.config.ts
