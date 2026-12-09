@@ -147,7 +147,7 @@ final class Page_Context {
 		if ( is_category() || is_tag() || is_tax() ) {
 			$obj               = get_queried_object();
 			$args['post_type'] = get_post_type() ? get_post_type() : 'post';
-			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The archive's own term.
+			$args['tax_query'] = array(
 				array(
 					'taxonomy' => $obj->taxonomy,
 					'field'    => 'id',

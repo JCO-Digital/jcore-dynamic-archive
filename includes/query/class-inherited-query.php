@@ -42,7 +42,7 @@ final class Inherited_Query {
 		}
 
 		if ( ! empty( $inherited['tax_query'] ) ) {
-			$args['tax_query'] = array_merge( $args['tax_query'] ?? array(), $inherited['tax_query'] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The archive's own term.
+			$args['tax_query'] = array_merge( $args['tax_query'] ?? array(), $inherited['tax_query'] );
 		}
 
 		if ( ! empty( $inherited['author'] ) ) {
@@ -81,7 +81,7 @@ final class Inherited_Query {
 			$args['post_type'] = $inherited['post_type'];
 		}
 		if ( ! empty( $inherited['tax_query'] ) ) {
-			$args['tax_query'] = $inherited['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The archive's own term.
+			$args['tax_query'] = $inherited['tax_query'];
 		}
 		if ( ! empty( $inherited['author'] ) ) {
 			$args['author'] = $inherited['author'];
