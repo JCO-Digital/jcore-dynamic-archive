@@ -9,6 +9,7 @@ namespace Jcore\DynamicArchive\Query;
 
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
 use Jcore\DynamicArchive\Request\Request_State;
@@ -33,15 +34,17 @@ final class Archive_Query {
 	/**
 	 * Creates the query of one block.
 	 *
-	 * @param Block_Config       $config  The block attributes.
-	 * @param Page_Context       $page    The page the block renders on.
-	 * @param Request_State|null $request The visitor's request, or null to read it from the query
-	 *                                    string with the block's own parameter names.
+	 * @param Block_Config       $config   The block attributes.
+	 * @param Page_Context       $page     The page the block renders on.
+	 * @param Request_State|null $request  The visitor's request, or null to read it from the query
+	 *                                     string with the block's own parameter names.
+	 * @param Registry|null      $registry The filter sources, or null for the plugin's registry.
 	 */
 	public function __construct(
 		private readonly Block_Config $config,
 		private readonly Page_Context $page,
 		private readonly ?Request_State $request = null,
+		private readonly ?Registry $registry = null,
 	) {
 	}
 
@@ -156,75 +159,38 @@ final class Archive_Query {
 	}
 
 	/**
-	 * Adds a tax_query for every active taxonomy filter, or for the forced terms when no filter
-	 * is active.
+	 * Lets the source of every active filter narrow the args (a tax_query for a taxonomy filter),
+	 * or adds a tax_query for the forced terms when no filter is active.
 	 *
 	 * @param array        $args          The query args.
 	 * @param Block_Config $config        The attributes after base().
-	 * @param string|null  $skip_taxonomy A taxonomy whose filter is left out (to find its facets).
+	 * @param string|null  $skip_taxonomy A filter id (a taxonomy) whose filter is left out (to find its facets).
 	 *
 	 * @return array
 	 */
 	public function apply_taxonomy_filters( array $args, Block_Config $config, ?string $skip_taxonomy = null ): array {
 		$attributes  = $config->attributes();
-		$all_filters = $this->request( $config )->taxonomy_values();
+		$request     = $this->request( $config );
+		$all_filters = $request->taxonomy_values();
+		$values      = array( 'taxonomy' => $all_filters );
+		$sources     = ( $this->registry ?? Registry::instance() )->filter_sources();
 
 		foreach ( $config->filters() as $filter ) {
-			$taxonomy = $filter->key;
-			if ( $taxonomy === $skip_taxonomy ) {
+			if ( $filter->id() === $skip_taxonomy ) {
 				continue;
 			}
-			$active_filters = Arrays::get( $all_filters, array( $taxonomy ), array() );
-			if ( empty( $active_filters ) ) {
+			$source = $sources->get( $filter->source );
+			if ( null === $source ) {
 				continue;
 			}
-			if ( ! is_array( $active_filters ) ) {
-				$active_filters = array( $active_filters );
+			if ( ! array_key_exists( $filter->param, $values ) ) {
+				$values[ $filter->param ] = $request->values( $filter->param );
 			}
-			if ( $config->taxonomy_field_type() === 'slug' ) {
-				foreach ( $active_filters as $key => $slug ) {
-					$term = get_term_by( 'slug', $slug, $taxonomy );
-					if ( $term ) {
-						$active_filters[ $key ] = $term->term_id;
-					}
-				}
+			$active = $source->sanitize( Arrays::get( $values[ $filter->param ], array( $filter->id() ), array() ), $filter );
+			if ( empty( $active ) ) {
+				continue;
 			}
-			$active_filters   = array_map( 'absint', $active_filters );
-			$has_active_child = array_filter(
-				$active_filters,
-				static function ( $term_id ) use ( $taxonomy ) {
-					$term = get_term( $term_id, $taxonomy );
-					// A value that names no term of this taxonomy gives null or a WP_Error, not a child.
-					return $term instanceof \WP_Term && $term->parent > 0;
-				}
-			);
-
-			if ( $attributes['showAllLanguages'] && function_exists( 'pll_get_term_translations' ) ) {
-				$new_filters = array();
-				foreach ( $active_filters as $term_id ) {
-					$translations = pll_get_term_translations( $term_id );
-					if ( is_array( $translations ) ) {
-						foreach ( $translations as $translation ) {
-							$new_filters[] = $translation;
-						}
-					}
-				}
-				$active_filters = array_unique( array_merge( $active_filters, $new_filters ) );
-			}
-
-			$tax_query = array(
-				'taxonomy'         => $taxonomy,
-				'field'            => 'id',
-				'terms'            => $active_filters,
-				// A selected child narrows to that child; a selected parent includes its children.
-				'include_children' => count( $has_active_child ) === 0,
-			);
-
-			if ( count( $active_filters ) > 1 ) {
-				$tax_query['operator'] = 'IN';
-			}
-
-			$args['tax_query'][] = $tax_query;
+			$args = $source->apply( $args, $active, $filter, $config );
 		}
 
 		// Forced terms only apply while no filter is active.

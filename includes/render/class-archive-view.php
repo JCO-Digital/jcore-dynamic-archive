@@ -11,6 +11,7 @@ use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Filters\Facets;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
+use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
 use Jcore\DynamicArchive\Request\Request_State;
@@ -134,6 +135,9 @@ final class Archive_View {
 
 		$context['taxonomies_filter'] = ( new Facets( $query ) )->options( $config );
 		$context['sort_options']      = Sorting::options( $attributes, $request );
+
+		// The partial of each registered filter control, for filter-content.twig.
+		$context['filter_control_templates'] = Registry::instance()->controls()->templates();
 
 		$taxonomy_key = $names->name( 'taxonomy' );
 		$sort_key     = $names->name( 'sort' );

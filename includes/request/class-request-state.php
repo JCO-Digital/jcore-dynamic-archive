@@ -103,6 +103,25 @@ final class Request_State {
 	}
 
 	/**
+	 * Active filter values of one URL parameter, by filter id. `taxonomy` is taxonomy_values();
+	 * the array form only carries that one.
+	 *
+	 * @param string $param The parameter, by short name (see Filter_Config::$param).
+	 *
+	 * @return array
+	 */
+	public function values( string $param ): array {
+		if ( 'taxonomy' === $param ) {
+			return $this->taxonomy_values();
+		}
+		if ( null !== $this->state ) {
+			return array();
+		}
+
+		return self::read_array( $this->query(), $this->names->name( $param ) );
+	}
+
+	/**
 	 * The chosen sort option, or an empty string.
 	 *
 	 * @param string|null $name The full parameter name when the caller already built it.

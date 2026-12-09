@@ -7,34 +7,35 @@
 
 namespace Jcore\DynamicArchive\Filters;
 
-use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Query\Archive_Query;
+use Jcore\DynamicArchive\Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Builds the options of the block's taxonomy filters: the terms each filter offers, which of
- * them are active, and how they are shown (the `taxonomies_filter` template data).
- *
- * Which terms are offered can be narrowed three ways: forced terms, terms the post type uses
- * (`jcore_dynamic_archive_use_post_type_term_usage`), and terms that still match posts with the
- * other filters applied (`jcore_dynamic_archive_taxonomies_filter_query_aware`, faceted filters).
+ * Builds the options of the block's filters (the `taxonomies_filter` template data): each filter's
+ * source, from the filter source registry, builds its entry.
  */
 final class Facets {
 
 	/**
 	 * Creates the options of one block.
 	 *
-	 * @param Archive_Query $query The block's query; facets re-run it without one filter.
+	 * @param Archive_Query $query    The block's query; facets re-run it without one filter.
+	 * @param Registry|null $registry The registries, or null for the plugin's.
 	 */
-	public function __construct( private readonly Archive_Query $query ) {
+	public function __construct(
+		private readonly Archive_Query $query,
+		private readonly ?Registry $registry = null,
+	) {
 	}
 
 	/**
-	 * The filter data per taxonomy, as the templates and the Interactivity context receive it.
+	 * The filter data per filter id (the taxonomy name), as the templates and the Interactivity
+	 * context receive it.
 	 *
 	 * @param Block_Config $config The attributes after Archive_Query::base().
 	 *
@@ -43,111 +44,26 @@ final class Facets {
 	public function options( Block_Config $config ): array {
 		$attributes = $config->attributes();
 		$filters    = $config->filters();
+		$sources    = ( $this->registry ?? Registry::instance() )->filter_sources();
 
 		$taxonomies         = array();
-		$all_filters        = $this->query->request( $config )->taxonomy_values();
+		$request            = $this->query->request( $config );
+		$all_filters        = $request->taxonomy_values();
 		$selected_post_type = $this->post_type( $config );
 		$query_aware        = apply_filters( 'jcore_dynamic_archive_taxonomies_filter_query_aware', false, $attributes, $all_filters );
+		$context            = new Option_Context( $this->query, $config, $request, $all_filters, $selected_post_type, (bool) $query_aware );
 
 		foreach ( $filters as $filter ) {
-			$taxonomy = $filter->key;
-			// Get taxonomy object.
-			$tax_object   = get_taxonomy( $taxonomy );
-			$forced_terms = Arrays::get( $attributes, array( 'forcedCategories', $taxonomy ), array() );
-			if ( ! $tax_object ) {
+			$source = $sources->get( $filter->source );
+			if ( null === $source ) {
 				continue;
 			}
-
-			$use_post_type_term_usage    = ! ( $attributes['showAllLanguages'] ?? false )
-				&& '' !== $selected_post_type
-				&& apply_filters( 'jcore_dynamic_archive_use_post_type_term_usage', false, $taxonomy, $selected_post_type, $attributes, $all_filters );
-			$post_type_used_term_ids     = $use_post_type_term_usage ? self::with_ancestor_term_ids( Term_Usage::term_ids( $taxonomy, $selected_post_type ), $taxonomy ) : array();
-			$post_type_used_term_ids_map = $use_post_type_term_usage ? array_fill_keys( $post_type_used_term_ids, true ) : array();
-
-			if ( ! is_array( $forced_terms ) || $attributes['inherit'] ) {
-				$forced_terms = array();
+			$entry = $source->options( $filter, $context );
+			if ( array() === $entry ) {
+				unset( $taxonomies[ $filter->id() ] );
+				continue;
 			}
-			$forced_terms = array_map( 'absint', $forced_terms );
-			$has_forced   = count( $forced_terms ) > 0;
-
-			$active_filters = Arrays::get( $all_filters, array( $taxonomy ), array() );
-			if ( ! is_array( $active_filters ) ) {
-				$active_filters = array( $active_filters );
-			}
-
-			if ( $config->taxonomy_field_type() === 'slug' ) {
-				foreach ( $active_filters as $key => $slug ) {
-					$term = get_term_by( 'slug', $slug, $taxonomy );
-					if ( $term ) {
-						$active_filters[ $key ] = $term->term_id;
-					}
-				}
-			}
-			$active_filters = array_map( 'absint', $active_filters );
-
-			$applicable_map = array();
-			if ( $query_aware ) {
-				$applicable_ids = self::with_ancestor_term_ids( $this->applicable_term_ids( $taxonomy ), $taxonomy );
-				$applicable_map = array_fill_keys( $applicable_ids, true );
-				// An active term stays offered, so it can be switched off again.
-				foreach ( $active_filters as $active_filter ) {
-					$applicable_map[ absint( $active_filter ) ] = true;
-				}
-			}
-
-			$terms                   = get_terms(
-				array(
-					'taxonomy'   => $taxonomy,
-					'hide_empty' => ! ( $attributes['showAllLanguages'] ?? false ) && ! $use_post_type_term_usage,
-				)
-			);
-			$taxonomies[ $taxonomy ] = array(
-				'name'            => $tax_object->name,
-				'label'           => $tax_object->label,
-				'filterType'      => $filter->control,
-				'filterTypeChild' => $filter->child_control,
-				'hierarchical'    => $tax_object->hierarchical ? $filter->hierarchical : false,
-				'forcedTerms'     => $forced_terms,
-				'terms'           => array(),
-			);
-			foreach ( $terms as $term ) {
-				$filter_type = $taxonomies[ $taxonomy ]['filterType'] ?? 'checkbox';
-				if ( ( $taxonomies[ $taxonomy ]['hierarchical'] ?? false ) && $term->parent > 0 ) {
-					$filter_type = $taxonomies[ $taxonomy ]['filterTypeChild'] ?? 'checkbox';
-				}
-				if ( $use_post_type_term_usage && ! isset( $post_type_used_term_ids_map[ $term->term_id ] ) ) {
-					continue;
-				}
-				// Handles only showing forced categories.
-				if ( $has_forced && ! in_array( $term->term_id, $forced_terms, true ) ) {
-					continue;
-				}
-				if ( $query_aware && ! isset( $applicable_map[ $term->term_id ] ) ) {
-					continue;
-				}
-
-				$term_data = array(
-					'id'           => $term->term_id,
-					'type'         => $term->taxonomy,
-					'slug'         => $term->slug,
-					'name'         => $term->name,
-					'isChild'      => $term->parent > 0,
-					'parent'       => $term->parent,
-					'parentActive' => in_array( $term->parent, $active_filters, true ),
-					'filterType'   => $filter_type,
-					'active'       => in_array( $term->term_id, $active_filters, true ),
-				);
-
-				if ( ! $query_aware ) {
-					$term_data['disabled'] = false;
-				}
-
-				$taxonomies[ $taxonomy ]['terms'][] = $term_data;
-			}
-
-			if ( $query_aware && empty( $taxonomies[ $taxonomy ]['terms'] ) ) {
-				unset( $taxonomies[ $taxonomy ] );
-			}
+			$taxonomies[ $filter->id() ] = $entry;
 		}
 
 		/**
@@ -188,39 +104,7 @@ final class Facets {
 	 * @return int[] Distinct term IDs.
 	 */
 	public function applicable_term_ids( string $taxonomy ): array {
-		[ $config, $facet_args ] = $this->query->build( $taxonomy );
-		$facet_args              = self::normalize_query_args( $facet_args );
-		/**
-		 * Filters WP_Query args used to discover applicable terms for a taxonomy (faceted filters).
-		 *
-		 * @param array  $facet_args        Query args (post IDs enumeration).
-		 * @param string $taxonomy          Taxonomy being faceted.
-		 * @param array  $merged_attributes Block attributes after inherit merge.
-		 */
-		$facet_args = apply_filters( 'jcore_dynamic_archive_facet_term_query_args', $facet_args, $taxonomy, $config->attributes() );
-
-		$query = new \WP_Query( $facet_args );
-		$ids   = $query->posts;
-
-		if ( empty( $ids ) ) {
-			return array();
-		}
-
-		global $wpdb;
-		$ids_list     = implode( ',', array_map( 'intval', $ids ) );
-		$taxonomy_sql = $wpdb->prepare( '%s', $taxonomy );
-
-		// The IDs are cast to integers and the taxonomy is prepared above, so the interpolated values are safe.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$term_ids = $wpdb->get_col(
-			"SELECT DISTINCT tt.term_id
-         FROM {$wpdb->term_relationships} tr
-         JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
-         WHERE tr.object_id IN ($ids_list) AND tt.taxonomy = $taxonomy_sql"
-		);
-		// phpcs:enable
-
-		return array_map( 'intval', $term_ids );
+		return Taxonomy_Source::applicable_term_ids( $this->query->build( $taxonomy ), $taxonomy );
 	}
 
 	/**

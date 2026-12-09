@@ -1,7 +1,7 @@
 {% set currentFilterType = isChild ? taxonomy.filterTypeChild : taxonomy.filterType %}
 
 {% if currentFilterType == 'multiselect' %}
-	{% include ['dynamic-archive/partials/filters/filter-multiselect.twig', 'partials/filters/filter-multiselect.twig'] ignore missing with { terms: terms, taxonomy: taxonomy, instanceId: instanceId, isChild: isChild } %}
+	{% include filter_control_templates['multiselect'] ?? ['dynamic-archive/partials/filters/filter-multiselect.twig', 'partials/filters/filter-multiselect.twig'] ignore missing with { terms: terms, taxonomy: taxonomy, instanceId: instanceId, isChild: isChild } %}
 {% elseif currentFilterType == 'dropdown' %}
 	<select
 		aria-labelledby="taxonomy-{{ instanceId }}-{{ taxonomy.name }}-label"
@@ -28,7 +28,7 @@
 
 {% if currentFilterType != 'multiselect' %}
 	{% for term in terms %}
-		{% include ['dynamic-archive/partials/filters/filter-' ~ term.filterType ~ '.twig', 'partials/filters/filter-' ~ term.filterType ~ '.twig'] ignore missing with { term: term, taxonomy: taxonomy } %}
+		{% include filter_control_templates[term.filterType ~ ''] ?? ['dynamic-archive/partials/filters/filter-' ~ term.filterType ~ '.twig', 'partials/filters/filter-' ~ term.filterType ~ '.twig'] ignore missing with { term: term, taxonomy: taxonomy } %}
 	{% endfor %}
 {% endif %}
 
