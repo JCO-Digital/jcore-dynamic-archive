@@ -75,6 +75,7 @@ final class Plugin {
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'init', array( Registry::instance(), 'fire' ), 20 );
+		add_action( 'enqueue_block_editor_assets', array( Blocks::class, 'add_editor_data' ) );
 
 		if ( ! class_exists( 'Timber\\Timber' ) && is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'timber_missing_notice' ) );

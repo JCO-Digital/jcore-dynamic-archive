@@ -79,6 +79,23 @@ final class Blocks {
 	}
 
 	/**
+	 * Prints the registered filter sources, controls and sort options before the Dynamic
+	 * Archive editor script, as `window.jcoreDynamicArchiveRegistry`.
+	 *
+	 * @return void
+	 */
+	public static function add_editor_data(): void {
+		$block = \WP_Block_Type_Registry::get_instance()->get_registered( 'jcore/dynamic-archive' );
+		if ( ! $block instanceof \WP_Block_Type ) {
+			return;
+		}
+		$script = 'window.jcoreDynamicArchiveRegistry = ' . wp_json_encode( Registry::instance()->editor_data() ) . ';';
+		foreach ( $block->editor_script_handles as $handle ) {
+			wp_add_inline_script( $handle, $script, 'before' );
+		}
+	}
+
+	/**
 	 * Tells administrators of a non-production site that block registration failed.
 	 *
 	 * @return void

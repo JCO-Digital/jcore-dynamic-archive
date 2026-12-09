@@ -1,9 +1,10 @@
-import { test, expect, open, region, navigateBy, param, paramValues, teases } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, teases, ids } from './support/archive';
 
 /*
  * /extensions/ (instance "ext") holds the extension points a theme uses without forking:
  * the fixture theme's "chips" control has its own store (themes/jcore-da-fixture/js/extensions.js)
- * that calls the archive's low-level actions, applyFilter and navigateWith.
+ * that calls the archive's low-level actions, applyFilter and navigateWith; the "pills" control is
+ * registered on jcore_dynamic_archive_register by the fixture plugin.
  */
 const ID = 'ext';
 const PAGE = '/extensions/';
@@ -75,5 +76,31 @@ test.describe( 'extension points', () => {
 		for ( const tease of await teases( archive ) ) {
 			expect( tease.terms.material, tease.title ).toEqual( [ 'wood' ] );
 		}
+	} );
+} );
+
+/*
+ * /registered-sort/ (instance "rsort") offers the "Rating ↓" sort option the fixture plugin
+ * registers, between two of the plugin's own.
+ */
+const SORT_ID = 'rsort';
+
+test.describe( 'registered sort option', () => {
+	test( 'a sort option registered in PHP is offered and orders the posts', async ( { page, request } ) => {
+		await open( page, '/registered-sort/' );
+		const archive = region( page, SORT_ID );
+		const select = archive.locator( '.wp-block-jcore-dynamic-archive__filters__sort select' );
+		expect( ( await select.locator( 'option' ).allTextContents() ).map( ( text ) => text.trim() ) ).toEqual( [ 'Order by', 'Date ↓', 'Rating ↓', 'Title ↑' ] );
+		const byDate = await ids( archive );
+
+		await navigateBy( page, SORT_ID, () => select.selectOption( 'fixture_rating-DESC' ), ( url ) => url.searchParams.get( param( SORT_ID, 'sort' ) ) === 'fixture_rating-DESC' );
+		const byRating = await ids( archive );
+		expect( byRating ).not.toEqual( byDate );
+
+		// The same posts as the server renders for that URL.
+		const html = await ( await request.get( new URL( page.url() ).pathname + new URL( page.url() ).search ) ).text();
+		const serverIds = [ ...html.matchAll( /class="fixture-tease[^"]*"[^>]*data-post-id="(\d+)"/g ) ].map( ( match ) => Number( match[ 1 ] ) );
+		expect( serverIds.length ).toBeGreaterThan( 0 );
+		expect( byRating ).toEqual( serverIds );
 	} );
 } );

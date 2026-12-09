@@ -155,6 +155,12 @@ The action `jcore_dynamic_archive_register` fires once, on `init` (priority 20),
 | --- | --- | --- |
 | `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy` |
 | `$registry->controls()` | `Filters\Filter_Control( id, label, mode, template )`: how a filter is shown. `mode` is `toggle`, `single`, `set` or `range`; the front end applies values in that mode, so a control needs no JavaScript of its own. | `checkbox`, `radio`, `dropdown`, `multiselect` |
+| `$registry->sort()` | `Sort\Sort_Option( id, label, apply )`: a value of the sort parameter, its label, and a function that takes the `WP_Query` args and returns them sorted. | `date-DESC`, `date-ASC`, `title-ASC`, `title-DESC`; `tax:{taxonomy}-ASC` and `-DESC` are generated for the post type's taxonomies |
+
+The block editor lists the registered controls in the filter type selectors and the registered sort
+options (after the plugin's own, before the taxonomy options) in the sort settings; the plugin prints
+them before the editor script as `window.jcoreDynamicArchiveRegistry`. Labels may be a closure, so
+they are translated when they are shown.
 
 A control's template is rendered once per term with `term` and `taxonomy`, like the checkbox
 template. It marks its element with `data-taxonomy`, `data-term` and `data-filter-type="{id}"` and
@@ -165,10 +171,18 @@ this way, but keep their mode.
 ```php
 use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Filters\Filter_Control;
+use Jcore\DynamicArchive\Sort\Sort_Option;
 
 add_action( 'jcore_dynamic_archive_register', function ( Registry $registry ) {
 	$registry->controls()->register(
 		new Filter_Control( id: 'pills', label: 'Pills', mode: 'toggle', template: 'dynamic-archive/partials/filters/filter-pills.twig' )
+	);
+	$registry->sort()->register(
+		new Sort_Option(
+			id: 'event_date-ASC',
+			label: fn() => __( 'Event date ↑', 'my-theme' ),
+			apply: fn( array $args ) => array_merge( $args, array( 'meta_key' => 'event_date', 'orderby' => 'meta_value', 'order' => 'ASC' ) ),
+		)
 	);
 } );
 ```

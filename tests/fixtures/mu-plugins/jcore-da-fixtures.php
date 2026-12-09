@@ -9,7 +9,7 @@
  * - serves pages whose path starts with /override- with the pagination-override child theme;
  * - feeds the inherit-mode taxonomy filters on archive pages;
  * - loads the fixture theme's custom control store on the /extensions/ page, and registers the
- *   "pills" filter control on jcore_dynamic_archive_register;
+ *   "pills" filter control and the "fixture_rating-DESC" sort option on jcore_dynamic_archive_register;
  * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
  *   comments and prints the WP_Query args every block used as JSON in the footer, for the expect tests;
  * - blocks outgoing HTTP so the site never depends on the network.
@@ -204,8 +204,9 @@ add_action(
 );
 
 /*
- * A registered filter control, used on /extensions/: toggle mode, with a template outside the
- * filter-{type}.twig convention.
+ * Registered on jcore_dynamic_archive_register and used on /extensions/: a filter control in
+ * toggle mode with a template outside the filter-{type}.twig convention, and a sort option by
+ * the fixture_rating meta value (highest first, then by id).
  */
 add_action(
 	'jcore_dynamic_archive_register',
@@ -216,6 +217,21 @@ add_action(
 				label: 'Pills',
 				mode: 'toggle',
 				template: 'fixture/control-pills.twig'
+			)
+		);
+		$registry->sort()->register(
+			new \Jcore\DynamicArchive\Sort\Sort_Option(
+				id: 'fixture_rating-DESC',
+				label: 'Rating ↓',
+				apply: static function ( array $args ): array {
+					$args['meta_key'] = 'fixture_rating';
+					$args['orderby']  = array(
+						'meta_value_num' => 'DESC',
+						'ID'             => 'ASC',
+					);
+					$args['order']    = 'DESC';
+					return $args;
+				}
 			)
 		);
 	}

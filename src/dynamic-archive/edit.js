@@ -40,6 +40,7 @@ import ToggleWrapper from '@/shared/components/ToggleWrapper';
 import usePostTypes from '@/shared/usePostTypes';
 import useSiteSetting from '@/shared/useSiteSetting';
 import useTaxonomies from '@/shared/useTaxonomies';
+import { filterControlOptions, registeredSortOptions } from './registry';
 import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
 
 /**
@@ -209,22 +210,7 @@ export default function Edit( {
 	}, [ _taxonomies ] );
 
 	const availableSortOptions = [
-		{
-			label: __( 'Date ↓', 'jcore-dynamic-archive' ),
-			value: 'date-DESC',
-		},
-		{
-			label: __( 'Date ↑', 'jcore-dynamic-archive' ),
-			value: 'date-ASC',
-		},
-		{
-			label: __( 'Title ↑', 'jcore-dynamic-archive' ),
-			value: 'title-ASC',
-		},
-		{
-			label: __( 'Title ↓', 'jcore-dynamic-archive' ),
-			value: 'title-DESC',
-		},
+		...registeredSortOptions(),
 		...taxonomyOptions.flatMap( ( t ) => [
 			{
 				label: `${ t.label } ↑`,
@@ -237,15 +223,7 @@ export default function Edit( {
 		] ),
 	];
 
-	const filterTypesOptions = [
-		{ label: __( 'Checkbox', 'jcore-dynamic-archive' ), value: 'checkbox' },
-		{ label: __( 'Radio', 'jcore-dynamic-archive' ), value: 'radio' },
-		{ label: __( 'Dropdown', 'jcore-dynamic-archive' ), value: 'dropdown' },
-		{
-			label: __( 'Multiselect', 'jcore-dynamic-archive' ),
-			value: 'multiselect',
-		},
-	];
+	const filterTypesOptions = filterControlOptions( 'taxonomy' );
 
 	return (
 		<>

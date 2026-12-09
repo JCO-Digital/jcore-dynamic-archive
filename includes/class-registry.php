@@ -115,6 +115,44 @@ final class Registry {
 	}
 
 	/**
+	 * What the block editor offers: the filter sources with their controls, the controls and
+	 * the sort options (without the taxonomy options, which the editor builds per post type).
+	 *
+	 * @return array{filterSources: array, controls: array, sortOptions: array}
+	 */
+	public function editor_data(): array {
+		$sources = array();
+		foreach ( $this->filter_sources->all() as $source ) {
+			$sources[] = array(
+				'id'       => $source->id(),
+				'label'    => $source->label(),
+				'controls' => array_values( $source->controls() ),
+			);
+		}
+		$controls = array();
+		foreach ( $this->controls->all() as $control ) {
+			$controls[] = array(
+				'id'    => $control->id,
+				'label' => $control->label(),
+				'mode'  => $control->mode,
+			);
+		}
+		$sort_options = array();
+		foreach ( $this->sort->all() as $option ) {
+			$sort_options[] = array(
+				'id'    => $option->id,
+				'label' => $option->label(),
+			);
+		}
+
+		return array(
+			'filterSources' => $sources,
+			'controls'      => $controls,
+			'sortOptions'   => $sort_options,
+		);
+	}
+
+	/**
 	 * Fires `jcore_dynamic_archive_register` with the registries, once. Hooked on `init` at
 	 * priority 20, after the post types and taxonomies registered at the default priority.
 	 *

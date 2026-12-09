@@ -1,7 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fetchRendered, extractRecords } from './support/expect';
+import { logIn, openEditor } from './support/editor';
 
 /*
  * Known defects from docs/design.md section 2 that are not front-end interactions. Each test
@@ -10,27 +11,6 @@ import { fetchRendered, extractRecords } from './support/expect';
  */
 
 const repoRoot = resolve( import.meta.dirname, '../..' );
-
-async function logIn( page: Page ): Promise< void > {
-	await page.goto( '/wp-login.php' );
-	await page.locator( '#user_login' ).fill( 'admin' );
-	await page.locator( '#user_pass' ).fill( 'password' );
-	await page.locator( '#wp-submit' ).click();
-	await page.waitForURL( /\/wp-admin\/?/ );
-}
-
-/**
- * Opens a post in the block editor and waits until the given number of blocks of one type are
- * rendered in the canvas, so their edit() has run. (wp-admin never reaches network idle: the
- * heartbeat keeps polling admin-ajax.php.)
- */
-async function openEditor( page: Page, postId: number, blockName: string, count: number ): Promise< void > {
-	await page.goto( `/wp-admin/post.php?post=${ postId }&action=edit` );
-	await page.waitForFunction( () => !! ( window as unknown as { wp?: any } ).wp?.data?.select( 'core/block-editor' )?.getBlocks()?.length );
-	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
-	await expect( canvas.locator( `[data-type="${ blockName }"]` ) ).toHaveCount( count, { timeout: 30_000 } );
-	await page.waitForTimeout( 500 );
-}
 
 test.describe( 'known defects outside the front end', () => {
 	/*
@@ -125,6 +105,56 @@ test.describe( 'known defects outside the front end', () => {
 			// The ids settle: nothing rewrites them again.
 			await page.waitForTimeout( 1000 );
 			expect( await instanceIds() ).toEqual( [ first, copy, second, added ] );
+		} );
+
+		/*
+		 * Not a defect: the editor offers the controls and sort options registered on
+		 * jcore_dynamic_archive_register (the fixture plugin adds "pills" and "Rating ↓") after the
+		 * plugin's own, in the same order as before. It is here so its login runs after the others.
+		 */
+		test( 'the editor offers the registered filter controls and sort options', async ( { page } ) => {
+			/** Selects the archive block and shows its settings. */
+			const selectArchive = () =>
+				page.evaluate( () => {
+					const wp = ( window as unknown as { wp: any } ).wp;
+					const block = wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find( ( candidate: { name: string } ) => candidate.name === 'jcore/dynamic-archive' );
+					wp.data.dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+					wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+				} );
+			const isDirty = () => page.evaluate( () => ( window as unknown as { wp: any } ).wp.data.select( 'core/editor' ).isEditedPostDirty() );
+			const sidebar = page.locator( '.interface-complementary-area' );
+
+			await logIn( page );
+
+			// /registered-sort/ offers date-DESC, fixture_rating-DESC and title-ASC.
+			await openEditor( page, 914, 'jcore/dynamic-archive', 1 );
+			await selectArchive();
+			const sortList = sidebar.locator( 'p', { hasText: 'Options to show in dropdown' } ).locator( 'xpath=..' );
+			await expect( sortList.locator( 'label' ).first() ).toBeVisible();
+			const sortLabels = ( await sortList.locator( 'label' ).allTextContents() ).map( ( text ) => text.trim() );
+			expect( sortLabels.slice( 0, 5 ) ).toEqual( [ 'Date ↓', 'Date ↑', 'Title ↑', 'Title ↓', 'Rating ↓' ] );
+			expect( sortLabels.slice( 5 ) ).toEqual( expect.arrayContaining( [ 'Categories ↑', 'Categories ↓', 'Tags ↑', 'Tags ↓' ] ) );
+			const checked = await sortList.locator( 'label' ).evaluateAll( ( labels ) =>
+				( labels as HTMLLabelElement[] )
+					.filter( ( label ) => ( document.getElementById( label.htmlFor ) as HTMLInputElement | null )?.checked )
+					.map( ( label ) => label.textContent?.trim() )
+			);
+			expect( checked ).toEqual( [ 'Date ↓', 'Title ↑', 'Rating ↓' ] );
+			expect( await isDirty() ).toBe( false );
+
+			// /extensions/ filters material ("chips", not registered) and post_tag ("pills").
+			await openEditor( page, 913, 'jcore/dynamic-archive', 1 );
+			await selectArchive();
+			const filterTypes = sidebar.getByLabel( 'Filter type', { exact: true } );
+			await expect( filterTypes ).toHaveCount( 2 );
+			for ( const select of await filterTypes.all() ) {
+				expect( ( await select.locator( 'option' ).allTextContents() ).map( ( text ) => text.trim() ) ).toEqual( [ 'Checkbox', 'Radio', 'Dropdown', 'Multiselect', 'Pills' ] );
+			}
+			expect( await filterTypes.evaluateAll( ( selects ) => selects.map( ( select ) => ( select as HTMLSelectElement ).value ) ) ).toContain( 'pills' );
+			expect( await isDirty() ).toBe( false );
 		} );
 	} );
 

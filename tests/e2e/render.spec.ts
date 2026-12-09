@@ -189,6 +189,12 @@ const groups: Record< string, Case[] > = {
 		{ name: 'chips', path: '/extensions/' + q( 'ext', 'taxonomy[material][0]=41', 'sort=' ) },
 		{ name: 'pills-two', path: '/extensions/' + q( 'ext', 'taxonomy[post_tag][0]=20', 'taxonomy[post_tag][1]=21', 'sort=' ) },
 	],
+	// The "fixture_rating-DESC" sort option the fixture plugin registers (instance "rsort").
+	'registered-sort': [
+		{ name: 'base', path: '/registered-sort/' },
+		{ name: 'rating', path: '/registered-sort/' + q( 'rsort', 'sort=fixture_rating-DESC' ) },
+		{ name: 'rating-page-2', path: '/registered-sort/' + q( 'rsort', 'sort=fixture_rating-DESC', 'archive-paged=2' ) },
+	],
 	'latest-posts': [
 		{ name: 'page', path: '/latest-posts/' },
 		{ name: 'related', path: '/projects/lighthouse-poster/' },
