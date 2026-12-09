@@ -45,6 +45,8 @@ Test modes live in the fixture mu-plugin, never in the plugin: page meta
 ## Test suite (Playwright, Chromium only)
 
 ```bash
+pnpm test:quick         # wp-7.2, render expect tests only (no browser): the loop while developing
+pnpm test:dev           # wp-7.2, every spec
 pnpm test               # wp-7.0, wp-7.1, wp-7.2: every spec, against its own Playground
 pnpm test:next          # wp-next (WordPress nightly, PHP 8.4); allowed to fail
 pnpm test:update        # re-record the expect snapshots (on wp-7.2), then review the git diff
@@ -58,6 +60,26 @@ pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one fil
 | `wp-7.1` | 7.1 | 8.3 | 9471 |
 | `wp-7.2` | 7.2 | 8.4 | 9472 |
 | `wp-next` | nightly | 8.4 | 9473 |
+
+### Which run when
+
+| Run | Covers | Takes |
+| --- | --- | --- |
+| `pnpm test:quick` | Output, `WP_Query` args and PHP notices of every fixture case, on WordPress 7.2 | about 25 s with Playground running, 40 s without |
+| `pnpm test:dev` | Every spec, browser included, on WordPress 7.2 | about 70 s with Playground running |
+| `pnpm test` | Every spec on 7.0, 7.1 and 7.2 | about 4 min |
+
+While developing, keep `pnpm playground` running in another terminal and use `pnpm test:quick`
+after PHP or template changes, and `pnpm test:dev` after front-end changes (run `pnpm build`
+first: the site serves `build/`). The runs reuse the running server, so nothing boots per run.
+`pnpm test` is the gate before a pull request, not the loop; CI runs it on every pull request.
+Narrow further with a file or a title: `pnpm test:quick -g latest-posts`,
+`pnpm test:dev tests/e2e/filters.spec.ts`.
+
+A running Playground keeps its site, including anything you changed in it by hand; restart it
+for a clean site. The Playground server is
+the bottleneck, so more Playwright workers than the configured four gain little and make the
+timing-sensitive browser tests less reliable.
 
 The fixture site runs the plugin straight from this checkout, so it needs `build/` (`pnpm build`) and
 the generated translations (`pnpm i18n`; the defect 3 guard test reads the Finnish JSON files).

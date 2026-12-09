@@ -28,6 +28,8 @@
     "playground:7.1": "node tests/playground.mjs --wp=7.1 --php=8.3 --port=9471",
     "playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473",
     "test": "playwright test --project=wp-7.0 --project=wp-7.1 --project=wp-7.2",
+    "test:quick": "playwright test --project=wp-7.2 tests/e2e/render.spec.ts",
+    "test:dev": "playwright test --project=wp-7.2",
     "test:next": "playwright test --project=wp-next",
     "test:update": "playwright test --project=wp-7.2 --update-snapshots=all",
     "test:report": "playwright show-report tests/.results/report"
