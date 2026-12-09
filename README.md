@@ -125,6 +125,7 @@ Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynami
 | `jcore_dynamic_archive_interactivity_state` | Global Interactivity API state. |
 | `jcore_latest_posts_args` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `WP_Query` args of the Post Picker block. |
+| `jcore_dynamic_archive_rendering_engine` | The engine that renders a block (default the Timber engine); receives the engine and the block name. |
 
 Example: enable faceted filters for all archives.
 
@@ -173,7 +174,9 @@ Layout:
 
 ```
 jcore-dynamic-archive.php   Plugin header, constants, autoloader, bootstrap
-includes/                   Plugin class and the namespaced helper functions
+includes/                   Plugin and Blocks classes; config/, request/, query/, filters/
+                            and render/ hold the archive's parts, compat/ the 1.x functions
+uninstall.php               Removes the term usage cache when the plugin is deleted
 src/<block>/, src/shared/   Block sources, built by @wordpress/scripts
 templates/                  Twig templates, registered as a Timber location
 languages/                  .po sources; .pot, .mo and .json are generated
