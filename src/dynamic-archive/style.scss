@@ -52,6 +52,7 @@
 }
 
 @media (min-width: 768px) {
+
 	.wp-block-jcore-dynamic-archive-posts__inner.columns-3 {
 		grid-template-columns: repeat(3, 1fr);
 	}
@@ -94,7 +95,7 @@
 	width: 1em;
 	height: 1em;
 	margin-right: 0.5em;
-	border: 2px solid currentColor;
+	border: 2px solid currentcolor;
 	border-right-color: transparent;
 	border-radius: 50%;
 	animation: jcore-da-spin 0.75s linear infinite;
@@ -105,6 +106,7 @@
 }
 
 @keyframes jcore-da-spin {
+
 	to {
 		transform: rotate(360deg);
 	}

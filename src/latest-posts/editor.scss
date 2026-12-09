@@ -1,4 +1,4 @@
-@use "../shared/editor.scss";
+@use "../shared/editor";
 
 // Keep the server-rendered post grid contained within the editor canvas.
 @include editor.archive-grid-containment(
@@ -7,6 +7,7 @@
 );
 
 .wp-block-jcore-latest-posts {
+
 	@include editor.editor-label("Latest Posts");
 }
 

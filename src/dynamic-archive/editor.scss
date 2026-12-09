@@ -1,14 +1,10 @@
-@use "../shared/editor.scss";
+@use "../shared/editor";
 
 // Keep the server-rendered post grid contained within the editor canvas.
 @include editor.archive-grid-containment(
 	".wp-block-jcore-dynamic-archive",
 	".wp-block-jcore-dynamic-archive-posts__inner"
 );
-
-.wp-block-jcore-dynamic-archive {
-	@include editor.editor-label("Dynamic Archive");
-}
 
 .jcore-toggle-component {
 	padding-top: 16px;
@@ -42,6 +38,9 @@
 // each filter type reads clearly. Projects style filters themselves on the
 // frontend.
 .wp-block-jcore-dynamic-archive {
+
+	@include editor.editor-label("Dynamic Archive");
+
 	&__filters__taxonomies {
 		display: flex;
 		flex-direction: column;
@@ -111,7 +110,7 @@
 		&.is-active {
 			border-color: var(--wp--preset--color--primary, #007cba);
 			background-color: var(--wp--preset--color--primary, #007cba);
-			color: var(--wp--preset--color--white, white);
+			color: var(--wp--preset--color--white, #fff);
 		}
 
 		&__input {
@@ -151,7 +150,7 @@
 		padding: 2px 8px;
 		border-radius: 999px;
 		background-color: var(--wp--preset--color--primary, #007cba);
-		color: var(--wp--preset--color--white, white);
+		color: var(--wp--preset--color--white, #fff);
 		font-size: 0.75rem;
 	}
 
@@ -187,7 +186,7 @@
 		margin-top: 4px;
 		border: 1px solid #ccc;
 		border-radius: 4px;
-		background-color: var(--wp--preset--color--white, white);
+		background-color: var(--wp--preset--color--white, #fff);
 		max-height: 240px;
 		overflow-y: auto;
 	}
