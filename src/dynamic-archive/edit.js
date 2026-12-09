@@ -10,7 +10,7 @@ import { settings, layout, funnel } from '@wordpress/icons';
 /**
  * Components
  */
-import ServerSideRender from '@wordpress/server-side-render';
+import { ServerSideRender } from '@wordpress/server-side-render';
 import {
 	PanelBody,
 	ToggleControl,
@@ -19,7 +19,9 @@ import {
 	RangeControl,
 	CheckboxControl,
 	FlexItem,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalVStack as VStack,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalHStack as HStack,
 	Spinner,
 	Disabled,
@@ -215,7 +217,10 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						spacing={ 4 }
 						className={ 'jcore__dynamic-archive-post-type' }
 					>
-						<HStack spacing={ 2 }>
+						<HStack
+							spacing={ 2 }
+							className="jcore__dynamic-archive-post-type__row"
+						>
 							{ ! inherit && (
 								<SelectControl
 									label={ __(
@@ -228,7 +233,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 										value: type.slug,
 									} ) ) }
 									onChange={ handlePostTypeChange }
-									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 								/>
 							) }
@@ -275,7 +279,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 							onChange={ ( checked ) =>
 								setAttributes( { infiniteScroll: checked } )
 							}
-							__nextHasNoMarginBottom
 						/>
 					</ToggleWrapper>
 					{ ! inherit && (
@@ -287,7 +290,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 								onChange={ ( value ) =>
 									setAttributes( { order: value } )
 								}
-								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
 							<SelectControl
@@ -300,7 +302,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 								onChange={ ( value ) =>
 									setAttributes( { orderBy: value } )
 								}
-								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
 							{ postType === 'post' && (
@@ -336,7 +337,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 										setAttributes( { sticky: value } )
 									}
 									value={ sticky }
-									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 								/>
 							) }
@@ -353,7 +353,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						onChange={ ( checked ) =>
 							setAttributes( { masonryGrid: checked } )
 						}
-						__nextHasNoMarginBottom
 					/>
 					<RangeControl
 						label={ __( 'Columns', 'jcore-dynamic-archive' ) }
@@ -366,7 +365,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						} }
 						min={ 1 }
 						max={ 4 }
-						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 					<TextControl
@@ -384,7 +382,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						type="number"
 						min={ 1 }
 						max={ 100 }
-						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>
@@ -398,7 +395,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						onChange={ ( checked ) =>
 							setAttributes( { showSort: checked } )
 						}
-						__nextHasNoMarginBottom
 					/>
 					{ showSort && (
 						<VStack>
@@ -425,7 +421,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 											sortOptions: newOptions,
 										} );
 									} }
-									__nextHasNoMarginBottom
 								/>
 							) ) }
 						</VStack>
@@ -456,7 +451,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 								onChange={ ( value ) =>
 									setAttributes( { searchLabel: value } )
 								}
-								__nextHasNoMarginBottom
 								__next40pxDefaultSize
 							/>
 						</ToggleWrapper>
@@ -499,7 +493,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 																  ],
 													} )
 												}
-												__nextHasNoMarginBottom
 											/>
 											{ taxonomies.includes(
 												taxonomy.value
@@ -533,7 +526,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 																		},
 																} )
 															}
-															__nextHasNoMarginBottom
 														/>
 													) }
 													<SelectControl
@@ -569,7 +561,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 																},
 															} );
 														} }
-														__nextHasNoMarginBottom
 														__next40pxDefaultSize
 													/>
 													{ hierarchicalFilter[
@@ -601,7 +592,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 																		},
 																} );
 															} }
-															__nextHasNoMarginBottom
 															__next40pxDefaultSize
 														/>
 													) }

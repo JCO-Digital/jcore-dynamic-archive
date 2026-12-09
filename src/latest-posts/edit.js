@@ -23,9 +23,13 @@ import {
 	Spinner,
 	CheckboxControl,
 	ToggleControl,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Text has no stable replacement in WordPress 7.0 to 7.2; it gives notices the component typography.
 	__experimentalText as Text,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalVStack as VStack,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalHStack as HStack,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Spacer has no stable replacement in WordPress 7.0 to 7.2; it spaces the settings groups.
 	__experimentalSpacer as Spacer,
 	RangeControl,
 	QueryControls,
@@ -154,7 +158,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 							onChange={ ( checked ) =>
 								setAttributes( { inherit: checked } )
 							}
-							__nextHasNoMarginBottom
 						/>
 					) }
 					{ ! inherit && ! related && (
@@ -179,7 +182,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 												postType.slug
 											)
 										}
-										__nextHasNoMarginBottom
 									/>
 								) ) }
 								{ maxSelected > 0 &&
@@ -217,7 +219,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 											'If there are not enough related posts, fill the remaining slots with other posts from the same post type.',
 											'jcore-dynamic-archive'
 										) }
-										__nextHasNoMarginBottom
 									/>
 								) }
 								{ taxonomiesLoading && (
@@ -292,7 +293,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 											setAttributes( { sticky: value } )
 										}
 										value={ sticky }
-										__nextHasNoMarginBottom
 										__next40pxDefaultSize
 									/>
 								) }
@@ -316,7 +316,6 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						} }
 						min={ 1 }
 						max={ 5 }
-						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>

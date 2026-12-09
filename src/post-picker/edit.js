@@ -25,6 +25,7 @@ import {
 	RangeControl,
 	SelectControl,
 	Spinner,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { settings, layout } from '@wordpress/icons';
@@ -75,7 +76,6 @@ function TermSelect( { taxonomy, termId, onChange } ) {
 			options={ getTermOptions( taxonomyRecords ?? [] ) }
 			onChange={ ( value ) => onChange( value ? Number( value ) : 0 ) }
 			__next40pxDefaultSize
-			__nextHasNoMarginBottom
 		/>
 	);
 }
@@ -216,7 +216,6 @@ export default function Edit( { attributes, setAttributes } ) {
 										} )
 									}
 									__next40pxDefaultSize
-									__nextHasNoMarginBottom
 								/>
 								{ selectedTaxonomy && (
 									<TermSelect
@@ -266,7 +265,6 @@ export default function Edit( { attributes, setAttributes } ) {
 						} }
 						min={ 1 }
 						max={ 5 }
-						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
 				</PanelBody>

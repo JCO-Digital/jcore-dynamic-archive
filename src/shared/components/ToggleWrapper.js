@@ -15,7 +15,6 @@ export default function ToggleWrapper( {
 					setAttributes( { [ attributeName ]: isChecked } )
 				}
 				label={ label }
-				__nextHasNoMarginBottom
 			/>
 			{ checked && children }
 		</div>

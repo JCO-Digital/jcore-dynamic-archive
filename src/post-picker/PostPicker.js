@@ -14,6 +14,7 @@ import {
 	Button,
 	SearchControl,
 	Spinner,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Text has no stable replacement in WordPress 7.0 to 7.2; it gives notices the component typography.
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { arrowUp, arrowDown, closeSmall } from '@wordpress/icons';
@@ -288,7 +289,6 @@ export default function PostPicker( { value, onChange } ) {
 					'Type at least two letters.',
 					'jcore-dynamic-archive'
 				) }
-				__nextHasNoMarginBottom
 			/>
 			<div className="jcore-post-picker__results">
 				{ status === 'loading' && <Spinner /> }

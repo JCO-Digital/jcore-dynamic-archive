@@ -15,12 +15,11 @@
 	padding-bottom: 16px;
 }
 
-.jcore__dynamic-archive-post-type {
-	.components-h-stack {
-		.components-base-control {
-			width: 100%;
-		}
-	}
+// Let the post type select fill the row next to its loading spinner. The row
+// has its own class so the rule does not depend on the class names that the
+// components package adds internally.
+.jcore__dynamic-archive-post-type__row > .components-base-control {
+	width: 100%;
 }
 
 .wp-block-jcore-dynamic-archive a {

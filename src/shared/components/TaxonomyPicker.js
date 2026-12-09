@@ -89,7 +89,6 @@ export default function TaxonomyPicker( { taxonomySlug, onChange, value } ) {
 				<FormTokenField
 					__experimentalExpandOnFocus
 					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 					displayTransform={ ( token ) => {
 						const name = token.split( '###' )[ 1 ];
 						return name ?? '';
