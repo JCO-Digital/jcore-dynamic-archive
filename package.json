@@ -16,7 +16,8 @@
     "lint:js": "wp-scripts lint-js src",
     "lint:css": "wp-scripts lint-style 'src/**/*.scss' --allow-empty-input",
     "lint:php": "composer lint",
-    "check": "pnpm lint:js && pnpm lint:css && pnpm lint:php",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "pnpm lint:js && pnpm typecheck && pnpm lint:css && pnpm lint:php",
     "i18n": "pnpm make-pot && pnpm make-mo && pnpm make-json",
     "make-pot": "wp i18n make-pot . languages/jcore-dynamic-archive.pot --domain=jcore-dynamic-archive --slug=jcore-dynamic-archive --exclude=vendor,node_modules,src,release,.wp,tests,docs",
     "make-mo": "wp i18n make-mo languages languages",
@@ -39,7 +40,6 @@
     "@wordpress/icons": "~11.7.1",
     "@wordpress/interactivity": "~6.40.1",
     "@wordpress/interactivity-router": "~2.40.1",
-    "es-toolkit": "1.38.0",
     "qs": "6.13.0"
   },
   "devDependencies": {

@@ -4,7 +4,6 @@
  * tests/expect/navigation.spec.ts/*-urls.txt hold the same URLs as the
  * browser produced them.
  */
-// The helpers first: they mock the Interactivity API the modules import.
 import {
 	emptyFilters,
 	filterUrl,

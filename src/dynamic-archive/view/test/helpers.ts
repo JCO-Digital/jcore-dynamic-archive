@@ -2,19 +2,15 @@
  * Test helpers: one place that calls the front-end modules, so the expected
  * values in the tests stay the same while the modules change shape.
  */
-import { buildFilterUrl, buildSortUrl } from '../url-state';
+import { applyFilter, modeOf, setSearch, setSort } from '../filters';
+import {
+	buildParamName,
+	filterUrl as urlOf,
+	sortUrl as sortUrlOf,
+} from '../url-state';
+import type { FilterMode, TermsContext } from '../types';
 
 export type Terms = Record< string, unknown >;
-
-export const mockContext: { terms?: Terms } = {};
-
-// The parent/child radio rule reads `context.terms` through getContext().
-// Virtual: the package is ESM only, which Jest cannot resolve here.
-jest.mock(
-	'@wordpress/interactivity',
-	() => ( { getContext: () => mockContext } ),
-	{ virtual: true }
-);
 
 /**
  * A taxonomy of the archive context, as the server prints it.
@@ -133,24 +129,40 @@ export const plain = ( value: unknown ): unknown => {
  * searchInputChange actions do.
  *
  * @param change The change.
+ * @param modes  Modes of registered controls (`state.controlModes`).
  * @return The URL to navigate to and the filters after the change.
  */
-export const filterUrl = ( change: FilterCase ) => {
-	window.history.replaceState( null, '', change.href );
-	mockContext.terms = change.terms ?? {};
+export const filterUrl = (
+	change: FilterCase,
+	modes: Record< string, FilterMode > = {}
+) => {
+	const href = `http://localhost${ change.href }`;
 	const filters = JSON.parse( JSON.stringify( change.filters ) );
-	const url = buildFilterUrl( {
-		paramPrefix: change.prefix,
+	const next =
+		change.paramName === 'search'
+			? setSearch(
+					filters,
+					buildParamName( change.prefix, 'search' ),
+					change.value as string
+			  )
+			: applyFilter( filters, {
+					key: buildParamName(
+						change.prefix,
+						change.paramName ?? 'taxonomy'
+					),
+					name: change.taxonomy ?? '',
+					mode: modeOf( change.type, modes ),
+					value: change.value,
+					terms: ( change.terms ?? {} ) as TermsContext,
+			  } );
+	const url = urlOf( {
+		href,
+		prefix: change.prefix,
+		filters: next,
 		isInfiniteScroll: change.isInfiniteScroll ?? false,
 		currentPage: change.currentPage ?? 1,
-		type: change.type,
-		filterState: filters,
-		taxonomyName: change.taxonomy,
-		value: change.value,
-		skipSetup: change.paramName === 'search',
-		paramName: change.paramName ?? 'taxonomy',
 	} );
-	return { url: relative( url ), filters: plain( filters ) };
+	return { url: relative( url ), filters: plain( next ) };
 };
 
 /**
@@ -168,8 +180,11 @@ export const sortUrl = (
 	filters: Record< string, unknown >,
 	value: string
 ) => {
-	window.history.replaceState( null, '', href );
-	const state = JSON.parse( JSON.stringify( filters ) );
-	const url = buildSortUrl( prefix, state, value );
+	const state = setSort(
+		JSON.parse( JSON.stringify( filters ) ),
+		buildParamName( prefix, 'sort' ),
+		value
+	);
+	const url = sortUrlOf( `http://localhost${ href }`, prefix, state );
 	return { url: relative( url ), filters: plain( state ) };
 };

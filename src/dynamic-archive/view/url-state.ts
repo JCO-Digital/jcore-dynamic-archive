@@ -1,0 +1,100 @@
+/**
+ * Pure URL rules: the archive's filter state to the URL it navigates to.
+ *
+ * The URLs are public (docs/design.md section 3) and must stay byte-identical
+ * to 1.1's, quirks included: arrays get indexed brackets (`[category][0]=10`),
+ * nothing is percent-encoded, an empty sort stays as `…-sort=`, and with
+ * "load more" a filter change keeps `…-archive-paged`. They are written by
+ * `qs`, as before; the unit tests pin the output.
+ */
+import qs from 'qs';
+import type { FilterState } from './types';
+
+/**
+ * The full name of one of the block's URL parameters.
+ *
+ * @param prefix The block's parameter prefix, e.g. `dynamic-archive-3`.
+ * @param name   The short name (`taxonomy`, `sort`, …), or empty for the prefix.
+ * @return The name, e.g. `dynamic-archive-3-taxonomy`.
+ */
+export const buildParamName = ( prefix: string, name: string ): string => {
+	return name ? `${ prefix }-${ name }` : prefix;
+};
+
+/**
+ * Builds a URL from the current one: its query string merged with the given
+ * parameters, which win.
+ *
+ * @param href   The current URL.
+ * @param params Full parameter names to values; `[]` and `undefined` leave a
+ *               parameter out, `''` writes it empty.
+ * @param edit   Changes the merged parameters before they are written.
+ * @return The new URL.
+ */
+const withParams = (
+	href: string,
+	params: FilterState,
+	edit: ( state: Record< string, unknown > ) => void
+): string => {
+	const url = new URL( href );
+	const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
+	const urlState: Record< string, unknown > = {
+		...parsedUrl,
+		...params,
+	};
+	edit( urlState );
+	url.search = qs.stringify( urlState, {
+		encode: false,
+	} );
+	return url.toString();
+};
+
+export interface FilterUrlArgs {
+	/** The current URL. */
+	href: string;
+	/** The block's parameter prefix. */
+	prefix: string;
+	/** The filter state after the change. */
+	filters: FilterState;
+	/** Whether the block loads more instead of paging. */
+	isInfiniteScroll: boolean;
+	/** `context.currentPage`. */
+	currentPage: number | string;
+}
+
+/**
+ * The URL after a filter or search change. With "load more" past page 1 the
+ * page stays (`…-archive-paged`); otherwise the archive goes back to page 1.
+ *
+ * @param args The current URL, the block and its new filter state.
+ * @return The URL to navigate to.
+ */
+export const filterUrl = ( args: FilterUrlArgs ): string => {
+	const { href, prefix, filters, isInfiniteScroll, currentPage } = args;
+	return withParams( href, filters, ( urlState ) => {
+		const pageKey = buildParamName( prefix, 'archive-paged' );
+		const parsedPage = parseInt( String( currentPage ) );
+		if ( isInfiniteScroll && ! isNaN( parsedPage ) && parsedPage > 1 ) {
+			urlState[ pageKey ] = currentPage;
+		} else {
+			delete urlState[ pageKey ];
+		}
+	} );
+};
+
+/**
+ * The URL after a sort change: always back to page 1.
+ *
+ * @param href    The current URL.
+ * @param prefix  The block's parameter prefix.
+ * @param filters The filter state with the new sort.
+ * @return The URL to navigate to.
+ */
+export const sortUrl = (
+	href: string,
+	prefix: string,
+	filters: FilterState
+): string =>
+	withParams( href, filters, ( urlState ) => {
+		delete urlState[ buildParamName( prefix, 'archive-paged' ) ];
+	} );

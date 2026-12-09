@@ -160,7 +160,9 @@ pnpm build
 | --- | --- |
 | `pnpm build` | Build the blocks from `src/` into `build/` (with `build/blocks-manifest.php`). |
 | `pnpm start` | Same, in watch mode. |
-| `pnpm check` | Everything CI lints: ESLint, Stylelint and PHPCS. |
+| `pnpm check` | Everything CI lints: ESLint, the TypeScript type check, Stylelint and PHPCS. |
+| `pnpm typecheck` | Type-check the front-end module (`view.ts` and `view/`, TypeScript). |
+| `pnpm test:unit` | Jest unit tests of the front-end modules (inline snapshots). |
 | `pnpm lint:js` / `lint:css` / `lint:php` | One linter at a time. |
 | `pnpm format` | Format `src/` with `wp-scripts format`. |
 | `composer lint:fix` | Fix what PHPCBF can fix. |
@@ -177,7 +179,8 @@ jcore-dynamic-archive.php   Plugin header, constants, autoloader, bootstrap
 includes/                   Plugin and Blocks classes; config/, request/, query/, filters/
                             and render/ hold the archive's parts, compat/ the 1.x functions
 uninstall.php               Removes the term usage cache when the plugin is deleted
-src/<block>/, src/shared/   Block sources, built by @wordpress/scripts
+src/<block>/, src/shared/   Block sources, built by @wordpress/scripts; the archive's
+                            front end is TypeScript (src/dynamic-archive/view.ts, view/)
 templates/                  Twig templates, registered as a Timber location
 languages/                  .po sources; .pot, .mo and .json are generated
 tests/                      Playwright suite and the Playground fixture site
