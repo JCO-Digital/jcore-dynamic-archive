@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { knownDefect } from './support/archive';
 
 /*
  * Known defects from docs/design.md section 2 that are not front-end interactions. Each test
@@ -121,11 +120,11 @@ test.describe( 'known defects outside the front end', () => {
 
 	/*
 	 * Defect 5: composer.json autoloads Jcore\DynamicArchive\ from classes/, which does not exist.
-	 * Static check of the repository; runs in one project only.
+	 * Static check of the repository; runs in one project only. Fixed in 1.2: the entry is gone;
+	 * the plugin's own autoloader in the main file loads includes/.
 	 */
 	test( 'every Composer autoload path exists (defect 5)', async ( {}, testInfo ) => {
 		test.skip( testInfo.project.name !== 'wp-7.2', 'static repository check, run once' );
-		knownDefect( 5, 'composer.json autoloads classes/, which does not exist' );
 		const composer = JSON.parse( readFileSync( resolve( repoRoot, 'composer.json' ), 'utf8' ) );
 		const paths = Object.values( composer.autoload?.[ 'psr-4' ] ?? {} ).flat() as string[];
 		const missing = paths.filter( ( path ) => ! existsSync( resolve( repoRoot, path ) ) );

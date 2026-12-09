@@ -8,11 +8,6 @@
 		"issues": "https://github.com/JCO-Digital/jcore-dynamic-archive/issues",
 		"source": "https://github.com/JCO-Digital/jcore-dynamic-archive"
 	},
-	"autoload": {
-		"psr-4": {
-			"Jcore\\DynamicArchive\\": "classes/"
-		}
-	},
 	"authors": [
 		{
 			"name": "J&Co Digital Oy",
