@@ -2,6 +2,11 @@
 
 namespace Jcore\DynamicArchive\Helpers;
 
+use Jcore\DynamicArchive\Arrays;
+use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Request\Page_Context;
+use Jcore\DynamicArchive\Request\Param_Names;
+use Jcore\DynamicArchive\Request\Request_State;
 use Timber\URLHelper;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,8 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool
  */
 function is_post_type( string $post_type ): bool {
-	$post_types = get_post_types();
-	return in_array( $post_type, $post_types, true );
+	return Block_Config::is_post_type( $post_type );
 }
 
 /**
@@ -446,18 +450,7 @@ function build_dynamic_archive_query_args( array $attributes, ?string $skip_taxo
  * @return string
  */
 function build_param_name( string $name, int|string $instance_id, array $attributes = array() ): string {
-	$prefix = 'dynamic-archive-' . $instance_id;
-
-	/**
-	 * Filters the parameter name prefix for the dynamic archive block.
-	 *
-	 * @param string $prefix The parameter name prefix.
-	 * @param int|string $instance_id The instance id of the dynamic archive block.
-	 * @param array $attributes The block attributes.
-	 */
-	$prefix = apply_filters( 'jcore_dynamic_archive_param_prefix', $prefix, $instance_id, $attributes );
-
-	return $prefix . ( empty( $name ) ? '' : '-' . $name );
+	return Param_Names::build( $name, $instance_id, $attributes );
 }
 
 /**
@@ -469,17 +462,8 @@ function build_param_name( string $name, int|string $instance_id, array $attribu
  * @return mixed
  */
 function get_parameter( string $name, mixed $default_value = null ): mixed {
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended
-	if ( ! isset( $_GET[ $name ] ) ) {
-		return $default_value;
-	}
-	$value = wp_unslash( $_GET[ $name ] );
-
-	if ( $default_value === null ) {
-		return sanitize_text_field( $value );
-	}
-	return sanitize_value_deep( $value, true );
-	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public, read-only archive state; the value is sanitized.
+	return Request_State::read( $_GET, $name, $default_value );
 }
 
 /**
@@ -491,8 +475,8 @@ function get_parameter( string $name, mixed $default_value = null ): mixed {
  * @return string
  */
 function get_string_parameter( string $name, string $default_value = '' ): string {
-	$value = get_parameter( $name, $default_value );
-	return is_string( $value ) ? $value : $default_value;
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public, read-only archive state; the value is sanitized.
+	return Request_State::read_string( $_GET, $name, $default_value );
 }
 
 /**
@@ -503,8 +487,8 @@ function get_string_parameter( string $name, string $default_value = '' ): strin
  * @return array
  */
 function get_array_parameter( string $name ): array {
-	$value = get_parameter( $name, array() );
-	return is_array( $value ) ? $value : array();
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public, read-only archive state; the value is sanitized.
+	return Request_State::read_array( $_GET, $name );
 }
 
 /**
@@ -543,10 +527,7 @@ function get_current_page( array $attributes ): int {
  * @return string
  */
 function sanitize_instance_id( mixed $instance_id ): string {
-	if ( ! is_scalar( $instance_id ) ) {
-		return '';
-	}
-	return (string) preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $instance_id );
+	return Block_Config::sanitize_instance_id( $instance_id );
 }
 
 /**
@@ -558,24 +539,7 @@ function sanitize_instance_id( mixed $instance_id ): string {
  * @return mixed The sanitized value.
  */
 function sanitize_value_deep( mixed $value, bool $preserve_keys = false ): mixed {
-	if ( is_array( $value ) ) {
-		if ( $preserve_keys ) {
-			return array_map(
-				static function ( $arr ) {
-					return sanitize_value_deep( $arr, true );
-				},
-				$value
-			);
-		}
-		return array_values( array_map( '\Jcore\DynamicArchive\Helpers\sanitize_value_deep', $value ) );
-	}
-
-	return match ( gettype( $value ) ) {
-		'integer' => absint( $value ),
-		'double'  => (float) $value,
-		'boolean' => (bool) $value,
-		default => sanitize_text_field( $value ),
-	};
+	return Request_State::sanitize_deep( $value, $preserve_keys );
 }
 
 /**
@@ -588,17 +552,7 @@ function sanitize_value_deep( mixed $value, bool $preserve_keys = false ): mixed
  * @return mixed
  */
 function get_nested_value( array $arr, array $keys, mixed $default_value = null ): mixed {
-	$key = array_shift( $keys );
-
-	if ( ! isset( $arr[ $key ] ) ) {
-		return $default_value;
-	}
-
-	if ( empty( $keys ) ) {
-		return $arr[ $key ];
-	}
-
-	return get_nested_value( $arr[ $key ], $keys, $default_value );
+	return Arrays::get( $arr, $keys, $default_value );
 }
 
 /**
@@ -611,18 +565,7 @@ function get_nested_value( array $arr, array $keys, mixed $default_value = null 
  * @return void
  */
 function set_nested_value( array &$arr, array $keys, mixed $value ): void {
-	$key = array_shift( $keys );
-
-	if ( empty( $keys ) ) {
-		$arr[ $key ] = $value;
-		return;
-	}
-
-	if ( ! isset( $arr[ $key ] ) ) {
-		$arr[ $key ] = array();
-	}
-
-	set_nested_value( $arr[ $key ], $keys, $value );
+	Arrays::set( $arr, $keys, $value );
 }
 
 /**
@@ -633,48 +576,7 @@ function set_nested_value( array &$arr, array $keys, mixed $value ): void {
  * @return array An array containing taxonomy_filters, filter_types, filter_types_child, hierarchical_filter.
  */
 function extract_taxonomy_filter_attributes( array $attributes ): array {
-	$taxonomy_filters    = get_nested_value( $attributes, array( 'taxonomies' ), array() );
-	$filter_types        = get_nested_value( $attributes, array( 'filterTypes' ), array() );
-	$filter_types_child  = get_nested_value( $attributes, array( 'filterTypesChild' ), array() );
-	$hierarchical_filter = get_nested_value( $attributes, array( 'hierarchicalFilter' ), array() );
-
-	if ( $attributes['inherit'] ) {
-		// Override the taxonomy filters with developer defined filters.
-		/**
-		 * Filters the taxonomy filters for the dynamic archive block.
-		 *
-		 * @param array $attributes The attributes of the dynamic archive block.
-		 *
-		 * @hooked jcore_dynamic_archive_taxonomies_inherit
-		 *
-		 * The return value should be in this form:
-		 *
-		 * array(
-		 *  'taxonomies' => array(
-		 *   'taxonomy_name'
-		 *  ),
-		 *  'filterTypes' => array(
-		 *   'taxonomy_name' => 'filter_type',
-		 *  ),
-		 *  'filterTypesChild' => array(
-		 *   'taxonomy_name' => 'filter_type',
-		 *  ),
-		 *  'hierarchicalFilter' => array(
-		 *   'taxonomy_name' => true|false
-		 *  ),
-		 * );
-		 */
-		$overrides = apply_filters( 'jcore_dynamic_archive_taxonomies_inherit', array(), $attributes );
-		if ( ! is_array( $overrides ) ) {
-			$overrides = array();
-		}
-		$taxonomy_filters    = get_nested_value( $overrides, array( 'taxonomies' ), array() );
-		$filter_types        = get_nested_value( $overrides, array( 'filterTypes' ), array() );
-		$filter_types_child  = get_nested_value( $overrides, array( 'filterTypesChild' ), array() );
-		$hierarchical_filter = get_nested_value( $overrides, array( 'hierarchicalFilter' ), array() );
-	}
-
-	return array( $taxonomy_filters, $filter_types, $filter_types_child, $hierarchical_filter );
+	return Block_Config::wrap( $attributes )->taxonomy_filter_settings();
 }
 
 /**
@@ -848,7 +750,7 @@ function build_pagination_url( array $attributes, int $page ): string {
  * @return string 'slug' or 'id'.
  */
 function get_taxonomy_param_field_type( array $attributes ): string {
-	return apply_filters( 'jcore_dynamic_archive_taxonomy_field_type', 'id', $attributes );
+	return Block_Config::wrap( $attributes )->taxonomy_field_type();
 }
 
 /**
@@ -857,48 +759,7 @@ function get_taxonomy_param_field_type( array $attributes ): string {
  * @return array
  */
 function get_inherited_query_args(): array {
-	$args = array();
-
-	if ( is_category() || is_tag() || is_tax() ) {
-		$obj               = get_queried_object();
-		$args['post_type'] = get_post_type() ? get_post_type() : 'post';
-		$args['tax_query'] = array(
-			array(
-				'taxonomy' => $obj->taxonomy,
-				'field'    => 'id',
-				'terms'    => $obj->term_id,
-			),
-		);
-		$args['post_type'] = get_taxonomy( $obj->taxonomy )->object_type;
-	} elseif ( is_author() ) {
-		$args['post_type'] = get_post_type() ? get_post_type() : 'post';
-		$args['author']    = get_queried_object_id();
-	} elseif ( is_post_type_archive() ) {
-		$args['post_type'] = get_queried_object()->name;
-	} elseif ( is_home() ) {
-		$args['post_type'] = 'post';
-	} elseif ( is_search() ) {
-		$args['s'] = get_search_query();
-	}
-
-	if ( is_date() ) {
-		if ( is_year() ) {
-			$args['year'] = get_query_var( 'year' );
-		}
-		if ( is_month() ) {
-			$args['monthnum'] = get_query_var( 'monthnum' );
-		}
-		if ( is_day() ) {
-			$args['day'] = get_query_var( 'day' );
-		}
-	}
-
-	/**
-	 * Filters the inherited query args for the dynamic archive block.
-	 *
-	 * @param array $args The inherited query args.
-	 */
-	return apply_filters( 'jcore_dynamic_archive_inherited_query_args', $args );
+	return Page_Context::from_main_query()->inherited_query_args();
 }
 
 /**
