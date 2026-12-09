@@ -1,0 +1,4 @@
+start: /slug-mode/
+checkbox category News: /slug-mode/?dynamic-archive-slug-taxonomy[category][0]=news&dynamic-archive-slug-sort=
+child radio World news: /slug-mode/?dynamic-archive-slug-taxonomy[category][0]=news-world&dynamic-archive-slug-sort=
+radio tag Delta: /slug-mode/?dynamic-archive-slug-taxonomy[category][0]=news-world&dynamic-archive-slug-taxonomy[post_tag][0]=delta&dynamic-archive-slug-sort=

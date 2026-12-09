@@ -1,0 +1,3 @@
+start: /category/news/
+checkbox tag Alpha: /category/news/?dynamic-archive-cat-taxonomy[post_tag][0]=20&dynamic-archive-cat-sort=
+dropdown material Steel: /category/news/?dynamic-archive-cat-taxonomy[post_tag][0]=20&dynamic-archive-cat-taxonomy[material][0]=41&dynamic-archive-cat-sort=

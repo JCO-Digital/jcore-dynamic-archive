@@ -1,0 +1,39 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "first",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					902
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "second",
+			"args": {
+				"post_type": "project",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					902
+				],
+				"post_parent": 0,
+				"orderby": "post_title",
+				"order": "ASC"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-second"
+	}
+}

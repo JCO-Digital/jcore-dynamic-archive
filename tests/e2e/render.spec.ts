@@ -1,0 +1,201 @@
+import { test, expect } from '@playwright/test';
+import { fetchRendered, blocksSnapshot, recordsSnapshot } from './support/expect';
+
+/*
+ * Render expect tests. Each case is a fixture page plus a query string. The response is fetched
+ * without a browser; the blocks and the recorded WP_Query args are normalized and compared with
+ * the committed files under tests/expect/render.spec.ts/<group>/<case>.{html,json}.
+ *
+ * The baseline was recorded from the unmodified 1.1.1 code. A snapshot may only change in a
+ * commit that fixes a defect or adds a feature, and that commit says why.
+ */
+
+interface Case {
+	name: string;
+	path: string;
+}
+
+/** Builds a query string for one archive instance: q( 'all', 'taxonomy[category][]=10', 'sort=title-ASC' ). */
+const q = ( instanceId: string, ...pairs: string[] ): string =>
+	'?' + pairs.map( ( pair ) => `dynamic-archive-${ instanceId }-${ pair }` ).join( '&' );
+
+const groups: Record< string, Case[] > = {
+	// One archive with every control type, sort and search (instance "all", 4 per page, numbered).
+	'all-controls': [
+		{ name: 'base', path: '/all-controls/' },
+		{ name: 'radio-parent', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=10' ) },
+		{ name: 'radio-parent-client-indices', path: '/all-controls/' + q( 'all', 'taxonomy[category][0]=10', 'sort=' ) },
+		{ name: 'parent-and-child', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=10', 'taxonomy[category][]=11' ) },
+		{ name: 'child-only', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=14' ) },
+		{ name: 'checkbox-one', path: '/all-controls/' + q( 'all', 'taxonomy[post_tag][]=20' ) },
+		{ name: 'checkbox-two', path: '/all-controls/' + q( 'all', 'taxonomy[post_tag][]=20', 'taxonomy[post_tag][]=22' ) },
+		{ name: 'dropdown', path: '/all-controls/' + q( 'all', 'taxonomy[topic][]=33' ) },
+		{ name: 'dropdown-child-term', path: '/all-controls/' + q( 'all', 'taxonomy[topic][]=34' ) },
+		{ name: 'multiselect-one', path: '/all-controls/' + q( 'all', 'taxonomy[material][]=41' ) },
+		{ name: 'multiselect-two', path: '/all-controls/' + q( 'all', 'taxonomy[material][]=40', 'taxonomy[material][]=43' ) },
+		{
+			name: 'combined-three-taxonomies',
+			path: '/all-controls/' + q( 'all', 'taxonomy[category][]=13', 'taxonomy[post_tag][]=21', 'taxonomy[material][]=41' ),
+		},
+		{
+			name: 'combined-all-four',
+			path: '/all-controls/' + q( 'all', 'taxonomy[category][]=10', 'taxonomy[post_tag][]=20', 'taxonomy[topic][]=30', 'taxonomy[material][]=40' ),
+		},
+		{ name: 'combined-no-results', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=16', 'taxonomy[material][]=43', 'taxonomy[post_tag][]=23' ) },
+		{ name: 'sort-date-desc', path: '/all-controls/' + q( 'all', 'sort=date-DESC' ) },
+		{ name: 'sort-date-asc', path: '/all-controls/' + q( 'all', 'sort=date-ASC' ) },
+		{ name: 'sort-title-asc', path: '/all-controls/' + q( 'all', 'sort=title-ASC' ) },
+		{ name: 'sort-title-desc', path: '/all-controls/' + q( 'all', 'sort=title-DESC' ) },
+		{ name: 'sort-tax-category-asc', path: '/all-controls/' + q( 'all', 'sort=tax:category-ASC' ) },
+		{ name: 'sort-tax-category-desc', path: '/all-controls/' + q( 'all', 'sort=tax:category-DESC' ) },
+		{ name: 'sort-tax-material-asc', path: '/all-controls/' + q( 'all', 'sort=tax:material-ASC' ) },
+		{ name: 'sort-tax-not-offered', path: '/all-controls/' + q( 'all', 'sort=tax:post_tag-DESC' ) },
+		{ name: 'sort-tax-no-direction', path: '/all-controls/' + q( 'all', 'sort=tax:category' ) },
+		{ name: 'sort-tax-page-2', path: '/all-controls/' + q( 'all', 'sort=tax:category-ASC', 'archive-paged=2' ) },
+		{ name: 'sort-with-filter', path: '/all-controls/' + q( 'all', 'taxonomy[post_tag][]=21', 'sort=title-ASC' ) },
+		{ name: 'sort-lowercase-direction', path: '/all-controls/' + q( 'all', 'sort=title-asc' ) },
+		{ name: 'sort-modified-no-direction', path: '/all-controls/' + q( 'all', 'sort=modified' ) },
+		{ name: 'sort-unknown', path: '/all-controls/' + q( 'all', 'sort=foo-ASC' ) },
+		{ name: 'order-orderby-params', path: '/all-controls/' + q( 'all', 'orderby=title', 'order=ASC' ) },
+		{ name: 'orderby-not-allowed', path: '/all-controls/' + q( 'all', 'orderby=rand', 'order=sideways' ) },
+		{ name: 'search', path: '/all-controls/' + q( 'all', 'search=lighthouse' ) },
+		{ name: 'search-page-2', path: '/all-controls/' + q( 'all', 'search=lighthouse', 'archive-paged=2' ) },
+		{ name: 'search-with-filter', path: '/all-controls/' + q( 'all', 'search=notes', 'taxonomy[category][]=13' ) },
+		{ name: 'search-no-results', path: '/all-controls/' + q( 'all', 'search=nothing-matches-this' ) },
+		{ name: 'search-markup', path: '/all-controls/' + q( 'all', 'search=%3Cb%3Ebold%3C%2Fb%3E%22quote' ) },
+		{ name: 'page-2', path: '/all-controls/' + q( 'all', 'archive-paged=2' ) },
+		{ name: 'page-3', path: '/all-controls/' + q( 'all', 'archive-paged=3' ) },
+		{ name: 'page-5-middle', path: '/all-controls/' + q( 'all', 'archive-paged=5' ) },
+		{ name: 'page-6-near-end', path: '/all-controls/' + q( 'all', 'archive-paged=6' ) },
+		{ name: 'page-8-last', path: '/all-controls/' + q( 'all', 'archive-paged=8' ) },
+		{ name: 'page-2-filtered', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=10', 'archive-paged=2' ) },
+		// Malformed input.
+		{ name: 'malformed-page-huge', path: '/all-controls/' + q( 'all', 'archive-paged=99999' ) },
+		{ name: 'malformed-page-negative', path: '/all-controls/' + q( 'all', 'archive-paged=-2' ) },
+		{ name: 'malformed-page-text', path: '/all-controls/' + q( 'all', 'archive-paged=abc' ) },
+		{ name: 'malformed-page-array', path: '/all-controls/' + q( 'all', 'archive-paged[]=2' ) },
+		{ name: 'malformed-taxonomy-scalar', path: '/all-controls/' + q( 'all', 'taxonomy=10' ) },
+		{ name: 'malformed-terms-scalar', path: '/all-controls/' + q( 'all', 'taxonomy[category]=10' ) },
+		{ name: 'malformed-terms-nested', path: '/all-controls/' + q( 'all', 'taxonomy[category][][x]=1' ) },
+		{ name: 'malformed-taxonomy-unknown', path: '/all-controls/' + q( 'all', 'taxonomy[nope][]=1' ) },
+		{ name: 'malformed-taxonomy-not-configured', path: '/all-controls/' + q( 'all', 'taxonomy[project_type][]=1' ) },
+		{ name: 'malformed-term-text', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=abc' ) },
+		{ name: 'malformed-term-unknown-id', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=999' ) },
+		{ name: 'malformed-term-other-taxonomy', path: '/all-controls/' + q( 'all', 'taxonomy[category][]=20' ) },
+		{ name: 'malformed-sort-array', path: '/all-controls/' + q( 'all', 'sort[]=title-ASC' ) },
+		{ name: 'malformed-search-array', path: '/all-controls/' + q( 'all', 'search[]=lighthouse' ) },
+		{ name: 'other-instance-ignored', path: '/all-controls/' + q( 'other', 'taxonomy[category][]=10', 'archive-paged=2', 'sort=title-ASC' ) },
+		{ name: 'unrelated-query-args-kept', path: '/all-controls/?utm_source=fixture&' + q( 'all', 'archive-paged=2' ).slice( 1 ) },
+	],
+	// Two archives on one page: "first" (posts, numbered) and "second" (projects, load more).
+	'two-archives': [
+		{ name: 'base', path: '/two-archives/' },
+		{ name: 'first-filtered', path: '/two-archives/' + q( 'first', 'taxonomy[category][]=13' ) },
+		{ name: 'first-page-2', path: '/two-archives/' + q( 'first', 'archive-paged=2' ) },
+		{ name: 'second-filtered', path: '/two-archives/' + q( 'second', 'taxonomy[topic][]=33' ) },
+		{ name: 'second-load-more-2', path: '/two-archives/' + q( 'second', 'archive-paged=2' ) },
+		{ name: 'second-sorted', path: '/two-archives/' + q( 'second', 'sort=title-ASC' ) },
+		{
+			name: 'both',
+			path: '/two-archives/' + q( 'first', 'taxonomy[category][]=10', 'archive-paged=2' ) + '&' + q( 'second', 'taxonomy[topic][]=30', 'archive-paged=2' ).slice( 1 ),
+		},
+	],
+	// Load more (instance "more", 4 per page, sticky excluded).
+	'load-more': [
+		{ name: 'base', path: '/load-more/' },
+		{ name: 'page-2', path: '/load-more/' + q( 'more', 'archive-paged=2' ) },
+		{ name: 'page-3', path: '/load-more/' + q( 'more', 'archive-paged=3' ) },
+		{ name: 'page-7-last', path: '/load-more/' + q( 'more', 'archive-paged=7' ) },
+		{ name: 'page-9-beyond', path: '/load-more/' + q( 'more', 'archive-paged=9' ) },
+		{ name: 'page-huge-capped', path: '/load-more/' + q( 'more', 'archive-paged=99999' ) },
+		{ name: 'page-2-filtered', path: '/load-more/' + q( 'more', 'taxonomy[post_tag][]=21', 'archive-paged=2' ) },
+	],
+	// Numbered pagination (instance "paged", 3 per page, sticky included).
+	numbered: [
+		{ name: 'base', path: '/numbered/' },
+		{ name: 'page-2', path: '/numbered/' + q( 'paged', 'archive-paged=2' ) },
+		{ name: 'page-3', path: '/numbered/' + q( 'paged', 'archive-paged=3' ) },
+		{ name: 'page-4', path: '/numbered/' + q( 'paged', 'archive-paged=4' ) },
+		{ name: 'page-8', path: '/numbered/' + q( 'paged', 'archive-paged=8' ) },
+		{ name: 'page-9', path: '/numbered/' + q( 'paged', 'archive-paged=9' ) },
+		{ name: 'page-10-last', path: '/numbered/' + q( 'paged', 'archive-paged=10' ) },
+		{ name: 'page-11-beyond', path: '/numbered/' + q( 'paged', 'archive-paged=11' ) },
+	],
+	// jcore_dynamic_archive_taxonomy_field_type = slug (instance "slug").
+	'slug-mode': [
+		{ name: 'base', path: '/slug-mode/' },
+		{ name: 'parent', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=news' ) },
+		{ name: 'parent-and-child', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=news', 'taxonomy[category][]=news-local' ) },
+		{ name: 'radio', path: '/slug-mode/' + q( 'slug', 'taxonomy[post_tag][]=beta' ) },
+		{ name: 'dropdown', path: '/slug-mode/' + q( 'slug', 'taxonomy[material][]=steel' ) },
+		{ name: 'combined', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=guides', 'taxonomy[material][]=wood' ) },
+		{ name: 'unknown-slug', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=missing' ) },
+		{ name: 'numeric-id', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=10' ) },
+		{ name: 'page-2', path: '/slug-mode/' + q( 'slug', 'taxonomy[category][]=news', 'archive-paged=2' ) },
+	],
+	// jcore_dynamic_archive_taxonomies_filter_query_aware = true (instance "facet", no perPage).
+	faceted: [
+		{ name: 'base', path: '/faceted/' },
+		{ name: 'category', path: '/faceted/' + q( 'facet', 'taxonomy[category][]=13' ) },
+		{ name: 'category-and-tag', path: '/faceted/' + q( 'facet', 'taxonomy[category][]=13', 'taxonomy[post_tag][]=21' ) },
+		{ name: 'material', path: '/faceted/' + q( 'facet', 'taxonomy[material][]=40' ) },
+		{ name: 'topic-parent', path: '/faceted/' + q( 'facet', 'taxonomy[topic][]=33' ) },
+		{ name: 'topic-parent-and-child', path: '/faceted/' + q( 'facet', 'taxonomy[topic][]=33', 'taxonomy[topic][]=34' ) },
+		{ name: 'no-results', path: '/faceted/' + q( 'facet', 'taxonomy[category][]=16', 'taxonomy[material][]=43' ) },
+		{ name: 'page-2', path: '/faceted/' + q( 'facet', 'taxonomy[category][]=10', 'archive-paged=2' ) },
+	],
+	// Slug mode and faceted together (instance "sf").
+	'slug-faceted': [
+		{ name: 'base', path: '/slug-faceted/' },
+		{ name: 'category', path: '/slug-faceted/' + q( 'sf', 'taxonomy[category][]=news' ) },
+		{ name: 'material', path: '/slug-faceted/' + q( 'sf', 'taxonomy[material][]=wood' ) },
+	],
+	// forcedCategories: category [11, 14] (filter shown), post_tag [21] (single, filter hidden).
+	'forced-terms': [
+		{ name: 'base', path: '/forced-terms/' },
+		{ name: 'active-filter-replaces-forced', path: '/forced-terms/' + q( 'forced', 'taxonomy[category][]=12' ) },
+		{ name: 'forced-term-filter', path: '/forced-terms/' + q( 'forced', 'taxonomy[category][]=14' ) },
+		{ name: 'tag-filter', path: '/forced-terms/' + q( 'forced', 'taxonomy[post_tag][]=20' ) },
+	],
+	// Inherit (instance "cat") in the fixture theme's archive template.
+	inherit: [
+		{ name: 'category', path: '/category/news/' },
+		{ name: 'category-page-2', path: '/category/news/' + q( 'cat', 'archive-paged=2' ) },
+		{ name: 'category-tag-filter', path: '/category/news/' + q( 'cat', 'taxonomy[post_tag][]=21' ) },
+		{ name: 'category-material-filter', path: '/category/news/' + q( 'cat', 'taxonomy[material][]=41' ) },
+		{ name: 'category-sorted', path: '/category/news/' + q( 'cat', 'sort=title-ASC' ) },
+		{ name: 'category-forced-ignored', path: '/category/guides/' },
+		{ name: 'child-category', path: '/category/news/news-local/' },
+		{ name: 'tag', path: '/tag/alpha/' },
+		{ name: 'custom-taxonomy', path: '/topic/engineering/' },
+		{ name: 'post-type-archive', path: '/projects/' },
+		{ name: 'author', path: '/author/ben/' },
+		{ name: 'year', path: '/2025/' },
+		{ name: 'month', path: '/2025/02/' },
+	],
+	'latest-posts': [
+		{ name: 'page', path: '/latest-posts/' },
+		{ name: 'related', path: '/projects/lighthouse-poster/' },
+	],
+	'post-picker': [ { name: 'page', path: '/post-picker/' } ],
+	// Child theme with a pagination.twig override (instance "ovr").
+	override: [
+		{ name: 'base', path: '/override-numbered/' },
+		{ name: 'page-2', path: '/override-numbered/' + q( 'ovr', 'archive-paged=2' ) },
+		{ name: 'page-8-last', path: '/override-numbered/' + q( 'ovr', 'archive-paged=8' ) },
+		{ name: 'filtered', path: '/override-numbered/' + q( 'ovr', 'taxonomy[category][0]=12', 'sort=' ) },
+	],
+};
+
+for ( const [ group, cases ] of Object.entries( groups ) ) {
+	test.describe( group, () => {
+		for ( const { name, path } of cases ) {
+			test( name, async ( { request, baseURL } ) => {
+				test.info().annotations.push( { type: 'path', description: path } );
+				const rendered = await fetchRendered( request, path );
+				expect( blocksSnapshot( rendered.html, baseURL! ) ).toMatchSnapshot( [ group, `${ name }.html` ] );
+				expect( recordsSnapshot( rendered, baseURL! ) ).toMatchSnapshot( [ group, `${ name }.json` ] );
+			} );
+		}
+	} );
+}

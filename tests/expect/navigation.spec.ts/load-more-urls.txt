@@ -1,0 +1,3 @@
+start: /load-more/
+load more: /load-more/?dynamic-archive-more-archive-paged=2
+checkbox tag Gamma: /load-more/?dynamic-archive-more-archive-paged=2&dynamic-archive-more-taxonomy[post_tag][0]=22&dynamic-archive-more-sort=

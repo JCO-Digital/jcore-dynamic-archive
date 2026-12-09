@@ -1,0 +1,84 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_latest_posts_args",
+			"instanceId": null,
+			"args": {
+				"post_type": "project",
+				"posts_per_page": 5,
+				"order": "desc",
+				"orderby": "date",
+				"post__not_in": [
+					205
+				],
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							31
+						],
+						"include_children": true
+					},
+					{
+						"taxonomy": "material",
+						"field": "id",
+						"terms": [
+							43
+						],
+						"include_children": true
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_latest_posts_args",
+			"instanceId": null,
+			"args": {
+				"post_type": "project",
+				"posts_per_page": 3,
+				"order": "desc",
+				"orderby": "date",
+				"post__not_in": [
+					205,
+					208,
+					202
+				]
+			}
+		},
+		{
+			"hook": "jcore_latest_posts_args",
+			"instanceId": null,
+			"args": {
+				"post_type": "project",
+				"posts_per_page": 5,
+				"order": "desc",
+				"orderby": "date",
+				"post__not_in": [
+					205
+				],
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							31
+						],
+						"include_children": true
+					},
+					{
+						"taxonomy": "material",
+						"field": "id",
+						"terms": [
+							43
+						],
+						"include_children": true
+					}
+				]
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": null
+}

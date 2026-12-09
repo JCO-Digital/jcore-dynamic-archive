@@ -1,0 +1,34 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "all",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					901
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							14
+						],
+						"include_children": false
+					}
+				]
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-all"
+	}
+}

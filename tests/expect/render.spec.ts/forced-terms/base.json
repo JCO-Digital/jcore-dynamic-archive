@@ -1,0 +1,46 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "forced",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					907
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": {
+					"0": {
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							11,
+							14
+						],
+						"operator": "IN",
+						"include_children": true
+					},
+					"1": {
+						"taxonomy": "post_tag",
+						"field": "id",
+						"terms": [
+							21
+						],
+						"operator": "IN",
+						"include_children": true
+					},
+					"relation": "OR"
+				}
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-forced"
+	}
+}

@@ -1,0 +1,132 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							33,
+							34
+						],
+						"include_children": false,
+						"operator": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							33,
+							34
+						],
+						"include_children": false,
+						"operator": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							33,
+							34
+						],
+						"include_children": false,
+						"operator": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": [
+							33,
+							34
+						],
+						"include_children": false,
+						"operator": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-facet"
+	}
+}

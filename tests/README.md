@@ -6,7 +6,7 @@ ships in the release zip.
 ## Setup
 
 ```bash
-pnpm setup              # make install && make build (the plugin), then Timber for the fixture theme
+pnpm bootstrap          # make install && make build (the plugin), then Timber for the fixture theme
 pnpm install            # Playground CLI and Playwright for the root tooling
 ```
 
@@ -40,3 +40,63 @@ anonymous visitor and the test suite see).
 Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_slug_mode` turns on `jcore_dynamic_archive_taxonomy_field_type = slug`, and
 `_jcore_da_fixture_faceted` turns on `jcore_dynamic_archive_taxonomies_filter_query_aware`.
+
+## Test suite (Playwright, Chromium only)
+
+```bash
+pnpm test               # wp-7.0, wp-7.1, wp-7.2: every spec, against its own Playground
+pnpm test:next          # wp-next (WordPress nightly, PHP 8.4); allowed to fail
+pnpm test:update        # re-record the expect snapshots (on wp-7.2), then review the git diff
+pnpm test:report        # open the HTML report of the last run
+pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one file, one version
+```
+
+| Project | WordPress | PHP | Port |
+| --- | --- | --- | --- |
+| `wp-7.0` | 7.0 | 8.2 | 9470 |
+| `wp-7.1` | 7.1 | 8.3 | 9471 |
+| `wp-7.2` | 7.2 | 8.4 | 9472 |
+| `wp-next` | nightly | 8.4 | 9473 |
+
+Playwright starts the Playground servers itself, only for the selected projects. Locally it reuses
+a server already listening on the port (`pnpm playground` on 9472, for example); with `CI` set it
+always starts fresh ones. Booting takes a minute or two per version.
+
+### What is where
+
+| Spec | Covers |
+| --- | --- |
+| `e2e/filters.spec.ts` | checkbox, radio, dropdown, multiselect, hierarchical parent/child, sort, tax sort, search |
+| `e2e/pagination.spec.ts` | numbered pagination, load more, prefetch |
+| `e2e/two-archives.spec.ts` | two archives on one page |
+| `e2e/override.spec.ts` | the child theme's `pagination.twig` override |
+| `e2e/inherit.spec.ts` | inherit on category, tag, author and post type archives |
+| `e2e/url-state.spec.ts` | reload, back and forward |
+| `e2e/modes.spec.ts` | slug mode, faceted mode |
+| `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above) |
+| `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
+| `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |
+
+### Expect snapshots
+
+`tests/expect/render.spec.ts/<group>/<case>.html` holds every `jcore/*` block of the page and
+`<case>.json` the `WP_Query` args each block passed to `Timber::get_posts()` (recorded on the
+`jcore_dynamic_archive_args`, `jcore_latest_posts_args` and `jcore_post_picker_args` filters),
+PHP notices raised from the plugin's own files, and the plugin's Interactivity API state.
+`tests/expect/navigation.spec.ts/*-urls.txt` holds the URLs the front end built.
+
+Only requests with the `X-Jcore-Da-Expect: 1` header get the block markers and the recorded args,
+so browser pages are untouched. Normalized: the origin (`{origin}`, `{host}`), `ver=` strings,
+nonces, line indentation and empty lines; `data-wp-context` JSON is pretty-printed. Snapshots are
+shared by all WordPress versions; today no version needs its own.
+
+The baseline was recorded from the unmodified 1.1.1 code. A refactor must produce no snapshot
+diff. Only a commit that fixes a defect or adds a feature may change a snapshot, and it says why.
+
+### Known defects and findings
+
+Tests for a known defect (`knownDefect( n, … )`, numbered as in `docs/design.md` section 2) or for
+a bug found while building the suite (`knownFinding( … )`) assert the correct behaviour and are
+marked expected-to-fail. When a fix lands, Playwright reports "expected to fail, but passed";
+remove the marker in the fixing commit. `JCORE_DA_SHOW_DEFECTS=1 pnpm test` runs them as ordinary
+tests, to see the real failures.
