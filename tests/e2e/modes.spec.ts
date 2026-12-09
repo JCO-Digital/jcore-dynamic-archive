@@ -94,10 +94,10 @@ test.describe( 'faceted mode', () => {
 	 * Finding while building the suite: in faceted mode the applicable terms are the terms attached
 	 * directly to matching posts. A parent term whose posts all sit in its children is dropped, so a
 	 * hierarchical filter whose posts are only in child terms offers no options at all. Without
-	 * faceting, get_terms( hide_empty ) keeps such parents.
+	 * faceting, get_terms( hide_empty ) keeps such parents. Fixed in 1.2: the ancestors of
+	 * applicable terms are applicable too.
 	 */
 	test( 'parent terms whose posts are all in child terms stay available', async ( { page } ) => {
-		knownFinding( 'faceted mode drops parent terms that have no posts of their own' );
 		await open( page, '/faceted/' );
 		const options = region( page, ID ).locator( 'select.taxonomy-type-topic__dropdown option' );
 		await expect( options ).toContainText( [ 'Design', 'Engineering' ] );

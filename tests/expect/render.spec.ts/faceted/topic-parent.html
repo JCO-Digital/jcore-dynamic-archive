@@ -80,6 +80,17 @@ data-wp-context='jcore/dynamic-archive::{
 					"active": false
 				},
 				{
+					"id": 10,
+					"type": "category",
+					"slug": "news",
+					"name": "News",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "checkbox",
+					"active": false
+				},
+				{
 					"id": 12,
 					"type": "category",
 					"slug": "news-world",
@@ -173,6 +184,17 @@ data-wp-context='jcore/dynamic-archive::{
 					"parent": 33,
 					"parentActive": true,
 					"filterType": "radio",
+					"active": false
+				},
+				{
+					"id": 30,
+					"type": "topic",
+					"slug": "design",
+					"name": "Design",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "dropdown",
 					"active": false
 				},
 				{
@@ -346,6 +368,27 @@ data-taxonomy="category"
 data-filter-type="checkbox"
 data-term="11"
 data-is-child="1"
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-facet-category-10"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+News
+</label>
+<input
+type="checkbox"
+id="taxonomy-facet-category-10"
+name="category"
+value="10"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="checkbox"
+data-term="10"
+data-is-child=""
 class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
 />
 <label
@@ -528,6 +571,13 @@ value="33"
 data-term="33"
 data-taxonomy="topic"
 >Select</option>
+<option
+data-taxonomy="topic"
+data-term="30"
+value="30"
+>
+Design
+</option>
 <option
 data-taxonomy="topic"
 data-term="33"

@@ -399,6 +399,29 @@ function get_applicable_term_ids_for_taxonomy( string $taxonomy, array $attribut
 }
 
 /**
+ * Adds the ancestors of the given terms, so a parent term counts as used when only its children
+ * are attached to posts. Without this a hierarchical filter whose posts all sit in child terms
+ * loses its parents, and with them every option, since children only show under a parent.
+ *
+ * @param int[]  $term_ids Term IDs.
+ * @param string $taxonomy Taxonomy slug.
+ *
+ * @return int[] The term IDs and all their ancestors, without duplicates.
+ */
+function with_ancestor_term_ids( array $term_ids, string $taxonomy ): array {
+	if ( ! is_taxonomy_hierarchical( $taxonomy ) ) {
+		return $term_ids;
+	}
+	$all = $term_ids;
+	foreach ( $term_ids as $term_id ) {
+		foreach ( get_ancestors( (int) $term_id, $taxonomy, 'taxonomy' ) as $ancestor_id ) {
+			$all[] = (int) $ancestor_id;
+		}
+	}
+	return array_values( array_unique( $all ) );
+}
+
+/**
  * Builds full WP_Query args for the dynamic archive block (same as main Timber query).
  *
  * @param array       $attributes Block attributes.
@@ -712,7 +735,7 @@ function build_taxonomies_filter( array $attributes, array $base_args = array() 
 
 		$applicable_map = array();
 		if ( $query_aware ) {
-			$applicable_ids = get_applicable_term_ids_for_taxonomy( $taxonomy, $attributes );
+			$applicable_ids = with_ancestor_term_ids( get_applicable_term_ids_for_taxonomy( $taxonomy, $attributes ), $taxonomy );
 			$applicable_map = array_fill_keys( $applicable_ids, true );
 			foreach ( $active_filters as $active_filter ) {
 				$applicable_map[ absint( $active_filter ) ] = true;

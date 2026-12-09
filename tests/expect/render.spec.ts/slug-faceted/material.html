@@ -69,6 +69,17 @@ data-wp-context='jcore/dynamic-archive::{
 					"active": false
 				},
 				{
+					"id": 10,
+					"type": "category",
+					"slug": "news",
+					"name": "News",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "checkbox",
+					"active": false
+				},
+				{
 					"id": 12,
 					"type": "category",
 					"slug": "news-world",
@@ -239,6 +250,27 @@ data-taxonomy="category"
 data-filter-type="checkbox"
 data-term="news-local"
 data-is-child="1"
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-sf-category-10"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+News
+</label>
+<input
+type="checkbox"
+id="taxonomy-sf-category-10"
+name="category"
+value="news"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="checkbox"
+data-term="news"
+data-is-child=""
 class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
 />
 <label

@@ -72,6 +72,17 @@ data-wp-context='jcore/dynamic-archive::{
 					"active": false
 				},
 				{
+					"id": 10,
+					"type": "category",
+					"slug": "news",
+					"name": "News",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "checkbox",
+					"active": false
+				},
+				{
 					"id": 12,
 					"type": "category",
 					"slug": "news-world",
@@ -167,6 +178,17 @@ data-wp-context='jcore/dynamic-archive::{
 			"hierarchical": true,
 			"forcedTerms": [],
 			"terms": [
+				{
+					"id": 33,
+					"type": "topic",
+					"slug": "engineering",
+					"name": "Engineering",
+					"isChild": false,
+					"parent": 0,
+					"parentActive": false,
+					"filterType": "dropdown",
+					"active": false
+				},
 				{
 					"id": 35,
 					"type": "topic",
@@ -285,6 +307,27 @@ data-wp-on-async--change="actions.filterChange"
 data-taxonomy="category"
 data-filter-type="checkbox"
 data-term="13"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-facet-category-10"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+News
+</label>
+<input
+type="checkbox"
+id="taxonomy-facet-category-10"
+name="category"
+value="10"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="checkbox"
+data-term="10"
 data-is-child=""
 class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
 />
@@ -467,6 +510,42 @@ tabindex="0"
 </div>
 </div>
 </div>
+</div>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__label"
+id="taxonomy-facet-topic-label"
+>
+Topics
+</h3>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__parents"
+>
+<select
+aria-labelledby="taxonomy-facet-topic-label"
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__dropdown"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="topic"
+data-filter-type="dropdown"
+data-is-child=""
+>
+<option
+value=""
+data-term=""
+data-taxonomy="topic"
+selected="selected"
+>Select</option>
+<option
+data-taxonomy="topic"
+data-term="33"
+value="33"
+>
+Engineering
+</option>
+</select>
 </div>
 </div>
 </div>
