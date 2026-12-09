@@ -1,0 +1,54 @@
+<?php
+/**
+ * Removes everything the plugin stored when it is deleted.
+ *
+ * @package Jcore\DynamicArchive
+ */
+
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+/**
+ * Deletes the term usage cache on the current site: its version option and its transients.
+ *
+ * Names are spelled out rather than read from the classes so this file stands alone, as
+ * uninstall.php runs without the plugin loaded (see Filters\Term_Usage).
+ *
+ * @return void
+ */
+function jcore_dynamic_archive_uninstall_site(): void {
+	global $wpdb;
+
+	delete_option( 'jcore_dynamic_archive_term_pt_usage_version' );
+
+	// The cache keys are hashes (jcore_tpu_{md5}), so the transients are found by prefix.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off cleanup of the plugin's own transients.
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( '_transient_jcore_tpu_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_jcore_tpu_' ) . '%'
+		)
+	);
+}
+
+if ( is_multisite() ) {
+	$jcore_dynamic_archive_site_ids = get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	);
+
+	foreach ( $jcore_dynamic_archive_site_ids as $jcore_dynamic_archive_site_id ) {
+		switch_to_blog( (int) $jcore_dynamic_archive_site_id );
+		jcore_dynamic_archive_uninstall_site();
+		restore_current_blog();
+	}
+} else {
+	jcore_dynamic_archive_uninstall_site();
+}
+
+// With a persistent object cache the lookups live in their own group instead of transients.
+if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+	wp_cache_flush_group( 'jcore_dynamic_archive_term_pt' );
+}
