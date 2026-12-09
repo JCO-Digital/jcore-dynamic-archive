@@ -1,4 +1,4 @@
-@use "../../shared/editor.scss";
+@use "../shared/editor.scss";
 
 // Keep the server-rendered post grid contained within the editor canvas.
 @include editor.archive-grid-containment(

@@ -40,7 +40,7 @@ export function playgroundArgs( { wp, php, port } ) {
  */
 export function assertPrerequisites() {
 	const missing = [
-		[ 'blocks/build/dynamic-archive/block.json', 'make install && make build' ],
+		[ 'build/blocks-manifest.php', 'pnpm build' ],
 		[ 'tests/fixtures/themes/jcore-da-fixture/vendor/autoload.php', 'pnpm fixtures:install' ],
 	].filter( ( [ file ] ) => ! existsSync( resolve( root, file ) ) );
 	if ( missing.length ) {

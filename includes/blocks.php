@@ -1,4 +1,9 @@
-<?php // phpcs:ignore WordPress.Files.FileName.InvalidClassFileName
+<?php
+/**
+ * Block registration, the Timber location of the plugin templates and the Twig functions.
+ *
+ * @package Jcore\DynamicArchive
+ */
 
 namespace Jcore\DynamicArchive\Blocks;
 
@@ -12,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return void
  */
 function dynamic_archive_setup_timber() {
-	$path = trailingslashit( __DIR__ ) . 'templates/';
+	$path = JCORE_DYNAMIC_ARCHIVE_PATH . 'templates/';
 	if ( ! is_dir( $path ) ) {
 		return;
 	}
@@ -28,18 +33,22 @@ function dynamic_archive_setup_timber() {
 }
 
 /**
- * Registers the block using the metadata loaded from the `block.json` file.
- * Behind the scenes, it registers also all assets so they can be enqueued
- * through the block editor in the corresponding context.
+ * Registers the blocks listed in build/blocks-manifest.php.
  *
  * @see https://developer.wordpress.org/reference/functions/register_block_type/
  */
 function init_dynamic_archive_block(): void {
-	$blocks = array( 'dynamic-archive', 'latest-posts', 'post-picker' );
-	foreach ( $blocks as $block ) {
-		$success[] = register_block_type( __DIR__ . '/build/' . $block );
+	$build_dir = JCORE_DYNAMIC_ARCHIVE_PATH . 'build';
+	$manifest  = $build_dir . '/blocks-manifest.php';
+	$success   = array();
+
+	if ( is_readable( $manifest ) ) {
+		wp_register_block_metadata_collection( $build_dir, $manifest );
+		foreach ( array_keys( require $manifest ) as $block ) {
+			$success[] = register_block_type( $build_dir . '/' . $block );
+		}
 	}
-	if ( in_array( false, $success, true ) && wp_get_environment_type() !== 'production' ) {
+	if ( ( empty( $success ) || in_array( false, $success, true ) ) && wp_get_environment_type() !== 'production' ) {
 		wp_admin_notice( 'Dynamic Archive blocks could not be registered.' );
 	}
 	foreach ( $success as $block ) {

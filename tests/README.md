@@ -1,13 +1,13 @@
 # Test harness
 
-Development only: nothing under `tests/`, `.wp/`, the root `package.json` or `playwright.config.ts`
-ships in the release zip.
+Development only: nothing under `tests/` or `.wp/`, and neither `package.json` nor
+`playwright.config.ts`, ships in the release zip (`.distignore`).
 
 ## Setup
 
 ```bash
-pnpm bootstrap          # make install && make build (the plugin), then Timber for the fixture theme
-pnpm install            # Playground CLI and Playwright for the root tooling
+pnpm install            # build tooling, Playground CLI and Playwright (one root package)
+pnpm bootstrap          # composer install, pnpm build, pnpm i18n, then Timber for the fixture theme
 ```
 
 `pnpm fixtures:install` alone reinstalls Timber into `tests/fixtures/themes/jcore-da-fixture/vendor`
@@ -59,6 +59,8 @@ pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one fil
 | `wp-7.2` | 7.2 | 8.4 | 9472 |
 | `wp-next` | nightly | 8.4 | 9473 |
 
+The fixture site runs the plugin straight from this checkout, so it needs `build/` (`pnpm build`) and
+the generated translations (`pnpm i18n`; the defect 3 guard test reads the Finnish JSON files).
 Playwright starts the Playground servers itself, only for the selected projects. Locally it reuses
 a server already listening on the port (`pnpm playground` on 9472, for example); with `CI` set it
 always starts fresh ones. Booting takes a minute or two per version.

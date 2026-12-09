@@ -34,7 +34,7 @@ async function openEditor( page: Page, postId: number, blockName: string, count:
 
 test.describe( 'known defects outside the front end', () => {
 	/*
-	 * Defect 3: blocks/dynamic-archive.php checks is_a( $block, WP_Block_Type::class ) inside a
+	 * Defect 3: includes/blocks.php (blocks/dynamic-archive.php in 1.1.1) checks is_a( $block, WP_Block_Type::class ) inside a
 	 * namespace, so the class resolves to Jcore\DynamicArchive\Blocks\WP_Block_Type, the check is
 	 * always false and the plugin's own wp_set_script_translations() never runs.
 	 *

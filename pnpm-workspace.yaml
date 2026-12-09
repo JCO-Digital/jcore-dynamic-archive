@@ -1,0 +1,7 @@
+# pnpm 10 syntax (the template's allowBuilds is pnpm 11).
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - core-js
+  - core-js-pure
+  - fs-ext-extra-prebuilt
+  - unrs-resolver

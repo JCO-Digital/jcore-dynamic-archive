@@ -251,7 +251,7 @@ add_filter(
 /**
  * Builds base WP_Query args for the dynamic archive block (before handle_dynamic_args).
  *
- * Mirrors {@see blocks/src/dynamic-archive/render.php}: defaults, singular exclusion, inherit merge,
+ * Mirrors {@see src/dynamic-archive/render.php}: defaults, singular exclusion, inherit merge,
  * hierarchical post_parent, sticky handling.
  *
  * @param array $attributes Block attributes (postType normalized; may be updated when inherit is true).
