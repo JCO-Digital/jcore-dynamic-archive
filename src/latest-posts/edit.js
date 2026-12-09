@@ -2,7 +2,7 @@
  * Hooks
  */
 import { RichText, useBlockProps } from '@wordpress/block-editor';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import usePostTypes from '@/shared/usePostTypes';
 import { applyFilters } from '@wordpress/hooks';
 import { useState } from '@wordpress/element';
@@ -183,6 +183,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 									postTypes.length >= maxSelected && (
 										<Text>
 											{ sprintf(
+												/* translators: %s: the maximum number of post types. */
 												__(
 													'You have selected the maximum amount of post types. (%s)',
 													'jcore'
