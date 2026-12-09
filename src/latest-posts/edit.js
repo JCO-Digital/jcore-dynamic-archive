@@ -1,11 +1,15 @@
 /**
  * Hooks
  */
-import { RichText, useBlockProps } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	RichText,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import { __, sprintf } from '@wordpress/i18n';
 import usePostTypes from '@/shared/usePostTypes';
 import { applyFilters } from '@wordpress/hooks';
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import getQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
@@ -14,7 +18,6 @@ import getQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
  * Components
  */
 import { ServerSideRender } from '@wordpress/server-side-render';
-import { InspectorControls } from '@wordpress/block-editor';
 import {
 	PanelBody,
 	Spinner,
@@ -32,23 +35,21 @@ import {
 import { settings, layout, funnel } from '@wordpress/icons';
 
 /**
- * Dependencies
- */
-import _debug from 'debug';
-const debug = _debug( 'latest-posts:Edit' );
-
-/**
  * Styles
  */
 import './editor.scss';
 import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
-import { useEffect } from '@wordpress/element';
 
 /**
  * The edit function describes the structure of your block in the context of the
  * editor. This represents what the editor will render when the block is used.
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
+ *
+ * @param {Object}   props               Block edit props.
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Updates block attributes.
+ * @param {Object}   props.context       Block context from the parent query.
  *
  * @return {Element} Element to render.
  */
@@ -91,14 +92,16 @@ export default function Edit( { attributes, setAttributes, context } ) {
 			setTaxonomyLoading( true );
 			const allTaxonomies = [];
 			for ( const postType of postTypes ) {
-				const taxonomies = select( coreDataStore ).getTaxonomies( {
+				const postTypeTaxonomies = select(
+					coreDataStore
+				).getTaxonomies( {
 					per_page: -1,
 					type: postType,
 				} );
-				if ( ! taxonomies ) {
+				if ( ! postTypeTaxonomies ) {
 					continue;
 				}
-				allTaxonomies.push( ...taxonomies );
+				allTaxonomies.push( ...postTypeTaxonomies );
 			}
 			if ( ! allTaxonomies ) {
 				setTaxonomyLoading( false );
@@ -222,7 +225,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 										<Spinner />
 										<Text>
 											{ __(
-												'Loading taxonomies...',
+												'Loading taxonomies…',
 												'jcore-dynamic-archive'
 											) }
 										</Text>

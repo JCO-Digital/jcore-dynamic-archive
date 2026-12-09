@@ -11,8 +11,8 @@ export default function ToggleWrapper( {
 		<div className={ 'jcore-toggle-component' }>
 			<ToggleControl
 				checked={ checked }
-				onChange={ ( checked ) =>
-					setAttributes( { [ attributeName ]: checked } )
+				onChange={ ( isChecked ) =>
+					setAttributes( { [ attributeName ]: isChecked } )
 				}
 				label={ label }
 				__nextHasNoMarginBottom

@@ -86,8 +86,13 @@ function TermSelect( { taxonomy, termId, onChange } ) {
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
  *
- * @hooked jcore.postPicker.taxonomies - Filters the taxonomies offered in term mode.
- * @hooked jcore.postPicker.maxItems - Filters the highest number of posts in term mode.
+ * Filters: `jcore.postPicker.taxonomies` (the taxonomies offered in term
+ * mode) and `jcore.postPicker.maxItems` (the highest number of posts in term
+ * mode).
+ *
+ * @param {Object}   props               Block edit props.
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Updates block attributes.
  *
  * @return {Element} Element to render.
  */

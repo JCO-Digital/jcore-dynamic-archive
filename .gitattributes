@@ -23,6 +23,7 @@
 /phpcs.xml.dist export-ignore
 /playwright.config.ts export-ignore
 /webpack.config.js export-ignore
+/jsconfig.json export-ignore
 /Makefile export-ignore
 
 languages/*.po -diff

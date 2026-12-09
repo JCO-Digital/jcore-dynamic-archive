@@ -4,16 +4,13 @@
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
 import { useInstanceId } from '@wordpress/compose';
-import { useBlockProps } from '@wordpress/block-editor';
+import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { settings, layout, funnel } from '@wordpress/icons';
-import _debug from 'debug';
-const debug = _debug( 'dynamic-archive:Edit' );
 
 /**
  * Components
  */
 import ServerSideRender from '@wordpress/server-side-render';
-import { InspectorControls } from '@wordpress/block-editor';
 import {
 	PanelBody,
 	ToggleControl,
@@ -21,12 +18,10 @@ import {
 	TextControl,
 	RangeControl,
 	CheckboxControl,
-	Flex,
 	FlexItem,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	Spinner,
-	FlexBlock,
 	Disabled,
 } from '@wordpress/components';
 import useQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
@@ -46,6 +41,11 @@ import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
  * editor. This represents what the editor will render when the block is used.
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
+ *
+ * @param {Object}   props               Block edit props.
+ * @param {Object}   props.attributes    Block attributes.
+ * @param {Function} props.setAttributes Updates block attributes.
+ * @param {Object}   props.context       Block context from the parent query.
  *
  * @return {Element} Element to render.
  */
@@ -223,9 +223,9 @@ export default function Edit( { attributes, setAttributes, context } ) {
 										'jcore-dynamic-archive'
 									) }
 									value={ postType }
-									options={ postTypes.map( ( postType ) => ( {
-										label: postType.name,
-										value: postType.slug,
+									options={ postTypes.map( ( type ) => ( {
+										label: type.name,
+										value: type.slug,
 									} ) ) }
 									onChange={ handlePostTypeChange }
 									__nextHasNoMarginBottom
@@ -478,14 +478,11 @@ export default function Edit( { attributes, setAttributes, context } ) {
 											className={ 'jcore-taxonomy-item' }
 										>
 											<CheckboxControl
-												label={ __(
-													taxonomy.label,
-													'jcore-dynamic-archive'
-												) }
+												label={ taxonomy.label }
 												checked={ taxonomies.includes(
 													taxonomy.value
 												) }
-												onChange={ ( _checked ) =>
+												onChange={ () =>
 													setAttributes( {
 														taxonomies:
 															taxonomies.includes(

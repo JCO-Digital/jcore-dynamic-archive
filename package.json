@@ -36,7 +36,6 @@
     "@wordpress/icons": "~11.7.1",
     "@wordpress/interactivity": "~6.40.1",
     "@wordpress/interactivity-router": "~2.40.1",
-    "debug": "4.3.7",
     "es-toolkit": "1.38.0",
     "qs": "6.13.0"
   },

@@ -12,11 +12,12 @@ import useTaxonomy from '../useTaxonomy';
 
 /**
  * TaxonomyPicker
- * @param {string} taxonomySlug The slug of the taxonomy to use.
- * @param {(value: string[]) => void} onChange The function to call when the value changes.
- * @param {string[]} value The current value of the taxonomy.
- * @returns {ReactElement}
- * @constructor
+ *
+ * @param {Object}                    props
+ * @param {string}                    props.taxonomySlug The slug of the taxonomy to use.
+ * @param {(value: string[]) => void} props.onChange     The function to call when the value changes.
+ * @param {string[]}                  props.value        The current value of the taxonomy.
+ * @return {Element} Element to render.
  */
 export default function TaxonomyPicker( { taxonomySlug, onChange, value } ) {
 	const [ taxonomyList, setTaxonomyList ] = useState( [] );
@@ -67,18 +68,18 @@ export default function TaxonomyPicker( { taxonomySlug, onChange, value } ) {
 	// Converts the selected values (id###name) to just the id. (filters out "empty" values)
 	const handleChange = ( values ) => {
 		const mappedValues = values
-			.map( ( value ) => value.split( '###' )[ 0 ] )
+			.map( ( token ) => token.split( '###' )[ 0 ] )
 			.filter(
-				( value ) =>
-					value !== '' &&
-					value !== undefined &&
-					value !== null &&
-					value !== false &&
-					value !== 'undefined'
+				( id ) =>
+					id !== '' &&
+					id !== undefined &&
+					id !== null &&
+					id !== false &&
+					id !== 'undefined'
 			);
 		const mappedRecords = mappedValues
-			.map( ( value ) => value ?? undefined )
-			.filter( ( value ) => value !== undefined );
+			.map( ( id ) => id ?? undefined )
+			.filter( ( id ) => id !== undefined );
 		onChange( mappedRecords );
 	};
 
@@ -90,14 +91,14 @@ export default function TaxonomyPicker( { taxonomySlug, onChange, value } ) {
 					__next40pxDefaultSize
 					__nextHasNoMarginBottom
 					displayTransform={ ( token ) => {
-						const [ _id, name ] = token.split( '###' );
+						const name = token.split( '###' )[ 1 ];
 						return name ?? '';
 					} }
 					suggestions={ taxonomyList }
 					value={ internalValue }
 					onChange={ handleChange }
 					label={ `${ sprintf(
-						// translators: The label of the taxonomy.
+						// translators: %s: The label of the taxonomy.
 						_x(
 							'Show only items with selected: %s',
 							'Taxonomy',

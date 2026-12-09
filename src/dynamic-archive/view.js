@@ -9,8 +9,6 @@ import {
 import qs from 'qs';
 import { cloneDeep } from 'es-toolkit/object';
 import { debounce } from 'es-toolkit/function';
-import _debug from 'debug';
-const debug = _debug( 'dynamic-archive:frontend' );
 
 /** @typedef {string} TaxonomyName */
 /** @typedef {string} FilterName */
@@ -39,10 +37,11 @@ const isValidEvent = ( event ) =>
 
 /**
  * Parses required attributes from a filter element.
- * @param {Event} event
- * @param {HTMLElement} ref
- * @param {HTMLAttributes} attributes
- * @returns {[*,*]}
+ *
+ * @param {Event}               event      The event that triggered the filter change.
+ * @param {HTMLElement}         ref        The filter element.
+ * @param {Record<string, any>} attributes The filter element's attributes.
+ * @return {Array} The filter type, taxonomy name, value and child flag.
  */
 const parseAttributes = ( event, ref, attributes ) => {
 	const type = getNestedValue(
@@ -86,14 +85,17 @@ const parseAttributes = ( event, ref, attributes ) => {
 /**
  * Builds a filter url for the dynamic archive block.
  *
- * @param {string|Number} blockId - The block id.
- * @param {boolean} isInfiniteScroll - Whether the block is infinite scroll.
- * @param {string|number} currentPage - The current page number.
- * @param {string} type - The type of filter to apply.
- * @param {FilterState} filterState - The filter state to update.
- * @param {string} taxonomyName - The taxonomy name to filter by.
- * @param {any} value - The value to filter by.
- * @returns {string} - The url to navigate to.
+ * @param {Object}        args                  The filter arguments.
+ * @param {string|number} args.blockId          The block id.
+ * @param {boolean}       args.isInfiniteScroll Whether the block is infinite scroll.
+ * @param {string|number} args.currentPage      The current page number.
+ * @param {string}        args.type             The type of filter to apply.
+ * @param {FilterState}   args.filterState      The filter state to update.
+ * @param {string}        args.taxonomyName     The taxonomy name to filter by.
+ * @param {any}           args.value            The value to filter by.
+ * @param {boolean}       args.skipSetup        Whether to skip setting up the taxonomy filter.
+ * @param {string}        args.paramName        The URL parameter name suffix.
+ * @return {string} The url to navigate to.
  */
 const buildFilterUrl = ( {
 	blockId,
@@ -108,7 +110,9 @@ const buildFilterUrl = ( {
 } ) => {
 	const taxonomyKey = buildParamName( blockId, paramName );
 
-	if ( ! skipSetup ) setupFilter( filterState, taxonomyKey, taxonomyName );
+	if ( ! skipSetup ) {
+		setupFilter( filterState, taxonomyKey, taxonomyName );
+	}
 
 	switch ( type ) {
 		case 'checkbox':
@@ -131,7 +135,7 @@ const buildFilterUrl = ( {
 
 	const url = new URL( window.location.href );
 	const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
-	let urlState = {
+	const urlState = {
 		...parsedUrl,
 		...filterState,
 	};
@@ -150,10 +154,10 @@ const buildFilterUrl = ( {
 /**
  * Gets a nested value from an object.
  *
- * @param {Record<any, any>} obj
- * @param {string[]} keys
- * @param {any} defaultValue
- * @returns {unknown}
+ * @param {Record<any, any>} obj          The object to read from.
+ * @param {string[]}         keys         The path of keys to follow.
+ * @param {any}              defaultValue The value to return when a key is missing.
+ * @return {unknown} The nested value.
  */
 const getNestedValue = ( obj, keys, defaultValue = undefined ) => {
 	const key = keys.shift();
@@ -169,9 +173,9 @@ const getNestedValue = ( obj, keys, defaultValue = undefined ) => {
 /**
  * Setups the filter for the given taxonomy key and name
  *
- * @param {object} filters - The filters object
- * @param {string} taxonomyKey - The taxonomy key
- * @param {string} taxonomyName - The taxonomy name
+ * @param {Object} filters      The filters object
+ * @param {string} taxonomyKey  The taxonomy key
+ * @param {string} taxonomyName The taxonomy name
  */
 const setupFilter = ( filters, taxonomyKey, taxonomyName ) => {
 	if ( ! filters[ taxonomyKey ] ) {
@@ -184,12 +188,13 @@ const setupFilter = ( filters, taxonomyKey, taxonomyName ) => {
 
 /**
  * Handles toggle buttons (multiple can be selected at a time)
- * @param {object} filters - The filters object
- * @param {string} taxonomyKey - The taxonomy key
- * @param {string} taxonomyName - The taxonomy name
- * @param {any} value - The value to filter by.
  *
- * @returns {void}
+ * @param {Object} filters      The filters object
+ * @param {string} taxonomyKey  The taxonomy key
+ * @param {string} taxonomyName The taxonomy name
+ * @param {any}    value        The value to filter by.
+ *
+ * @return {void}
  */
 const handleToggle = ( filters, taxonomyKey, taxonomyName, value ) => {
 	if ( filters[ taxonomyKey ][ taxonomyName ].includes( value ) ) {
@@ -206,12 +211,13 @@ const handleToggle = ( filters, taxonomyKey, taxonomyName, value ) => {
 
 /**
  * Handles radio buttons (only one can be selected at a time)
- * @param {object} filters - The filters object
- * @param {string} taxonomyKey - The taxonomy key
- * @param {string} taxonomyName - The taxonomy name
- * @param {any} value - The value to filter by.
  *
- * @returns {void}
+ * @param {Object} filters      The filters object
+ * @param {string} taxonomyKey  The taxonomy key
+ * @param {string} taxonomyName The taxonomy name
+ * @param {any}    value        The value to filter by.
+ *
+ * @return {void}
  */
 const handleRadio = ( filters, taxonomyKey, taxonomyName, value ) => {
 	// If value is empty, clear the filter.
@@ -326,7 +332,6 @@ const { state } = store( 'jcore/dynamic-archive', {
 			context.isLoading = false;
 		},
 		toggleMultiselect( event ) {
-			const context = getContext();
 			if ( event.target.closest( '.jcore-multiselect__pill' ) ) {
 				return;
 			}
@@ -342,13 +347,16 @@ const { state } = store( 'jcore/dynamic-archive', {
 				event.preventDefault();
 			}
 
+			const context = getContext();
 			context.isOpen = ! context.isOpen;
 		},
 		searchMultiselect( event ) {
 			const element = getElement();
-			const searchTerm = event.target.value.toLowerCase();
 			const dropdown = element.ref.closest( '.jcore-multiselect' );
-			if ( ! dropdown ) return;
+			if ( ! dropdown ) {
+				return;
+			}
+			const searchTerm = event.target.value.toLowerCase();
 
 			const options = dropdown.querySelectorAll(
 				'.jcore-multiselect__option'
@@ -387,6 +395,7 @@ const { state } = store( 'jcore/dynamic-archive', {
 			}
 
 			event.stopPropagation();
+			// eslint-disable-next-line @wordpress/no-unused-vars-before-return -- One parse gives all three values; only the taxonomy name decides the early return.
 			const [ type, taxonomyName, value ] = parseAttributes(
 				event,
 				element.ref,
@@ -417,8 +426,8 @@ const { state } = store( 'jcore/dynamic-archive', {
 		},
 		*searchInputChange( event ) {
 			const debouncedSearch = debounce(
-				withScope( async ( event ) => {
-					const value = event.target.value;
+				withScope( async ( inputEvent ) => {
+					const value = inputEvent.target.value;
 					const context = getContext();
 
 					const { filters, blockId, isInfiniteScroll, currentPage } =
@@ -445,7 +454,7 @@ const { state } = store( 'jcore/dynamic-archive', {
 			); // 200ms debounce
 			debouncedSearch( event );
 		},
-		*prefetchFilter( event ) {
+		*prefetchFilter() {
 			const element = getElement();
 			/** @type {HTMLLabelElement} */
 			const ref = element.ref;
@@ -484,15 +493,15 @@ const { state } = store( 'jcore/dynamic-archive', {
 		},
 		*pageChange( event ) {
 			const element = getElement();
-			const context = getContext();
 			/** @type {HTMLAnchorElement} */
 			const ref = element.ref;
-			const parentEl = ref.closest(
-				'[data-wp-interactive="jcore/dynamic-archive"]'
-			);
 			if ( ! isValidLink( ref ) || ! isValidEvent( event ) ) {
 				return;
 			}
+			const context = getContext();
+			const parentEl = ref.closest(
+				'[data-wp-interactive="jcore/dynamic-archive"]'
+			);
 			event.preventDefault();
 			yield splitTask();
 			context.isLoading = true;
@@ -509,12 +518,12 @@ const { state } = store( 'jcore/dynamic-archive', {
 		},
 		*prefetchPage( event ) {
 			const element = getElement();
-			const context = getContext();
 			/** @type {HTMLAnchorElement} */
 			const ref = element.ref;
 			if ( ! isValidLink( ref ) || ! isValidEvent( event ) ) {
 				return;
 			}
+			const context = getContext();
 			context.isPrefetching = true;
 			const { actions } = yield import(
 				'@wordpress/interactivity-router'
@@ -524,7 +533,6 @@ const { state } = store( 'jcore/dynamic-archive', {
 		},
 		*labelKeyDown( event ) {
 			const element = getElement();
-			const context = getContext();
 			/** @type {HTMLLabelElement} */
 			const ref = element.ref;
 			if ( ref.tagName !== 'LABEL' ) {
@@ -545,11 +553,11 @@ const { state } = store( 'jcore/dynamic-archive', {
 	callbacks: {
 		updateServerContext() {
 			// Handles updating the current page number from the server.
-			const context = getContext();
 			const serverContext = getServerContext();
 			if ( ! serverContext ) {
 				return;
 			}
+			const context = getContext();
 			if ( serverContext.currentPage ) {
 				if ( ! isNaN( parseInt( serverContext.currentPage ) ) ) {
 					context.currentPage = parseInt( serverContext.currentPage );

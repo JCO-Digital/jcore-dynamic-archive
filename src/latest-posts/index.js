@@ -61,7 +61,7 @@ registerBlockType( metadata.name, {
 				type: 'block',
 				blocks: [ 'jcore/latest-posts' ],
 				isMatch: ( attributes ) => attributes.related,
-				transform: ( attributes ) =>
+				transform: () =>
 					createBlock( 'jcore/latest-posts', {
 						related: false,
 					} ),

@@ -194,7 +194,7 @@ msgid "Load more"
 msgstr "Lataa lisää"
 
 #: blocks/build/latest-posts/index.js:1 blocks/src/latest-posts/edit.js:146
-msgid "Loading taxonomies..."
+msgid "Loading taxonomies…"
 msgstr ""
 
 #: blocks/build/dynamic-archive/index.js:1

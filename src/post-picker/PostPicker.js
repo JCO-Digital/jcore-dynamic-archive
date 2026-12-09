@@ -60,10 +60,10 @@ function fetchPosts( args, signal ) {
  * them. Focus stays on the control that was used, or moves to its nearest
  * neighbour when that control goes away, and every change is announced.
  *
- * @hooked jcore.postPicker.postTypes - Filters the post types that can be searched.
+ * Filter: `jcore.postPicker.postTypes` (the post types that can be searched).
  *
- * @param {Object}                   props
- * @param {number[]}                 props.value    Selected post IDs, in display order.
+ * @param {Object}                    props
+ * @param {number[]}                  props.value    Selected post IDs, in display order.
  * @param {(value: number[]) => void} props.onChange Called with the new list of IDs.
  * @return {Element} Element to render.
  */
