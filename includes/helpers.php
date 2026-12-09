@@ -8,10 +8,10 @@ use Jcore\DynamicArchive\Filters\Facets;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
 use Jcore\DynamicArchive\Query\Taxonomy_Order;
+use Jcore\DynamicArchive\Render\Pagination;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
 use Jcore\DynamicArchive\Request\Request_State;
-use Timber\URLHelper;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -299,10 +299,7 @@ function get_taxonomies_filter_post_type( array $attributes ): string {
  * @return string
  */
 function build_pagination_url( array $attributes, int $page ): string {
-	$url        = URLHelper::get_current_url();
-	$param_name = rawurlencode( build_param_name( 'archive-paged', $attributes['instanceId'] ?? '', $attributes ) );
-	$url        = remove_query_arg( $param_name, $url );
-	return esc_attr( rawurldecode( add_query_arg( $param_name, absint( $page ), $url ) ) );
+	return ( new Pagination( Page_Context::from_main_query(), new Param_Names( $attributes ) ) )->url( $page );
 }
 
 /**

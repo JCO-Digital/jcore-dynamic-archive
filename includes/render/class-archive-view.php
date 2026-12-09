@@ -1,0 +1,184 @@
+<?php
+/**
+ * The Dynamic Archive block view.
+ *
+ * @package Jcore\DynamicArchive
+ */
+
+namespace Jcore\DynamicArchive\Render;
+
+use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Filters\Facets;
+use Jcore\DynamicArchive\Query\Archive_Query;
+use Jcore\DynamicArchive\Query\Sorting;
+use Jcore\DynamicArchive\Request\Page_Context;
+use Jcore\DynamicArchive\Request\Param_Names;
+use Jcore\DynamicArchive\Request\Request_State;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Renders the Dynamic Archive block: runs its query, builds the template context and the
+ * Interactivity API context, and renders `dynamic-archive/archive.twig`.
+ */
+final class Archive_View {
+
+	/**
+	 * The block name.
+	 */
+	public const BLOCK_NAME = 'jcore/dynamic-archive';
+
+	/**
+	 * The template.
+	 */
+	public const TEMPLATE = 'dynamic-archive/archive.twig';
+
+	/**
+	 * The Interactivity API store namespace.
+	 */
+	public const STORE = 'jcore/dynamic-archive';
+
+	/**
+	 * Creates the view of one block.
+	 *
+	 * @param Rendering_Engine   $engine  The engine that fetches posts and renders templates.
+	 * @param Block_Config       $config  The block attributes.
+	 * @param Page_Context       $page    The page the block renders on.
+	 * @param Request_State|null $request The visitor's request, or null to read the query string.
+	 * @param mixed              $block   The WP_Block being rendered (the template's `block`).
+	 */
+	public function __construct(
+		private readonly Rendering_Engine $engine,
+		private readonly Block_Config $config,
+		private readonly Page_Context $page,
+		private readonly ?Request_State $request = null,
+		private readonly mixed $block = null,
+	) {
+	}
+
+	/**
+	 * Renders the block on the front end, from its render.php.
+	 *
+	 * @param array $attributes The block attributes.
+	 * @param mixed $block      The WP_Block being rendered.
+	 *
+	 * @return string
+	 */
+	public static function render_block( array $attributes, mixed $block ): string {
+		return ( new self(
+			Engine::for_block( self::BLOCK_NAME ),
+			Block_Config::from_attributes( $attributes ),
+			Page_Context::from_main_query(),
+			null,
+			$block
+		) )->render();
+	}
+
+	/**
+	 * Renders the block.
+	 *
+	 * @return string The HTML, with Interactivity API directives processed.
+	 */
+	public function render(): string {
+		// First, before any query: the engine's context may set up the global post.
+		$context          = $this->engine->context();
+		$context['block'] = $this->block;
+
+		$current_url = $this->page->current_url();
+		$parsed_url  = wp_parse_url( $current_url, PHP_URL_PATH );
+		if ( false === $parsed_url ) {
+			$parsed_url = $current_url;
+		}
+		$context['current_path'] = $parsed_url;
+
+		$context['block_wrapper_attributes'] = $this->engine->block_wrapper_attributes();
+
+		$query                  = new Archive_Query( $this->config, $this->page, $this->request );
+		[ $config, $base_args ] = $query->base();
+		$attributes             = $config->attributes();
+
+		$block_per_page = $attributes['perPage'] ?? get_option( 'posts_per_page', 10 );
+
+		$args = $query->apply_request( $base_args, $config );
+		/**
+		 * Filters the dynamic archive args for the dynamic archive block.
+		 *
+		 * @param array $args       The dynamic archive args.
+		 * @param array $attributes The attributes of the dynamic archive block.
+		 */
+		$args   = apply_filters( 'jcore_dynamic_archive_args', $args, $attributes );
+		$result = $this->engine->posts( $args );
+
+		$names      = new Param_Names( $attributes );
+		$request    = $query->request( $config );
+		$pagination = new Pagination( $this->page, $names );
+
+		$current_page            = $query->current_page( $config );
+		$context['current_page'] = $current_page;
+
+		$total_pages = absint( ceil( $result->found / $block_per_page ) );
+		if ( ( $attributes['showPagination'] ?? false ) && ! ( $attributes['infiniteScroll'] ?? false ) ) {
+			foreach ( $pagination->numbered( $current_page, $total_pages ) as $key => $value ) {
+				$context[ $key ] = $value;
+			}
+		}
+		if ( ( $attributes['showPagination'] ?? false ) && ( $attributes['infiniteScroll'] ?? false ) ) {
+			foreach ( $pagination->load_more( $current_page, $total_pages ) as $key => $value ) {
+				$context[ $key ] = $value;
+			}
+		}
+
+		$context['posts'] = $result->items;
+
+		$context['taxonomies_filter'] = ( new Facets( $query ) )->options( $config );
+		$context['sort_options']      = Sorting::options( $attributes, $request );
+
+		$taxonomy_key = $names->name( 'taxonomy' );
+		$sort_key     = $names->name( 'sort' );
+
+		$context['sort_param_name'] = $sort_key;
+
+		$interactivity_context = array(
+			'currentPage'      => $current_page,
+			'isInfiniteScroll' => $attributes['infiniteScroll'] ?? false,
+			'showAllLanguages' => $attributes['showAllLanguages'] ?? false,
+			'filters'          => array(
+				$taxonomy_key => $request->taxonomy_values( $taxonomy_key ),
+				$sort_key     => $request->sort( $sort_key ),
+			),
+			'currentSort'      => $request->sort( $sort_key ),
+			'terms'            => $context['taxonomies_filter'],
+			'blockId'          => $attributes['instanceId'],
+			'searchTerm'       => $request->search(),
+			// This block's own URL parameter prefix. state.prefix below is shared by every block on the page.
+			'paramPrefix'      => $names->name( '' ),
+		);
+		/**
+		 * Filters the interactivity context for the dynamic archive block.
+		 *
+		 * @param array $interactivity_context The interactivity context.
+		 * @param array $attributes            The attributes of the dynamic archive block.
+		 */
+		$interactivity_context = apply_filters( 'jcore_dynamic_archive_interactivity_context', $interactivity_context, $attributes );
+
+		// Possibly set the Global state.
+		wp_interactivity_state(
+			self::STORE,
+			apply_filters(
+				'jcore_dynamic_archive_interactivity_state',
+				array(
+					'prefix' => $names->name( '' ),
+				)
+			)
+		);
+
+		$context['interactivity_context_attribute'] = wp_interactivity_data_wp_context( $interactivity_context, self::STORE );
+
+		$context['attributes']          = $attributes;
+		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
+
+		return wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+	}
+}
