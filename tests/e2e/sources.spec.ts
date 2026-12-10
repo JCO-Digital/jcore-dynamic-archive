@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, open, region, navigateBy, param, paramValues, labelFor, knownFinding } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, labelFor } from './support/archive';
 
 /*
  * The filters of the block's `filters` attribute (author, date and meta), in the browser: a
@@ -298,7 +298,6 @@ test.describe( 'meta filter', () => {
 	 * `checked`. The server render has the box unchecked.
 	 */
 	test( 'a filter group that comes back in front of the clicked radio shows its boxes unchecked', async ( { page } ) => {
-		knownFinding( 'a returning filter group takes over the checked state of the clicked input' );
 		const FACET = 'cityf';
 		await open( page, '/meta-filter/' );
 		const archive = region( page, FACET );
