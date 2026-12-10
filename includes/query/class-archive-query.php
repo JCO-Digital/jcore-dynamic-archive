@@ -125,18 +125,25 @@ final class Archive_Query {
 	 * @param array        $args          The base args.
 	 * @param Block_Config $config        The attributes after base().
 	 * @param string|null  $skip_taxonomy A taxonomy whose filter is left out (to find its facets).
+	 * @param bool|null    $only_page     With "load more": query the current page alone (true) or
+	 *                                    every page up to it (false). Null asks only_page().
 	 *
 	 * @return array
 	 */
-	public function apply_request( array $args, Block_Config $config, ?string $skip_taxonomy = null ): array {
+	public function apply_request( array $args, Block_Config $config, ?string $skip_taxonomy = null, ?bool $only_page = null ): array {
 		$attributes = $config->attributes();
 		$request    = $this->request( $config );
 
 		if ( ( $attributes['showPagination'] ?? false ) && ! ( $attributes['infiniteScroll'] ?? false ) ) {
 			$args['paged'] = $this->current_page( $config );
 		} elseif ( ( $attributes['showPagination'] ?? false ) && ( $attributes['infiniteScroll'] ?? false ) ) {
-			// "Load more" queries every page up to the current one.
-			$args['posts_per_page'] *= $this->current_page( $config );
+			if ( $only_page ?? $this->only_page( $config ) ) {
+				// The client appends this page to the ones it shows.
+				$args['paged'] = $this->current_page( $config );
+			} else {
+				// "Load more" queries every page up to the current one.
+				$args['posts_per_page'] *= $this->current_page( $config );
+			}
 		}
 
 		$args = Sorting::apply( $args, $attributes, $request, $this->registry?->sort() );
@@ -281,6 +288,30 @@ final class Archive_Query {
 	 */
 	public function args( ?string $skip_taxonomy = null ): array {
 		return $this->build( $skip_taxonomy )[1];
+	}
+
+	/**
+	 * Whether this render is of the current page's posts only, for the client to append to the
+	 * pages it already shows: the request asks for it (`-archive-only-page=1`), the block uses
+	 * "load more", and the page is past the first and not capped (a capped page is not the page
+	 * the client asked for). Everything else in the block renders as for the full page.
+	 *
+	 * @param Block_Config $config The attributes after base().
+	 *
+	 * @return bool
+	 */
+	public function only_page( Block_Config $config ): bool {
+		$attributes = $config->attributes();
+		if ( ! ( $attributes['showPagination'] ?? false ) || ! ( $attributes['infiniteScroll'] ?? false ) ) {
+			return false;
+		}
+		$request = $this->request( $config );
+		if ( ! $request->only_page() ) {
+			return false;
+		}
+		$page = $this->current_page( $config );
+
+		return $page > 1 && $page === $request->page();
 	}
 
 	/**

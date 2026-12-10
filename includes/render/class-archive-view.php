@@ -109,21 +109,24 @@ final class Archive_View {
 
 		$block_per_page = $attributes['perPage'] ?? get_option( 'posts_per_page', 10 );
 
-		$args = $query->apply_request( $base_args, $config );
-		/**
-		 * Filters the dynamic archive args for the dynamic archive block.
-		 *
-		 * @param array $args       The dynamic archive args.
-		 * @param array $attributes The attributes of the dynamic archive block.
-		 */
-		$args   = apply_filters( 'jcore_dynamic_archive_args', $args, $attributes );
-		$result = $this->engine->posts( $args );
+		$current_page = $query->current_page( $config );
+		$only_page    = $query->only_page( $config );
+
+		$page_only = $only_page ? new Only_Page( $this->engine, $current_page ) : null;
+		$result    = $page_only?->posts( self::args( $query, $base_args, $config, true ) );
+		// The number of posts before the first one rendered, so `nr` continues the full list.
+		$context['posts_offset'] = null === $result ? 0 : $page_only->offset();
+		if ( null === $result ) {
+			// Every page up to the current one, also when the client asked for the current page
+			// alone and it cannot be appended: the response then carries no only-page marker.
+			$only_page = false;
+			$result    = $this->engine->posts( self::args( $query, $base_args, $config, false ) );
+		}
 
 		$names      = new Param_Names( $attributes );
 		$request    = $query->request( $config );
 		$pagination = new Pagination( $this->page, $names );
 
-		$current_page            = $query->current_page( $config );
 		$context['current_page'] = $current_page;
 
 		$total_pages = absint( ceil( $result->found / $block_per_page ) );
@@ -196,7 +199,52 @@ final class Archive_View {
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
-		return wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+		$html = wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+		if ( $only_page ) {
+			$html .= self::only_page_marker( (string) $attributes['instanceId'], $current_page );
+		}
+
+		return $html;
+	}
+
+	/**
+	 * The query args of the block, through the `jcore_dynamic_archive_args` filter.
+	 *
+	 * @param Archive_Query $query     The block's query.
+	 * @param array         $base_args The args from Archive_Query::base().
+	 * @param Block_Config  $config    The attributes after base().
+	 * @param bool          $only_page With "load more": the current page alone, or every page up
+	 *                                 to it.
+	 *
+	 * @return array
+	 */
+	private static function args( Archive_Query $query, array $base_args, Block_Config $config, bool $only_page ): array {
+		/**
+		 * Filters the dynamic archive args for the dynamic archive block.
+		 *
+		 * @param array $args       The dynamic archive args.
+		 * @param array $attributes The attributes of the dynamic archive block.
+		 */
+		return apply_filters( 'jcore_dynamic_archive_args', $query->apply_request( $base_args, $config, null, $only_page ), $config->attributes() );
+	}
+
+	/**
+	 * Tells the front end that this response holds the posts of one "load more" page only, to be
+	 * appended to the pages it shows (`-archive-only-page=1`). Printed after the block, outside
+	 * every template, so an overridden `archive.twig` cannot leave it out; the front end removes
+	 * it before the router sees the page. Without it, the response is the full list.
+	 *
+	 * @param string $instance_id The block's instance id.
+	 * @param int    $page        The page whose posts the response holds.
+	 *
+	 * @return string
+	 */
+	private static function only_page_marker( string $instance_id, int $page ): string {
+		return sprintf(
+			'<template data-jcore-dynamic-archive-only-page="%s" data-page="%d"></template>',
+			esc_attr( $instance_id ),
+			$page
+		);
 	}
 
 	/**
