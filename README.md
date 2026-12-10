@@ -10,7 +10,9 @@ Templates are rendered with [Timber](https://timber.github.io/docs/v2/), and the
 - PHP 8.2 or newer
 - [Timber](https://github.com/timber/timber) 2.x (installed by the theme or site, not bundled with this plugin)
 
-An admin notice is shown if Timber is missing.
+An admin notice is shown if Timber is missing. Without Timber the blocks render nothing on the
+front end (the rest of the page is unaffected), and their editor preview says that the block needs
+Timber.
 
 ## Installation
 
@@ -65,6 +67,31 @@ Shows a hand-picked set of posts, or the newest posts in one term, with an optio
 - **Posts I pick**: search posts of any viewable post type, add them, and put them in order. They are shown in that order. Posts that are not published (or no longer exist) are flagged in the editor and skipped on the front end.
 - **Newest posts in a category**: choose a taxonomy and a term, the number of posts and the order (date or title). Posts in child terms are included, and the post the block is shown on is left out.
 
+### Editor preview
+
+All three blocks show their front-end markup in the editor, rendered by the [preview
+route](#preview-route) with the same code and the same hooks as the front end. The last preview
+stays on screen (dimmed) while the next one loads, changes are sent after a short pause, a
+newer request always wins over a slower older one, and a failed request shows a notice above the
+last preview.
+
+The Dynamic Archive preview is live: its filters, sort, search, page links and "load more" work.
+What they choose is a preview state of the editor only. It never changes the block's settings or
+the post, is not saved, and **Reset the preview** (shown after a change) goes back to the start.
+Links in the preview never leave the editor. The preview handles the same `data-*` attributes and
+bound actions as the front end (`actions.filterChange`, `sortChange`, `searchInputChange`,
+`pageChange`, `toggleMultiselect`, `searchMultiselect`, `labelKeyDown`), so a theme's own controls
+work in it when they use those. What it cannot run: a theme's own Interactivity API store (its
+actions do nothing in the preview; `applyFilter` and `navigateWith` included), prefetching, and
+hooks that read the main query (`is_page()`, `get_queried_object()`): during the preview the main
+query is the REST request.
+
+In a template (the site editor), the preview stands in for the page the template renders: a
+singular template is shown as a singular page without a post; an archive template inherits a
+query that fits it: `archive-{post type}` that post type, `category-{slug}`, `tag-{slug}` and
+`taxonomy-{taxonomy}-{slug}` that term (and the template for all terms of a taxonomy its post
+types), and any other archive template (index, home, search, author, date) posts.
+
 ## Theme integration
 
 ### Post teaser (required)
@@ -86,6 +113,12 @@ The plugin's `templates/` directory is registered as a Timber location after the
 Pagination and "load more" can also be overridden via `dynamic-archive/overrides/partials/pagination.twig` and `dynamic-archive/overrides/partials/load-more.twig`.
 
 Overridden templates must escape any block attribute they print (e.g. `{{ attributes.searchLabel|e }}`).
+
+Limits of an override:
+
+- A copy is not updated with the plugin. Since 1.2 the filter group element in `partials/filters.twig` carries `data-wp-key="filter-{{ taxonomy.name }}"`, which keeps a group that faceted mode hides and shows again from taking over the checked state of the clicked control. A copy without it still works, but keeps that glitch.
+- Keep the `data-wp-*` directives and the `data-taxonomy`, `data-term`, `data-filter-type`, `data-is-child` attributes of the plugin's copy: the front end and the editor preview find the controls by them.
+- The Interactivity API context and state are built in PHP (see the `jcore_dynamic_archive_interactivity_*` filters), not in the templates, so an override cannot change them.
 
 ### URL parameters
 
@@ -199,35 +232,43 @@ there.
 
 ### PHP filters
 
-| Filter | Purpose |
-| --- | --- |
-| `jcore_dynamic_archive_args` | Final `WP_Query` args of the archive. |
-| `jcore_dynamic_archive_tax_query` | Query args after taxonomy filters are applied. |
-| `jcore_dynamic_archive_tax_query_relation` | Relation between forced term groups (default `OR`). |
-| `jcore_dynamic_archive_handle_taxonomy_sorting` | Query args when sorting by taxonomy. |
-| `jcore_dynamic_archive_inherited_query_args` | Args inherited from the current main query. |
-| `jcore_dynamic_archive_inherit_sticky` | Apply sticky settings when inheriting the query (default `false`). |
-| `jcore_dynamic_archive_taxonomies_inherit` | Taxonomy filter configuration used when the block inherits the query. |
-| `jcore_dynamic_archive_taxonomies_filter` | The filter data (taxonomies and terms) passed to the templates. |
-| `jcore_dynamic_archive_taxonomies_filter_query_aware` | Only show terms that match posts in the current result (faceted filters, default `false`). |
-| `jcore_dynamic_archive_facet_term_query_args` | Query args used to find applicable terms for faceted filters. |
-| `jcore_dynamic_archive_use_post_type_term_usage` | Only show terms used by the selected post type (cached, default `false`). |
-| `jcore_dynamic_archive_term_post_type_usage_cache_ttl` | Cache TTL for the term usage lookup (default one day). |
-| `jcore_dynamic_archive_term_post_type_usage_post_statuses` | Post statuses counted in the term usage lookup. |
-| `jcore_dynamic_archive_taxonomy_field_type` | `id` or `slug` for taxonomy URL parameters. |
-| `jcore_dynamic_archive_param_prefix` | URL parameter prefix per block instance. |
-| `jcore_dynamic_archive_infinite_scroll_max_pages` | Highest page reachable with "load more" (default `50`). |
-| `jcore_dynamic_archive_interactivity_context` | Interactivity API context of the block. |
-| `jcore_dynamic_archive_interactivity_state` | Global Interactivity API state. |
-| `jcore_latest_posts_args` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
-| `jcore_post_picker_args` | `WP_Query` args of the Post Picker block. |
-| `jcore_dynamic_archive_rendering_engine` | The engine that renders a block (default the Timber engine); receives the engine and the block name. |
-| `jcore_dynamic_archive_filter_options` | The options of an author, date or meta filter: `( array $options /* label by value */, string $source, string $filter_id, string $post_type, array $settings )`. Labels are plain text. |
-| `jcore_dynamic_archive_filter_options_cache_ttl` | Cache TTL of those options: `( int $ttl /* DAY_IN_SECONDS */, string $source, string $post_type )`. |
-| `jcore_dynamic_archive_facet_filter_query_args` | Query args that find the posts whose values an author, date or meta filter offers in faceted mode: `( array $args, string $filter_id, string $source, array $attributes )`. |
-| `jcore_dynamic_archive_filterable_meta_keys` | The meta keys meta filters may use: `( array $keys /* default [] */, string $post_type, array $attributes )`. `$attributes` is empty when the plugin checks whether a changed meta value affects any filter. |
-| `jcore_dynamic_archive_meta_value_label` | The label of a meta filter option: `( string $label /* the stored value */, string $value, string $meta_key, string $post_type )`. |
-| `jcore_dynamic_archive_meta_filter_max_options` | The most options a meta filter offers: `( int $max /* 100, at most 1000 */, string $meta_key, string $post_type )`. |
+Every hook keeps the name and arguments it had in 1.1; 1.2 only adds hooks. The editor preview
+runs the same hooks as the front end. `$attributes` is the block's attribute array and
+`$all_filters` the active taxonomy filters (term ids or slugs by taxonomy).
+
+| Filter | Arguments | Purpose |
+| --- | --- | --- |
+| `jcore_dynamic_archive_args` | `( array $args, array $attributes )` | Final `WP_Query` args of the archive (also applied to the faceted queries). |
+| `jcore_dynamic_archive_tax_query` | `( array $args, array $attributes, array $all_filters )` | Query args after taxonomy filters are applied. |
+| `jcore_dynamic_archive_tax_query_relation` | `( string $relation /* 'OR' */, array $args, array $attributes, array $all_filters )` | Relation between forced term groups. |
+| `jcore_dynamic_archive_handle_taxonomy_sorting` | `( array $args, array $attributes )` | Query args when sorting by taxonomy. |
+| `jcore_dynamic_archive_inherited_query_args` | `( array $args )` | Args inherited from the current main query (or, in the preview, from the page context). |
+| `jcore_dynamic_archive_inherit_sticky` | `( bool $apply /* false */ )` | Apply sticky settings when inheriting the query. |
+| `jcore_dynamic_archive_taxonomies_inherit` | `( array $overrides /* [] */, array $attributes )` | Taxonomy filter configuration (and, since 1.2, a `filters` key) used when the block inherits the query. |
+| `jcore_dynamic_archive_taxonomies_filter` | `( array $taxonomies, array $attributes, array $all_filters )` | The filter data (taxonomies and terms) passed to the templates. |
+| `jcore_dynamic_archive_taxonomies_filter_query_aware` | `( bool $aware /* false */, array $attributes, array $all_filters )` | Only show terms that match posts in the current result (faceted filters). |
+| `jcore_dynamic_archive_facet_term_query_args` | `( array $args, string $taxonomy, array $attributes )` | Query args used to find applicable terms for faceted filters. |
+| `jcore_dynamic_archive_use_post_type_term_usage` | `( bool $use /* false */, string $taxonomy, string $post_type, array $attributes, array $all_filters )` | Only show terms used by the selected post type (cached). |
+| `jcore_dynamic_archive_term_post_type_usage_cache_ttl` | `( int $ttl /* DAY_IN_SECONDS */, string $taxonomy, string $post_type )` | Cache TTL for the term usage lookup. |
+| `jcore_dynamic_archive_term_post_type_usage_post_statuses` | `( array $statuses /* public statuses */, string $taxonomy, string $post_type )` | Post statuses counted in the term usage lookup. |
+| `jcore_dynamic_archive_taxonomy_field_type` | `( string $type /* 'id' */, array $attributes )` | `id` or `slug` for taxonomy URL parameters. |
+| `jcore_dynamic_archive_param_prefix` | `( string $prefix, string $instance_id, array $attributes )` | URL parameter prefix per block instance (`dynamic-archive-{instanceId}` by default). |
+| `jcore_dynamic_archive_infinite_scroll_max_pages` | `( int $max /* 50 */, array $attributes )` | Highest page reachable with "load more". |
+| `jcore_dynamic_archive_interactivity_context` | `( array $context, array $attributes )` | Interactivity API context of the block. |
+| `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
+| `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
+| `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
+| `jcore_dynamic_archive_rendering_engine` | `( Rendering_Engine $engine /* Twig_Engine */, string $block_name )` | The engine that renders a block. Anything but a `Render\Rendering_Engine` is ignored. |
+| `jcore_dynamic_archive_filter_options` | `( array $options /* label by value */, string $source, string $filter_id, string $post_type, array $settings )` | The options of an author, date or meta filter. Labels are plain text. |
+| `jcore_dynamic_archive_filter_options_cache_ttl` | `( int $ttl /* DAY_IN_SECONDS */, string $source, string $post_type )` | Cache TTL of those options. |
+| `jcore_dynamic_archive_facet_filter_query_args` | `( array $args, string $filter_id, string $source, array $attributes )` | Query args that find the posts whose values an author, date or meta filter offers in faceted mode. |
+| `jcore_dynamic_archive_filterable_meta_keys` | `( array $keys /* [] */, string $post_type, array $attributes )` | The meta keys meta filters may use. `$attributes` is empty when the plugin checks whether a changed meta value affects any filter. |
+| `jcore_dynamic_archive_meta_value_label` | `( string $label /* the stored value */, string $value, string $meta_key, string $post_type )` | The label of a meta filter option. |
+| `jcore_dynamic_archive_meta_filter_max_options` | `( int $max /* 100, at most 1000 */, string $meta_key, string $post_type )` | The most options a meta filter offers. |
+
+| Action | Arguments | Purpose |
+| --- | --- | --- |
+| `jcore_dynamic_archive_register` | `( Registry $registry )` | Register filter sources, controls and sort options (see [Registries](#registries)). |
 
 Example: enable faceted filters for all archives.
 
@@ -255,7 +296,7 @@ The action `jcore_dynamic_archive_register` fires once, on `init` (priority 20),
 
 | Registry | Holds | Built in |
 | --- | --- | --- |
-| `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy`, `author`, `date` |
+| `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy`, `author`, `date`, `meta` |
 | `$registry->controls()` | `Filters\Filter_Control( id, label, mode, template )`: how a filter is shown. `mode` is `toggle`, `single`, `set` or `range`; the front end applies values in that mode, so a control needs no JavaScript of its own. | `checkbox`, `radio`, `dropdown`, `multiselect`, `range` |
 | `$registry->sort()` | `Sort\Sort_Option( id, label, apply )`: a value of the sort parameter, its label, and a function that takes the `WP_Query` args and returns them sorted. | `date-DESC`, `date-ASC`, `title-ASC`, `title-DESC`; `tax:{taxonomy}-ASC` and `-DESC` are generated for the post type's taxonomies |
 
@@ -337,6 +378,23 @@ store( 'my-theme/chips', {
 } );
 ```
 
+## Preview route
+
+`POST /wp-json/jcore-dynamic-archive/v1/preview` renders one block for the editor preview, through
+the same view classes, templates and hooks as the front end. It is meant for the plugin's own
+editor; its shape may change in a minor release.
+
+| Parameter | Type | Meaning |
+| --- | --- | --- |
+| `block` | string, required | `jcore/dynamic-archive`, `jcore/latest-posts` or `jcore/post-picker`. |
+| `attributes` | object | The block attributes, checked against the attributes the block type registers: an unknown attribute or a value of the wrong type is refused. A post type that is registered but not public is refused. |
+| `state` | object | The filter state, as `Request_State::from_array()` reads it: `taxonomy` (lists of term ids or slugs by taxonomy), `filter` (lists, or `from` and `to`, by filter id), `sort`, `search`, `order`, `orderby`, `page`. |
+| `context` | object | The page the block is on: `post_id`, `singular`, `url` (http or https), and `inherited`, the query an inheriting block takes over. `inherited` takes only `post_type` (public post types), `tax_query` (at most 10 clauses of `taxonomy`, `field` and `terms`, publicly queryable taxonomies only), `author`, `s`, `year`, `monthnum` and `day`; anything else, such as `post_status`, `post__in`, `meta_query`, `fields` or `suppress_filters`, is refused. |
+
+- **Permissions**: the user must be able to `edit_posts`, and `edit_post` the post when `context.post_id` is sent. A visitor gets 401, a user without the capability 403.
+- **What it shows**: what an anonymous visitor would see. The queries list published posts only, and a password-protected post shows its password form, whatever the user may read.
+- **Response**: `{ "html": "…", "state": { … } }`, the block's markup and the Interactivity API state it set, with `Cache-Control: no-store, private`. Without Timber the route answers 503 with a message the editor shows.
+
 ## Development
 
 Requirements: Node 22+ and [pnpm](https://pnpm.io/) 10, [Composer](https://getcomposer.org/), and [WP-CLI](https://wp-cli.org/) for the translation scripts.
@@ -358,8 +416,12 @@ pnpm build
 | `pnpm format` | Format `src/` with `wp-scripts format`. |
 | `composer lint:fix` | Fix what PHPCBF can fix. |
 | `pnpm i18n` | Regenerate the POT, the MO files and the JS translation JSON from the committed `.po` files. |
-| `pnpm playground` | Serve the fixture site in WordPress Playground (see [tests/README.md](tests/README.md)). |
-| `pnpm test` | Run the Playwright suite on WordPress 7.0, 7.1 and 7.2. |
+| `pnpm bootstrap` | Install everything, build, generate the translations and install Timber for the fixture theme. |
+| `pnpm playground` | Serve the fixture site in WordPress Playground on WordPress 7.2 (`playground:7.0`, `:7.1`, `:next` for the others; see [tests/README.md](tests/README.md)). |
+| `pnpm test:quick` | Render expect tests on WordPress 7.2, no browser: the loop after PHP or template changes. |
+| `pnpm test:dev` | Every Playwright spec on WordPress 7.2 (add a file or `-g title` to narrow it). |
+| `pnpm test` | Run the Playwright suite on WordPress 7.0, 7.1 and 7.2: the gate before a pull request. |
+| `pnpm test:update` | Re-record the expect snapshots on WordPress 7.2, then review the diff. |
 
 A `Makefile` wraps the same scripts (`make ci` is the entry point the shared publish workflow calls).
 
@@ -367,8 +429,9 @@ Layout:
 
 ```
 jcore-dynamic-archive.php   Plugin header, constants, autoloader, bootstrap
-includes/                   Plugin and Blocks classes; config/, request/, query/, filters/
-                            and render/ hold the archive's parts, compat/ the 1.x functions
+includes/                   Plugin and Blocks classes; config/, request/, query/, filters/,
+                            sort/ and render/ hold the archive's parts, rest/ the preview
+                            route, compat/ the 1.x functions
 uninstall.php               Removes the term usage cache when the plugin is deleted
 src/<block>/, src/shared/   Block sources, built by @wordpress/scripts; the archive's
                             front end is TypeScript (src/dynamic-archive/view.ts, view/)

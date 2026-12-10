@@ -1,6 +1,6 @@
 # Modernization design: JCORE Dynamic Archive 1.2
 
-Status: proposal, 2026-12-09. Nothing here is implemented yet.
+Status: implemented on the `feat/modernize` branch, not released yet. Section 13 lists where the build differs from this proposal.
 
 ## 1. Goal
 
@@ -321,3 +321,16 @@ All work lands on one integration branch (`feat/modernize`) through small PRs. N
 3. Should a block be able to interleave taxonomy filters with the new sources in a chosen order? The proposal renders taxonomy filters first, then the `filters` entries.
 4. Meta filter on a date field (event dates): in 1.2.0, or a follow-up?
 5. Polylang (`showAllLanguages`) cannot easily be covered in Playground. Is a manual check on one multilingual staging site enough?
+
+## 13. As built
+
+Where the implementation on `feat/modernize` differs from the proposal above:
+
+- **Parameter names on the client** (6.5): each block's context carries `paramPrefix` (the prefix after `jcore_dynamic_archive_param_prefix`), not a `context.params` map. The front end derives every parameter name from it, which fixes defect 1 the same way; `state.prefix` stays populated.
+- **Front-end modules** (6.5): besides `url-state.ts`, `filters.ts`, `navigation.ts` and `types.ts`, the store uses `dom.ts` (reading controls) and `changes.ts` (what a filter, sort or search change does to the state and URL), which the editor preview shares. `qs` stayed.
+- **Rendering seam** (6.4): `Rendering_Engine` also has `context()` (Timber's context, built before any query because it sets up the global post) and `block_wrapper_attributes()`, and `render()` takes `$via_render` so Latest posts and Post picker keep running Timber's `timber/render/*` hooks as before. When `available()` is false the views render nothing.
+- **Filter sources** (6.3): `options()` receives an `Option_Context` (block config, request, active filters, post type, whether faceted mode is on, and the query it builds the args without the filter's own values from). The meta source's option cache is also invalidated when a value of an allowed key changes, not only on post save. Taxonomy filters come first, then the `filters` entries (open question 3 stays open); the date source works on `post_date` only (open question 4: not in 1.2.0).
+- **Preview route** (6.7): the route renders through `render_block()` with the block type's render callback swapped for one that builds the view from the request, so block supports and the wrapper attributes match the front end. It renders what an anonymous visitor would see (published posts only, password forms shown) and refuses post types that are registered but not public. Inherited query args are an allow-list of typed keys. The main query is not emulated: hooks that read `is_page()` or `get_queried_object()` see the REST request.
+- **Live preview** (6.7): clicks are handled by a small event handler in the editor that reads the same `data-*` attributes and bound action names as the store and calls the shared `changes.ts`/`filters.ts` code; the state lives in a URL of the preview's own and is never stored. A theme's own Interactivity API store does not run in the preview. In a template, an archive template's slug picks a stand-in for the inherited query (post type, or term and its post types).
+- **Smaller fixes found on the way**: a filter group that faceted mode hides and shows again no longer takes over the checked state of the clicked control (`data-wp-key` on the group); a missing Timber no longer breaks the page; a per-page setting of zero or less counts as not set; the block registration notice is translatable; the editor no longer writes the site's per-page number into blocks.
+

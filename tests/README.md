@@ -31,9 +31,9 @@ anonymous visitor and the test suite see).
 | --- | --- |
 | `.wp/blueprint.json` | Blueprint: constants, plugin and theme activation, seed |
 | `tests/playground.mjs` | Starts the CLI with the mounts; shared with `playwright.config.ts` |
-| `tests/fixtures/seed.php` | Fixed content: users 2-5, terms 10-43, posts 101-130, projects 201-214, events 301-310, pages 900-921 |
+| `tests/fixtures/seed.php` | Fixed content: users 2-7, terms 10-43, posts 101-130, projects 201-214, events 301-311, a note (401), pages 900-922 |
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
-| `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig` |
+| `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig`; a request with the header `X-Jcore-Da-No-Timber: 1` gets the site without Timber |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |
 | `tests/fixtures/mu-plugins/jcore-da-fixtures.php` | Content model, test modes, args recorder, offline HTTP |
 
@@ -45,6 +45,11 @@ with the class `is-fixture-faceted` is faceted on its own, so a page can hold a 
 next to a plain one. The `event` post type is not publicly queryable, so the post picker (which
 searches every viewable post type) does not see it.
 
+For the preview route tests: users 2-5 are authors, 6 (`sam`) a subscriber and 7 (`eve`) an
+editor, all with the password `fixture-password`; event 311 is private, and note 401 belongs to
+`fixture_note`, a post type that is not public. Page 922 (`/editor-preview/`) is the page the
+live preview test opens in the editor.
+
 ## Unit tests (Jest)
 
 ```bash
@@ -52,8 +57,10 @@ pnpm test:unit          # seconds, no WordPress needed
 pnpm test:unit -u       # rewrite the inline snapshots, then review the git diff
 ```
 
-The pure front-end modules under `src/dynamic-archive/view/` (URL state and the filter
-reducers) have Jest tests next to them in `view/test/*.test.ts`, run by `wp-scripts test-unit-js`
+The pure front-end modules under `src/dynamic-archive/view/` (URL state, the filter reducers and
+the changes the preview shares with the front end) have Jest tests next to them in
+`view/test/*.test.ts`, and the editor preview's page context has its own in
+`src/shared/test/`; all run by `wp-scripts test-unit-js`
 (`jest.config.js`). Their expectations are inline snapshots (`toMatchInlineSnapshot()`), recorded
 from the 1.1 code: the URLs must stay byte-identical to the ones in
 `tests/expect/navigation.spec.ts/*-urls.txt`. CI runs them in the check job of `release.yml`.
@@ -83,8 +90,8 @@ pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one fil
 | --- | --- | --- |
 | `pnpm test:unit` | URL building and filter state of the front end, no browser | seconds |
 | `pnpm test:quick` | Output, `WP_Query` args and PHP notices of every fixture case, on WordPress 7.2 | about 25 s with Playground running, 40 s without |
-| `pnpm test:dev` | Every spec, browser included, on WordPress 7.2 | about 70 s with Playground running |
-| `pnpm test` | Every spec on 7.0, 7.1 and 7.2 | about 4 min |
+| `pnpm test:dev` | Every spec, browser included, on WordPress 7.2 | about 2.5 min with Playground running |
+| `pnpm test` | Every spec on 7.0, 7.1 and 7.2 | about 7.5 min |
 
 While developing, keep `pnpm playground` running in another terminal and use `pnpm test:quick`
 after PHP or template changes, and `pnpm test:dev` after front-end changes (run `pnpm build`
@@ -115,11 +122,12 @@ always starts fresh ones. Booting takes a minute or two per version.
 | `e2e/inherit.spec.ts` | inherit on category, tag, author and post type archives |
 | `e2e/url-state.spec.ts` | reload, back and forward |
 | `e2e/modes.spec.ts` | slug mode, faceted mode, post type term usage |
-| `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above), and the editor's registered controls and sort options, its `filters` panel (`/editor-filters/`, page 916, which that test saves) and the meta filter cache (`/meta-cache/`, page 921, whose project meta that test changes and puts back; with the other editor tests, so the logins do not overlap) |
+| `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above), the translated block registration notice, editors that open posts clean (no per-page number written), and the editor's registered controls and sort options, its `filters` panel (`/editor-filters/`, page 916, which that test saves) and the meta filter cache (`/meta-cache/`, page 921, whose project meta that test changes and puts back; with the other editor tests, so the logins do not overlap) |
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
 | `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |
 | `e2e/loading.spec.ts` | the loading class while a navigation is in flight (the 7.2 router state on 7.2 and later) |
-| `e2e/sources.spec.ts` | the filters of the `filters` attribute: author (`/author-filter/`), date (`/date-filter/`), meta (`/meta-filter/`), and a known finding about filter groups that come back in faceted mode |
+| `e2e/sources.spec.ts` | the filters of the `filters` attribute: author (`/author-filter/`), date (`/date-filter/`), meta (`/meta-filter/`), and filter groups that come back in faceted mode |
+| `e2e/preview.spec.ts` | the editor preview route without a browser (who may call it, what it accepts, that it lists only what a visitor could see, that its HTML equals the front end's, a per-page setting of zero or less, a site without Timber), and the live preview in the editor (`/editor-preview/`, page 922, which that test saves unchanged) |
 | `e2e/extensions.spec.ts` | extension points: a control registered on `jcore_dynamic_archive_register`, a control with its own store, `applyFilter`, `navigateWith` (`/extensions/`), and a registered sort option (`/registered-sort/`) |
 
 ### Expect snapshots

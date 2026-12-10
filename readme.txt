@@ -22,11 +22,15 @@ JCORE Dynamic Archive adds three blocks for listing posts:
 
 * **Inherit the query** – in templates, both blocks can follow the current archive: term, author, post type, date, search or blog page.
 * **Taxonomy filters** – shown as checkboxes, radio buttons, a dropdown or a multiselect. Child terms can stay hidden until their parent is chosen.
+* **Author, date and custom field filters** – filter by author, by year, month or a date range, or by the values of a custom field the theme allows.
+* **Faceted filters** – optionally offer only the terms and values that still match the other filters.
 * **Forced terms** – limit an archive and its filters to selected terms.
 * **Search and sorting** – free-text search, using Relevanssi when it is active, and sorting by date, title or a taxonomy.
 * **Pagination or load more** – numbered pages, or a load more link that adds the next page below the list.
 * **Sticky posts** – include, exclude or show only sticky posts.
 * **Polylang** – show posts in the current language or in all languages.
+* **Live editor preview** – the blocks show their real output in the editor without flashing while it reloads, and the archive's filters, sorting, search and pages can be tried out there without changing the block or the post.
+* **Extensible** – themes can register their own filter sources, filter controls and sort options.
 * **Automatic updates** – through the J&Co Digital update service.
 
 = Theme integration =
@@ -66,7 +70,11 @@ Yes. The archive keeps its filters, search, sorting and page in the query string
 
 = What happens if Timber is missing? =
 
-The plugin shows an admin notice. The blocks render through Timber, so install it before adding them to any page.
+The plugin shows an admin notice. The blocks render through Timber: without it they show nothing to visitors (the rest of the page is unaffected), and the editor preview says that the block needs Timber.
+
+= Which WordPress and PHP versions are needed? =
+
+WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin does not start and shows an admin notice instead.
 
 == Changelog ==
 
@@ -413,3 +421,9 @@ The plugin shows an admin notice. The blocks render through Timber, so install i
 * CI: allow secrets to be inherited
 * CI: use the correct tag 💚
 * Initial commit
+
+== Upgrade Notice ==
+
+= 1.2.0 =
+
+Requires WordPress 7.0 and PHP 8.2. Parent terms that have no posts of their own appear again in faceted filters and in filters limited to the terms a post type uses. On multisite, a block without its own posts-per-page number uses that site's reading setting. Nothing else changes for visitors or editors.
