@@ -66,7 +66,8 @@ final class Block_Config {
 	}
 
 	/**
-	 * Sanitizes the instance id and falls back to the `post` post type for an unknown one.
+	 * Sanitizes the instance id, falls back to the `post` post type for an unknown one and drops
+	 * a `perPage` that is not a number above zero.
 	 *
 	 * @param array $attributes The block attributes.
 	 *
@@ -77,6 +78,12 @@ final class Block_Config {
 
 		if ( ! self::is_post_type( $attributes['postType'] ?? '' ) ) {
 			$attributes['postType'] = 'post';
+		}
+
+		// A per-page setting that is not a number above zero counts as not set, so the site's
+		// setting applies (zero used to divide by zero when counting the pages).
+		if ( array_key_exists( 'perPage', $attributes ) && ! ( is_numeric( $attributes['perPage'] ) && $attributes['perPage'] > 0 ) ) {
+			unset( $attributes['perPage'] );
 		}
 
 		return $attributes;

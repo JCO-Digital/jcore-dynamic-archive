@@ -418,6 +418,37 @@ test.describe( 'preview equals the front end', () => {
 } );
 
 /*
+ * A Dynamic Archive block whose per-page setting is zero or less divided by zero when counting
+ * its pages. Such a setting counts as not set: the site's reading setting (5 in the fixtures)
+ * applies.
+ */
+test.describe( 'per-page setting', () => {
+	for ( const perPage of [ 0, -3 ] ) {
+		test( `${ perPage } lists the site's number of posts per page`, async () => {
+			const response = await preview(
+				eve.request,
+				archive( {
+					postType: 'post',
+					perPage,
+					showPagination: true,
+					infiniteScroll: false,
+					sticky: 'exclude',
+				} ),
+				eve.nonce
+			);
+			expect( response.status(), await response.text() ).toBe( 200 );
+			const { html } = await response.json();
+			expect( html.match( /class="fixture-tease[ "]/g ) ).toHaveLength(
+				5
+			);
+			expect( html ).toContain(
+				'wp-block-jcore-dynamic-archive__pagination'
+			);
+		} );
+	}
+} );
+
+/*
  * Without Timber the blocks cannot render. The fixture theme leaves Timber out for a request that
  * sends NO_TIMBER.
  */
