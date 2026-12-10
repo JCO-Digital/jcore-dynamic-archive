@@ -196,7 +196,7 @@ final class Archive_View {
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
-		// Opt-in: the rendered template may come from the object cache (see Output_Cache).
+		// The rendered template may come from the object cache (see Output_Cache).
 		$html = Output_Cache::remember(
 			self::TEMPLATE,
 			$context,

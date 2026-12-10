@@ -1,6 +1,6 @@
 <?php
 /**
- * Opt-in cache of the archive block's rendered template.
+ * Object cache of the archive block's rendered template.
  *
  * @package Jcore\DynamicArchive
  */
@@ -12,7 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Caches the HTML the rendering engine returns for the archive block, off by default.
+ * Caches the HTML the rendering engine returns for the archive block. On by default; the
+ * `jcore_dynamic_archive_output_cache` filter turns it off.
  *
  * Only the template output is cached. The block still builds its whole context on every request
  * (the posts query, the filter options, every hook, the Interactivity API state), and the
@@ -26,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Nothing is cached for logged-in users, for previews, or when a listed post has a password.
  *
  * What it cannot see is a theme template that shows something per visitor (a nonce, a cookie,
- * the visitor's location, "x minutes ago"): a site with such a teaser keeps the cache off.
+ * the visitor's location, "x minutes ago"): a site with such a teaser turns the cache off.
  */
 final class Output_Cache {
 
@@ -95,14 +96,14 @@ final class Output_Cache {
 		/**
 		 * Filters whether the archive block's rendered template is cached in the object cache.
 		 *
-		 * Off by default. Leave it off when the theme's archive or teaser templates show anything
+		 * On by default. Turn it off when the theme's archive or teaser templates show anything
 		 * per visitor: the key holds the template context and when posts, meta, terms, users and
 		 * comments last changed, not what a template reads from the request, cookies or the clock.
 		 *
-		 * @param bool  $enabled    Whether to cache. Default false.
+		 * @param bool  $enabled    Whether to cache. Default true.
 		 * @param array $attributes The attributes of the dynamic archive block.
 		 */
-		if ( ! apply_filters( 'jcore_dynamic_archive_output_cache', false, $attributes ) ) {
+		if ( ! apply_filters( 'jcore_dynamic_archive_output_cache', true, $attributes ) ) {
 			return null;
 		}
 

@@ -165,7 +165,7 @@ test.describe( 'context.terms', () => {
  * changing between renders what the fixture teaser shows, and says whether each render ran the
  * template.
  */
-test( 'the opt-in output cache serves a render again until what the teaser shows changes', async ( { request } ) => {
+test( 'the output cache is on by default and serves a render again until what the teaser shows changes', async ( { request } ) => {
 	const response = await request.get( '/?rest_route=/jcore-da-fixture/v1/output-cache-probe' );
 	expect( response.status() ).toBe( 200 );
 	const steps = ( await response.json() ) as { step: string; compiled: boolean; hash: string; probe: boolean }[];
@@ -183,7 +183,7 @@ test( 'the opt-in output cache serves a render again until what the teaser shows
 		// Back to the state of "author renamed", which the cache still holds.
 		[ 'unstuck', false ],
 		[ 'unstuck, again', false ],
-		// Never cached: logged-in users, a listed post with a password, the filter off.
+		// Never cached: logged-in users, a listed post with a password, the filter returning false.
 		[ 'logged in', true ],
 		[ 'logged in, again', true ],
 		[ 'password', true ],

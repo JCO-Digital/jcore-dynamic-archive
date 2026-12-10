@@ -259,7 +259,7 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
 | `jcore_dynamic_archive_full_terms_context` | `( bool $full /* false */, array $attributes )` | Send the full filter options in `context.terms` (every key the templates receive). By default the context carries only what the store reads (see [Interactivity API store](#interactivity-api-store-front-end)). |
 | `jcore_dynamic_archive_twig_cache` | `( bool $enabled /* true */ )` | Turn on Twig's compile cache for the site (see [Twig compile cache](#twig-compile-cache)). |
-| `jcore_dynamic_archive_output_cache` | `( bool $enabled /* false */, array $attributes )` | Cache the archive block's rendered template in the object cache. Leave off if the theme's teaser shows anything per visitor (see [Output cache](#output-cache-opt-in)). |
+| `jcore_dynamic_archive_output_cache` | `( bool $enabled /* true */, array $attributes )` | Cache the archive block's rendered template in the object cache. Return false if the theme's teaser shows anything per visitor (see [Output cache](#output-cache)). |
 | `jcore_dynamic_archive_output_cache_ttl` | `( int $seconds /* HOUR_IN_SECONDS */, array $attributes )` | How long a rendered block stays in the output cache; 0 keeps it until the object cache drops it. |
 | `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
@@ -406,13 +406,14 @@ replaced. A site that sets `cache` itself through `timber/twig/environment/optio
 (the plugin's callback runs at priority 5), and `add_filter( 'jcore_dynamic_archive_twig_cache',
 '__return_false' )` keeps Timber's default of no cache.
 
-### Output cache (opt-in)
+### Output cache
 
-With a persistent object cache (Redis, Memcached), the archive block can keep its rendered template
-and serve it again to the next visitor who asks for the same thing:
+With a persistent object cache (Redis, Memcached), the archive block keeps its rendered template
+and serves it again to the next visitor who asks for the same thing. It is on by default; a theme
+whose teaser shows anything per visitor turns it off (see below):
 
 ```php
-add_filter( 'jcore_dynamic_archive_output_cache', '__return_true' );
+add_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
 ```
 
 A hit skips only the template run: about 55–60% of the block's server time on the test site, the
@@ -427,15 +428,17 @@ the sticky posts, the locale, the theme and its version, and the plugin version.
 its terms or meta, or an author shows at once. Nothing is cached for logged-in users, in previews,
 or when a listed post has a password. Entries expire after an hour
 (`jcore_dynamic_archive_output_cache_ttl`). Without a persistent object cache it only lasts the
-request and saves nothing.
+request and saves nothing (it costs a JSON encode of the template data per block, well under a
+millisecond).
 
-**Leave it off if the theme personalizes the teaser** (`tease.twig`, or the archive templates):
+**Turn it off if the theme personalizes the teaser** (`tease.twig`, or the archive templates):
 anything that a template takes from the visitor rather than from the posts, such as a nonce, a
 cookie, the visitor's country or currency, a "saved" or "read" flag, a relative time ("3 minutes
 ago") or a random pick. The key cannot see those, so one visitor's version would be served to
 others. The same goes for data a template reads that WordPress does not track as a post, term,
-user or comment change (an options page, an external API): it shows after the entry expires. The
-filter gets the block attributes, so a site can turn the cache on for some archives only.
+user or comment change (an options page, an external API): it shows after the entry expires, or
+turn the cache off. The filter gets the block attributes, so a site can turn the cache off for
+some archives only.
 
 ## Preview route
 
