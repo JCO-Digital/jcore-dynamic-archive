@@ -29,3 +29,22 @@ export async function openEditor( page: Page, postId: number, blockName: string,
 	await expect( canvas.locator( `[data-type="${ blockName }"]` ) ).toHaveCount( count, { timeout: 30_000 } );
 	await page.waitForTimeout( 500 );
 }
+
+/**
+ * Closes the editor's welcome guide, a modal that hides the rest of the editor from clicks, and
+ * keeps it closed. A user without stored preferences gets them from a request, and its answer
+ * replaces every preference, so one that arrives after the guide was closed opens it again.
+ */
+export async function closeWelcomeGuide( page: Page ): Promise< void > {
+	await page.evaluate( () => {
+		const { select, dispatch, subscribe } = ( window as unknown as { wp: any } ).wp.data;
+		const close = () => {
+			if ( select( 'core/preferences' ).get( 'core/edit-post', 'welcomeGuide' ) ) {
+				dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
+			}
+		};
+		close();
+		subscribe( close );
+	} );
+	await expect( page.locator( '.edit-post-welcome-guide' ) ).toHaveCount( 0 );
+}

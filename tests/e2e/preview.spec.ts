@@ -1,5 +1,5 @@
 import { test, expect, type APIResponse, type Route } from '@playwright/test';
-import { logIn, openEditor } from './support/editor';
+import { closeWelcomeGuide, logIn, openEditor } from './support/editor';
 import { requestState } from '../../src/dynamic-archive/view/url-state';
 import {
 	extractBlocks,
@@ -558,11 +558,7 @@ test.describe( 'live preview in the editor', () => {
 
 		await logIn( page, 'eve', 'fixture-password' );
 		await openEditor( page, 922, 'jcore/dynamic-archive', 1 );
-		await page.evaluate( () =>
-			( window as unknown as { wp: any } ).wp.data
-				.dispatch( 'core/preferences' )
-				.set( 'core/edit-post', 'welcomeGuide', false )
-		);
+		await closeWelcomeGuide( page );
 		await expect(
 			page.locator( '.components-modal__screen-overlay' )
 		).toHaveCount( 0 );

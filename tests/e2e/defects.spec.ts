@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fetchRendered, extractRecords } from './support/expect';
-import { logIn, openEditor } from './support/editor';
+import { closeWelcomeGuide, logIn, openEditor } from './support/editor';
 
 /*
  * Known defects from docs/design.md section 2 that are not front-end interactions. Each test
@@ -116,9 +116,9 @@ test.describe( 'known defects outside the front end', () => {
 
 			await openEditor( page, 908, 'jcore/latest-posts', 4 );
 			expect( await isDirty() ).toBe( false );
+			await closeWelcomeGuide( page );
 			await page.evaluate( () => {
 				const wp = ( window as unknown as { wp: any } ).wp;
-				wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
 				const block = wp.data
 					.select( 'core/block-editor' )
 					.getBlocks()
@@ -243,10 +243,9 @@ test.describe( 'known defects outside the front end', () => {
 				} );
 			const openSettings = async () => {
 				await openEditor( page, 916, 'jcore/dynamic-archive', 1 );
+				await closeWelcomeGuide( page );
 				await page.evaluate( () => {
 					const wp = ( window as unknown as { wp: any } ).wp;
-					// The welcome guide is a modal that hides the rest of the editor from clicks.
-					wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
 					const block = wp.data
 						.select( 'core/block-editor' )
 						.getBlocks()
