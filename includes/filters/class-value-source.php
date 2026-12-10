@@ -228,11 +228,9 @@ abstract class Value_Source implements Filter_Source {
 	 * @return array
 	 */
 	protected function entry_data( Filter_Config $filter, string $control, array $terms ): array {
-		$label = $filter->setting( 'label' );
-
 		return array(
 			'name'            => (string) $filter->id(),
-			'label'           => esc_html( is_string( $label ) && '' !== $label ? $label : $this->default_label( $filter ) ),
+			'label'           => esc_html( $this->filter_label( $filter ) ),
 			'filterType'      => $control,
 			'filterTypeChild' => $control,
 			'hierarchical'    => false,
@@ -241,6 +239,19 @@ abstract class Value_Source implements Filter_Source {
 			'param'           => $filter->param,
 			'source'          => $this->id(),
 		);
+	}
+
+	/**
+	 * The heading of a filter: its `label` setting, or the source's default.
+	 *
+	 * @param Filter_Config $filter The filter.
+	 *
+	 * @return string Plain text.
+	 */
+	protected function filter_label( Filter_Config $filter ): string {
+		$label = $filter->setting( 'label' );
+
+		return is_string( $label ) && '' !== $label ? $label : $this->default_label( $filter );
 	}
 
 	/**

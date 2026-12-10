@@ -127,3 +127,56 @@ export const moveFilter = ( filters, index, offset ) => {
  */
 export const removeFilter = ( filters, index ) =>
 	filters.filter( ( filter, position ) => position !== index );
+
+/**
+ * What a date filter shows: `year`, `month` or `range`. A range control
+ * makes it a range; otherwise the granularity decides, `year` by default.
+ *
+ * @param {Object}   filter The entry.
+ * @param {Function} modeOf The mode of a control id.
+ * @return {string} `year`, `month` or `range`.
+ */
+export const dateShows = ( filter, modeOf ) => {
+	if ( modeOf( filter.control ) === 'range' ) {
+		return 'range';
+	}
+	return filter.granularity === 'month' ? 'month' : 'year';
+};
+
+/**
+ * The controls a date filter can use for what it shows: range controls for a
+ * range, the others for years and months.
+ *
+ * @param {Array<{label: string, value: string}>} controls The source's controls.
+ * @param {string}                                shows    `year`, `month` or `range`.
+ * @param {Function}                              modeOf   The mode of a control id.
+ * @return {Array<{label: string, value: string}>} The controls.
+ */
+export const dateControls = ( controls, shows, modeOf ) =>
+	controls.filter(
+		( control ) =>
+			( modeOf( control.value ) === 'range' ) === ( shows === 'range' )
+	);
+
+/**
+ * The changes that make a date filter show years, months or a range: the
+ * granularity, and a control that fits when the current one does not.
+ *
+ * @param {Object}                                filter   The entry.
+ * @param {string}                                shows    `year`, `month` or `range`.
+ * @param {Array<{label: string, value: string}>} controls The source's controls.
+ * @param {Function}                              modeOf   The mode of a control id.
+ * @return {Object} Changes for updateFilter().
+ */
+export const showDate = ( filter, shows, controls, modeOf ) => {
+	const fitting = dateControls( controls, shows, modeOf );
+	const control = fitting.some(
+		( option ) => option.value === filter.control
+	)
+		? filter.control
+		: fitting[ 0 ]?.value;
+	return {
+		control,
+		granularity: shows === 'range' ? undefined : shows,
+	};
+};

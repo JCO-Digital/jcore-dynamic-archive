@@ -24,6 +24,7 @@ export const BUILT_IN_MODES: Readonly< Record< string, FilterMode > > =
 		multiselect: 'set',
 		radio: 'single',
 		dropdown: 'single',
+		range: 'range',
 	} );
 
 /**
@@ -238,10 +239,37 @@ export const setSort = (
 ): FilterState => ( { ...filters, [ key ]: value } );
 
 /**
+ * The value of a range control: `{ from, to }` from the inputs marked with
+ * `data-range-end` in the element marked `data-range` around the input that
+ * changed. An empty input gives an empty end.
+ *
+ * @param target The input that changed.
+ * @return The range.
+ */
+const readRange = ( target: Element | null ): Record< string, string > => {
+	const container = target?.closest( '[data-range]' );
+	const inputs = container
+		? Array.from(
+				container.querySelectorAll< HTMLInputElement >(
+					'[data-range-end]'
+				)
+		  )
+		: [ target as HTMLInputElement ].filter( Boolean );
+	return inputs.reduce< Record< string, string > >( ( ends, input ) => {
+		const end = input.getAttribute( 'data-range-end' );
+		if ( end ) {
+			ends[ end ] = input.value ?? '';
+		}
+		return ends;
+	}, {} );
+};
+
+/**
  * Reads what a filter control says about itself: its type, taxonomy and
  * value. A dropdown and a multiselect give their value through the event
- * target (all selected options for a multiple select); every other control
- * carries it in `data-term`.
+ * target (all selected options for a multiple select); an input marked with
+ * `data-range-end` gives the range of its `data-range` container; every other
+ * control carries it in `data-term`.
  *
  * @param event             The event that triggered the change.
  * @param elementAttributes The control element's attributes.
@@ -264,6 +292,14 @@ export const readControl = (
 			);
 		}
 		return { type, name, value, isChild };
+	}
+	if ( attributes[ 'data-range-end' ] !== undefined ) {
+		return {
+			type,
+			name,
+			value: readRange( event.target as Element | null ),
+			isChild,
+		};
 	}
 	return { type, name, value: attributes[ 'data-term' ], isChild };
 };

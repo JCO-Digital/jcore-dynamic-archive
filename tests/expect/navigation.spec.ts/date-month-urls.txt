@@ -1,0 +1,3 @@
+start: /date-filter/
+checkbox month February 2025: /date-filter/?dynamic-archive-month-sort=&dynamic-archive-month-filter[month][0]=2025-02
+checkbox month April 2025: /date-filter/?dynamic-archive-month-sort=&dynamic-archive-month-filter[month][0]=2025-02&dynamic-archive-month-filter[month][1]=2025-04

@@ -12,7 +12,7 @@
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
  *   events 301-310  (post type event, 2024 to 2026, for the author, date and meta filters)
- *   pages  900-916
+ *   pages  900-917
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -358,6 +358,7 @@ $jcore_da_pages = array(
 	array( 914, 'registered-sort', 'Registered sort option', array() ),
 	array( 915, 'author-filter', 'Author filter', array() ),
 	array( 916, 'editor-filters', 'Filters set in the editor', array() ),
+	array( 917, 'date-filter', 'Date filter', array() ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {

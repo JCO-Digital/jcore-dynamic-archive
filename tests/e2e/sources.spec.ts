@@ -104,3 +104,125 @@ test.describe( 'author filter', () => {
 		expect( paramValues( page, filterParam( 'auth', 'author' ) ) ).toEqual( [] );
 	} );
 } );
+
+test.describe( 'date filter', () => {
+	const dates = async ( scope: Locator ) => ( await shown( scope ) ).map( ( post ) => post.date.slice( 0, 10 ) );
+	const postIds = async ( scope: Locator ) => ( await shown( scope ) ).map( ( post ) => post.id );
+
+	test( 'a year radio filters by year and the URL keeps it through reload, back and forward', async ( { page } ) => {
+		const ID = 'year';
+		await open( page, '/date-filter/' );
+		const archive = region( page, ID );
+		const start = page.url();
+		const all = await postIds( archive );
+
+		// The years with published events, newest first; the draft's 2023 is not offered.
+		expect( ( await archive.locator( '.wp-block-jcore-dynamic-archive-filters__radio' ).allTextContents() ).map( ( text ) => text.trim() ) ).toEqual( [ 'Show all', '2026', '2025', '2024' ] );
+
+		await navigateBy( page, ID, () => labelFor( archive, `taxonomy-${ ID }-year-2025` ).click(), () => paramValues( page, filterParam( ID, 'year' ) ).length === 1 );
+		expect( new URL( page.url() ).search ).toBe( `?${ param( ID, 'sort' ) }=&${ param( ID, 'filter' ) }[year][0]=2025` );
+		const in2025 = await dates( archive );
+		expect( in2025.length ).toBeGreaterThan( 0 );
+		for ( const date of in2025 ) {
+			expect( date.startsWith( '2025-' ), date ).toBe( true );
+		}
+		const url2025 = page.url();
+		const ids2025 = await postIds( archive );
+
+		// A radio replaces the year.
+		await navigateBy( page, ID, () => labelFor( archive, `taxonomy-${ ID }-year-2024` ).click(), () => paramValues( page, filterParam( ID, 'year' ) ).join() === '2024' );
+		for ( const date of await dates( archive ) ) {
+			expect( date.startsWith( '2024-' ), date ).toBe( true );
+		}
+		const url2024 = page.url();
+		const ids2024 = await postIds( archive );
+
+		await page.reload( { waitUntil: 'networkidle' } );
+		expect( await postIds( archive ) ).toEqual( ids2024 );
+		await expect( archive.locator( `#taxonomy-${ ID }-year-2024` ) ).toBeChecked();
+
+		await step( page, 'back', url2025, archive, ids2025 );
+		await expect( archive.locator( `#taxonomy-${ ID }-year-2025` ) ).toBeChecked();
+		await step( page, 'back', start, archive, all );
+		await step( page, 'forward', url2025, archive, ids2025 );
+		await step( page, 'forward', url2024, archive, ids2024 );
+	} );
+
+	test( 'month checkboxes filter by any of the chosen months', async ( { page } ) => {
+		const ID = 'month';
+		await open( page, '/date-filter/' );
+		const archive = region( page, ID );
+		const start = page.url();
+		const all = await postIds( archive );
+		expect( ( await archive.locator( '.wp-block-jcore-dynamic-archive-filters__checkbox' ).allTextContents() ).map( ( text ) => text.trim() ) ).toEqual( [ 'April 2025', 'March 2025', 'February 2025', 'January 2025' ] );
+
+		await navigateBy( page, ID, () => labelFor( archive, `taxonomy-${ ID }-month-2025-02` ).click(), () => paramValues( page, filterParam( ID, 'month' ) ).length === 1 );
+		for ( const date of await dates( archive ) ) {
+			expect( date.startsWith( '2025-02-' ), date ).toBe( true );
+		}
+		const febUrl = page.url();
+		const feb = await postIds( archive );
+		await navigateBy( page, ID, () => labelFor( archive, `taxonomy-${ ID }-month-2025-04` ).click(), () => paramValues( page, filterParam( ID, 'month' ) ).length === 2 );
+		expect( paramValues( page, filterParam( ID, 'month' ) ) ).toEqual( [ '2025-02', '2025-04' ] );
+		const both = await dates( archive );
+		// Newest first: April comes before February.
+		expect( both[ 0 ].startsWith( '2025-04-' ), both[ 0 ] ).toBe( true );
+		for ( const date of both ) {
+			expect( /^2025-0[24]-/.test( date ), date ).toBe( true );
+		}
+		const bothIds = await postIds( archive );
+		const bothUrl = page.url();
+
+		await page.reload( { waitUntil: 'networkidle' } );
+		expect( await postIds( archive ) ).toEqual( bothIds );
+		await step( page, 'back', febUrl, archive, feb );
+		await step( page, 'back', start, archive, all );
+		await step( page, 'forward', febUrl, archive, feb );
+		await step( page, 'forward', bothUrl, archive, bothIds );
+	} );
+
+	test( 'a range filters between two dates, both inclusive, and the URL keeps the ends', async ( { page } ) => {
+		const ID = 'range';
+		await open( page, '/date-filter/' );
+		const archive = region( page, ID );
+		const start = page.url();
+		const all = await postIds( archive );
+		const from = archive.locator( `#taxonomy-${ ID }-when-from` );
+		const to = archive.locator( `#taxonomy-${ ID }-when-to` );
+		await expect( from ).toHaveAttribute( 'min', '2024-04-12' );
+		await expect( to ).toHaveAttribute( 'max', '2026-03-21' );
+
+		await navigateBy( page, ID, () => from.fill( '2025-01-01' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 1 );
+		expect( new URL( page.url() ).search ).toBe( `?${ param( ID, 'sort' ) }=&${ param( ID, 'filter' ) }[when][from]=2025-01-01` );
+		for ( const date of await dates( archive ) ) {
+			expect( date >= '2025-01-01', date ).toBe( true );
+		}
+		const fromUrl = page.url();
+		const fromIds = await postIds( archive );
+
+		// Garden day is on 2025-06-15 at 11:00: the end day counts in full.
+		await navigateBy( page, ID, () => to.fill( '2025-06-15' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 2 );
+		expect( new URL( page.url() ).search ).toBe( `?${ param( ID, 'sort' ) }=&${ param( ID, 'filter' ) }[when][from]=2025-01-01&${ param( ID, 'filter' ) }[when][to]=2025-06-15` );
+		const between = await dates( archive );
+		expect( between ).toEqual( [ '2025-06-15', '2025-02-22', '2025-02-08' ] );
+		const rangeUrl = page.url();
+		const rangeIds = await postIds( archive );
+
+		await page.reload( { waitUntil: 'networkidle' } );
+		expect( await postIds( archive ) ).toEqual( rangeIds );
+		await expect( from ).toHaveValue( '2025-01-01' );
+		await expect( to ).toHaveValue( '2025-06-15' );
+
+		await step( page, 'back', fromUrl, archive, fromIds );
+		await expect( to ).toHaveValue( '' );
+		await step( page, 'back', start, archive, all );
+		await expect( from ).toHaveValue( '' );
+		await step( page, 'forward', fromUrl, archive, fromIds );
+		await step( page, 'forward', rangeUrl, archive, rangeIds );
+
+		// Emptying both inputs clears the filter.
+		await navigateBy( page, ID, () => to.fill( '' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 1 );
+		await navigateBy( page, ID, () => from.fill( '' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 0 );
+		expect( await postIds( archive ) ).toEqual( all );
+	} );
+} );

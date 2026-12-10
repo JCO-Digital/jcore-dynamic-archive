@@ -16,7 +16,19 @@ const builtInControlLabels = () => ( {
 	radio: __( 'Radio', 'jcore-dynamic-archive' ),
 	dropdown: __( 'Dropdown', 'jcore-dynamic-archive' ),
 	multiselect: __( 'Multiselect', 'jcore-dynamic-archive' ),
+	range: __( 'Range', 'jcore-dynamic-archive' ),
 } );
+
+/**
+ * Modes of the plugin's own controls, for a page without registry data.
+ */
+const BUILT_IN_MODES = {
+	checkbox: 'toggle',
+	radio: 'single',
+	dropdown: 'single',
+	multiselect: 'set',
+	range: 'range',
+};
 
 /**
  * Labels of the plugin's own sort options, translated with the editor
@@ -74,6 +86,20 @@ export const filterControlOptions = ( source = 'taxonomy' ) => {
 		  )
 		: undefined;
 	return toOptions( entries, builtInControlLabels() );
+};
+
+/**
+ * The mode of a control: `toggle`, `single`, `set` or `range`.
+ *
+ * @param {string} id The control id.
+ * @return {string|undefined} The mode, or undefined for an unknown control.
+ */
+export const controlMode = ( id ) => {
+	const { controls } = registry();
+	const entry = Array.isArray( controls )
+		? controls.find( ( control ) => control.id === id )
+		: undefined;
+	return entry?.mode ?? BUILT_IN_MODES[ id ];
 };
 
 /**

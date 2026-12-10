@@ -14,10 +14,17 @@ import {
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { chevronDown, chevronUp, trash } from '@wordpress/icons';
-import { filterControlOptions, filterSourceOptions } from './registry';
+import {
+	controlMode,
+	filterControlOptions,
+	filterSourceOptions,
+} from './registry';
 import {
 	addFilter,
+	dateControls,
+	dateShows,
 	moveFilter,
+	showDate,
 	removeFilter,
 	updateFilter,
 } from './source-filters';
@@ -44,7 +51,12 @@ const SourceFilter = ( {
 	onMove,
 	onRemove,
 } ) => {
-	const controls = filterControlOptions( filter.source );
+	const sourceControls = filterControlOptions( filter.source );
+	const shows =
+		filter.source === 'date' ? dateShows( filter, controlMode ) : null;
+	const controls = shows
+		? dateControls( sourceControls, shows, controlMode )
+		: sourceControls;
 	return (
 		<VStack
 			className="jcore-source-filter"
@@ -94,6 +106,37 @@ const SourceFilter = ( {
 				}
 				__next40pxDefaultSize
 			/>
+			{ shows && (
+				<SelectControl
+					label={ __( 'Show', 'jcore-dynamic-archive' ) }
+					value={ shows }
+					options={ [
+						{
+							label: __( 'Years', 'jcore-dynamic-archive' ),
+							value: 'year',
+						},
+						{
+							label: __( 'Months', 'jcore-dynamic-archive' ),
+							value: 'month',
+						},
+						{
+							label: __( 'Date range', 'jcore-dynamic-archive' ),
+							value: 'range',
+						},
+					] }
+					onChange={ ( value ) =>
+						onChange(
+							showDate(
+								filter,
+								value,
+								sourceControls,
+								controlMode
+							)
+						)
+					}
+					__next40pxDefaultSize
+				/>
+			) }
 			<SelectControl
 				label={ __( 'Filter type', 'jcore-dynamic-archive' ) }
 				value={ filter.control ?? controls[ 0 ]?.value }

@@ -1,0 +1,4 @@
+start: /date-filter/
+range from 2025-01-01: /date-filter/?dynamic-archive-range-sort=&dynamic-archive-range-filter[when][from]=2025-01-01
+range to 2025-06-15: /date-filter/?dynamic-archive-range-sort=&dynamic-archive-range-filter[when][from]=2025-01-01&dynamic-archive-range-filter[when][to]=2025-06-15
+range from emptied: /date-filter/?dynamic-archive-range-sort=&dynamic-archive-range-filter[when][to]=2025-06-15

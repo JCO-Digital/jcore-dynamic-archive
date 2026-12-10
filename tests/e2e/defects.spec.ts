@@ -265,6 +265,20 @@ test.describe( 'known defects outside the front end', () => {
 			await add();
 			await expect.poll( async () => ( await readFilters() ).map( ( filter: { id: string } ) => filter.id ) ).toEqual( [ 'author-2', 'author', 'author-3' ] );
 
+			// A date filter shows years, months or a range; the filter types follow what it shows.
+			await sidebar.getByLabel( 'Filter source', { exact: true } ).selectOption( 'date' );
+			await sidebar.getByRole( 'button', { name: 'Add filter', exact: true } ).click();
+			const date = entry( 'date' );
+			const controlsOf = () => date.getByLabel( 'Filter type', { exact: true } ).locator( 'option' ).evaluateAll( ( options ) => options.map( ( option ) => ( option as HTMLOptionElement ).value ) );
+			await expect( date.getByLabel( 'Show', { exact: true } ) ).toHaveValue( 'year' );
+			expect( await controlsOf() ).not.toContain( 'range' );
+			await date.getByLabel( 'Show', { exact: true } ).selectOption( 'month' );
+			await date.getByLabel( 'Filter type', { exact: true } ).selectOption( 'radio' );
+			await expect.poll( async () => ( await readFilters() )[ 3 ] ).toEqual( { id: 'date', source: 'date', control: 'radio', granularity: 'month' } );
+			await date.getByLabel( 'Show', { exact: true } ).selectOption( 'range' );
+			await expect.poll( async () => ( await readFilters() )[ 3 ] ).toEqual( { id: 'date', source: 'date', control: 'range' } );
+			expect( await controlsOf() ).toEqual( [ 'range' ] );
+
 			// The saved page shows the two filters in their order with their ids in the URL names.
 			await page.goto( '/editor-filters/' );
 			const filters = page.locator( '.wp-block-jcore-dynamic-archive__filters' );

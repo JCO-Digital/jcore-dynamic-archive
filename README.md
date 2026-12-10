@@ -98,6 +98,7 @@ The archive state lives in the query string, prefixed per block instance as `dyn
 | `…-search`                              | `dynamic-archive-3-search=hello`                |
 | `…-archive-paged`                       | `dynamic-archive-3-archive-paged=2`             |
 | `…-filter[{filter id}][]`               | `dynamic-archive-3-filter[author][0]=3`         |
+| `…-filter[{filter id}][from]`, `[to]`   | `dynamic-archive-3-filter[when][from]=2025-01-01` |
 
 Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynamic_archive_taxonomy_field_type` filter, and change the prefix with `jcore_dynamic_archive_param_prefix`.
 
@@ -108,32 +109,38 @@ default), one entry per filter, in the order they are shown after the taxonomy f
 
 ```json
 [
-	{ "id": "author", "source": "author", "control": "checkbox", "label": "Organiser" }
+	{ "id": "author", "source": "author", "control": "checkbox", "label": "Organiser" },
+	{ "id": "month", "source": "date", "granularity": "month", "control": "dropdown" },
+	{ "id": "when", "source": "date", "control": "range", "label": "When" }
 ]
 ```
 
 | Key | Meaning |
 | --- | --- |
 | `id` | Names the filter in the URL. Letters, digits, `-` and `_`, at most 64 characters, unique within the block (an id that a taxonomy filter of the block or an earlier entry uses is ignored). The editor generates it once and never changes it, because shared links contain it. |
-| `source` | The filter source: `author`, or one a theme registers (see [Registries](#registries)). |
-| `control` | A control the source supports: `checkbox`, `radio`, `dropdown`, `multiselect` or a registered one. Another value falls back to the source's first control. |
+| `source` | The filter source: `author`, `date`, or one a theme registers (see [Registries](#registries)). |
+| `control` | A control the source supports: `checkbox`, `radio`, `dropdown`, `multiselect`, `range` (date filters only) or a registered one. Another value falls back to the source's first control. |
 | `label` | The heading shown above the filter. Optional; the source's name by default. |
+| `granularity` | Date filters with a list control: `year` (default) or `month`. |
 
 In the editor, the block's **Filters** panel lists these entries under **More filters**: pick a
-source and press **Add filter**, then set the label and the filter type, move an entry up or down,
-or remove it. The panel writes the `filters` attribute; the id it shows next to the source is the
+source and press **Add filter**, then set the label and the filter type (for a date filter also
+whether it shows years, months or a date range), move an entry up or down, or remove it. The panel writes the `filters` attribute; the id it shows next to the source is the
 one in the URL.
 
 The values are in `dynamic-archive-{instanceId}-filter[{filter id}][]`, next to the taxonomy
 parameter, which does not change. The URL names only filter ids the block was configured with,
 never a field, column or meta key: a request that names an id the block does not have is ignored,
 and so is a value of the wrong shape (a scalar where a list is expected, a nested array, a named
-key, a value the source cannot have). At most 50 values per filter are read. The front end
-percent-encodes the values of this parameter.
+key, a value the source cannot have). At most 50 values per filter are read. A range takes the
+two named ends `[from]` and `[to]` instead of a list, each a real date as `YYYY-MM-DD`; anything
+else in it is ignored. The front end percent-encodes the values of this parameter.
 
 | Source | Offers | Filters by | URL values |
 | --- | --- | --- | --- |
 | `author` | The users with published posts of the block's post type, by display name | `author__in` | User ids: `filter[author][0]=3` |
+| `date` (`year`, `month`) | The years or months with published posts of the post type, newest first; months are labelled in the site language (`February 2025`) | `date_query` on `post_date`, any of the chosen years or months | `filter[year][0]=2025`, `filter[month][0]=2025-02` |
+| `date` with a range control | Two date inputs (`From`, `To`), limited to the dates of the first and the last post | `date_query` on `post_date`, both ends inclusive (the `to` day counts in full); either end may be empty | `filter[when][from]=2025-01-01&filter[when][to]=2025-06-30` |
 
 In faceted mode (`jcore_dynamic_archive_taxonomies_filter_query_aware`) these filters narrow and
 are narrowed like taxonomy filters: each offers only the values of the posts that match the other
@@ -153,7 +160,13 @@ the raw value), plus `param` (`filter`) and `source`. The front end writes a con
 the parameter its entry names. A theme that overrides `filters.twig`, `filter-content.twig` or a
 control template keeps showing these filters as long as its copy prints `term.type`, the term
 value and the label the way the plugin's templates do; a copy that hard-codes taxonomy markup
-simply does not get the new sources in that control.
+simply does not get the new sources in that control. The range control is drawn by its own
+template, `partials/filters/filter-range.twig`, found the same way as the others: a theme whose
+`filter-content.twig` predates it still shows it if its copy includes control templates by
+`term.filterType` as the plugin's does, and shows nothing for a range filter otherwise. A custom
+range template marks its two inputs with `data-range-end="from"` and `"to"` inside an element
+with `data-range`, and binds `actions.filterChange` on them; the front end reads both ends from
+there.
 
 ## Hooks
 
@@ -212,8 +225,8 @@ The action `jcore_dynamic_archive_register` fires once, on `init` (priority 20),
 
 | Registry | Holds | Built in |
 | --- | --- | --- |
-| `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy` |
-| `$registry->controls()` | `Filters\Filter_Control( id, label, mode, template )`: how a filter is shown. `mode` is `toggle`, `single`, `set` or `range`; the front end applies values in that mode, so a control needs no JavaScript of its own. | `checkbox`, `radio`, `dropdown`, `multiselect` |
+| `$registry->filter_sources()` | `Filters\Filter_Source` objects: what a filter filters by. `sanitize()` reads the request value, `apply()` narrows the `WP_Query` args, `options()` builds the template data (it gets the query without the filter's own values, for faceted options). | `taxonomy`, `author`, `date` |
+| `$registry->controls()` | `Filters\Filter_Control( id, label, mode, template )`: how a filter is shown. `mode` is `toggle`, `single`, `set` or `range`; the front end applies values in that mode, so a control needs no JavaScript of its own. | `checkbox`, `radio`, `dropdown`, `multiselect`, `range` |
 | `$registry->sort()` | `Sort\Sort_Option( id, label, apply )`: a value of the sort parameter, its label, and a function that takes the `WP_Query` args and returns them sorted. | `date-DESC`, `date-ASC`, `title-ASC`, `title-DESC`; `tax:{taxonomy}-ASC` and `-DESC` are generated for the post type's taxonomies |
 
 The block editor lists the registered controls in the filter type selectors and the registered sort
@@ -224,7 +237,7 @@ they are translated when they are shown.
 A control's template is rendered once per term with `term` and `taxonomy`, like the checkbox
 template. It marks its element with `data-taxonomy`, `data-term` and `data-filter-type="{id}"` and
 binds `actions.filterChange`. A template path that starts with `dynamic-archive/` is also looked up
-without that prefix, as the plugin's own are. The plugin's four controls can get another template
+without that prefix, as the plugin's own are. The plugin's own controls can get another template
 this way, but keep their mode.
 
 ```php

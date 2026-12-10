@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The filter controls, by id: the plugin's checkbox, radio, dropdown and multiselect, and any
- * a theme registers on `jcore_dynamic_archive_register`.
+ * The filter controls, by id: the plugin's checkbox, radio, dropdown, multiselect and range (two
+ * date inputs, for date filters), and any a theme registers on `jcore_dynamic_archive_register`.
  */
 final class Control_Registry {
 
@@ -25,6 +25,7 @@ final class Control_Registry {
 		'radio'       => 'single',
 		'dropdown'    => 'single',
 		'multiselect' => 'set',
+		'range'       => 'range',
 	);
 
 	/**
@@ -35,7 +36,8 @@ final class Control_Registry {
 	private array $controls = array();
 
 	/**
-	 * A registry with the plugin's four controls and their 1.1 templates.
+	 * A registry with the plugin's controls: the four of 1.1 with their 1.1 templates, and the
+	 * range control.
 	 *
 	 * @return self
 	 */
@@ -45,6 +47,7 @@ final class Control_Registry {
 			'radio'       => static fn() => __( 'Radio', 'jcore-dynamic-archive' ),
 			'dropdown'    => static fn() => __( 'Dropdown', 'jcore-dynamic-archive' ),
 			'multiselect' => static fn() => __( 'Multiselect', 'jcore-dynamic-archive' ),
+			'range'       => static fn() => __( 'Range', 'jcore-dynamic-archive' ),
 		);
 
 		$registry = new self();

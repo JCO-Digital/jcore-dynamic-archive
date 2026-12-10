@@ -32,6 +32,14 @@
 	display: inline-block;
 }
 
+/* Date range: two labelled date inputs in a row */
+.wp-block-jcore-dynamic-archive-filters__range {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
 /* Sort Dropdown */
 .wp-block-jcore-dynamic-archive__filters__sort select {
 	padding: 8px 12px;

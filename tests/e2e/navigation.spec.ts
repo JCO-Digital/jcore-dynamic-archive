@@ -250,6 +250,44 @@ const flows: { name: string; path: string; instanceId: string; steps: Step[] }[]
 			{ label: 'checkbox tag Alpha', act: ( page ) => labelFor( region( page, 'authf' ), 'taxonomy-authf-post_tag-20' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
 		],
 	},
+	{
+		name: 'date-year',
+		path: '/date-filter/',
+		instanceId: 'year',
+		steps: [
+			{ label: 'radio year 2025', act: ( page ) => labelFor( region( page, 'year' ), 'taxonomy-year-year-2025' ).click(), until: ( url ) => url.search.includes( '[year][0]=2025' ) },
+			{ label: 'page 2', act: ( page ) => region( page, 'year' ).locator( '[data-page="2"]' ).click(), until: ( url ) => url.search.includes( 'archive-paged=2' ) },
+			{ label: 'radio Show all', act: ( page ) => labelFor( region( page, 'year' ), 'taxonomy-year-year-' ).click(), until: ( url ) => ! url.search.includes( '[year]' ) },
+		],
+	},
+	{
+		name: 'date-month',
+		path: '/date-filter/',
+		instanceId: 'month',
+		steps: [
+			{ label: 'checkbox month February 2025', act: ( page ) => labelFor( region( page, 'month' ), 'taxonomy-month-month-2025-02' ).click(), until: ( url ) => url.search.includes( '[month][0]' ) },
+			{ label: 'checkbox month April 2025', act: ( page ) => labelFor( region( page, 'month' ), 'taxonomy-month-month-2025-04' ).click(), until: ( url ) => url.search.includes( '[month][1]' ) },
+		],
+	},
+	{
+		name: 'date-range',
+		path: '/date-filter/',
+		instanceId: 'range',
+		steps: [
+			{ label: 'range from 2025-01-01', act: ( page ) => region( page, 'range' ).locator( '#taxonomy-range-when-from' ).fill( '2025-01-01' ), until: ( url ) => url.search.includes( '[when][from]' ) },
+			{ label: 'range to 2025-06-15', act: ( page ) => region( page, 'range' ).locator( '#taxonomy-range-when-to' ).fill( '2025-06-15' ), until: ( url ) => url.search.includes( '[when][to]' ) },
+			{ label: 'range from emptied', act: ( page ) => region( page, 'range' ).locator( '#taxonomy-range-when-from' ).fill( '' ), until: ( url ) => ! url.search.includes( '[when][from]' ) },
+		],
+	},
+	{
+		name: 'date-faceted',
+		path: '/date-filter/',
+		instanceId: 'datef',
+		steps: [
+			{ label: 'dropdown month January 2025', act: ( page ) => region( page, 'datef' ).locator( 'select[class*="taxonomy-type-month__dropdown"]' ).selectOption( '2025-01' ), until: ( url ) => url.search.includes( '[month]' ) },
+			{ label: 'checkbox tag Delta', act: ( page ) => labelFor( region( page, 'datef' ), 'taxonomy-datef-post_tag-23' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
+		],
+	},
 ];
 
 test.describe( 'navigation equals server render', () => {

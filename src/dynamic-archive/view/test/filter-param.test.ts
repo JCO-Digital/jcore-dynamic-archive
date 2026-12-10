@@ -4,6 +4,7 @@
  * next to the unchanged taxonomy parameter. New in 1.2; the taxonomy URLs in
  * url-state.test.ts stay as 1.1 wrote them.
  */
+import { readControl } from '../filters';
 import { filterUrl, sortUrl } from './helpers';
 
 const mix = 'dynamic-archive-mix';
@@ -199,5 +200,147 @@ describe( 'filter parameter URLs', () => {
 		).toMatchInlineSnapshot(
 			`"/mixed-filters/?dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-sort=title-ASC"`
 		);
+	} );
+
+	it( 'writes a date range with named ends and drops the page (date-filter: range)', () => {
+		const range = 'dynamic-archive-range';
+		expect(
+			filterUrl( {
+				href: `/date-filter/?${ range }-sort=&${ range }-archive-paged=2`,
+				prefix: range,
+				filters: {
+					[ `${ range }-taxonomy` ]: [],
+					[ `${ range }-sort` ]: '',
+					[ `${ range }-filter` ]: [],
+				},
+				type: 'range',
+				taxonomy: 'when',
+				value: { from: '2025-01-01', to: '' },
+				paramName: 'filter',
+			} )
+		).toMatchInlineSnapshot( `
+{
+  "filters": {
+    "dynamic-archive-range-filter": {
+      "Array": [],
+      "when": {
+        "from": "2025-01-01",
+      },
+    },
+    "dynamic-archive-range-sort": "",
+    "dynamic-archive-range-taxonomy": [],
+  },
+  "url": "/date-filter/?dynamic-archive-range-sort=&dynamic-archive-range-filter[when][from]=2025-01-01",
+}
+` );
+	} );
+
+	it( 'replaces both ends of a range, and clears the range when both inputs are empty', () => {
+		const range = 'dynamic-archive-range';
+		const filters = {
+			[ `${ range }-sort` ]: '',
+			[ `${ range }-filter` ]: {
+				when: { from: '2025-01-01', to: '2025-06-30' },
+			},
+		};
+		const href = `/date-filter/?${ range }-sort=&${ range }-filter[when][from]=2025-01-01&${ range }-filter[when][to]=2025-06-30`;
+		expect(
+			filterUrl( {
+				href,
+				prefix: range,
+				filters,
+				type: 'range',
+				taxonomy: 'when',
+				value: { from: '2024-09-01', to: '2025-06-30' },
+				paramName: 'filter',
+			} ).url
+		).toMatchInlineSnapshot(
+			`"/date-filter/?dynamic-archive-range-sort=&dynamic-archive-range-filter[when][from]=2024-09-01&dynamic-archive-range-filter[when][to]=2025-06-30"`
+		);
+		expect(
+			filterUrl( {
+				href,
+				prefix: range,
+				filters,
+				type: 'range',
+				taxonomy: 'when',
+				value: { from: '', to: '' },
+				paramName: 'filter',
+			} ).url
+		).toMatchInlineSnapshot(
+			`"/date-filter/?dynamic-archive-range-sort="`
+		);
+	} );
+
+	it( 'keeps a range next to list filters, taxonomy, sort and search in one URL', () => {
+		expect(
+			filterUrl( {
+				href: `/mixed-filters/?${ mix }-taxonomy[category][0]=13&${ mix }-sort=title-ASC&${ mix }-search=notes&${ mix }-filter[author][0]=3`,
+				prefix: mix,
+				filters: {
+					[ `${ mix }-taxonomy` ]: { category: [ '13' ] },
+					[ `${ mix }-sort` ]: 'title-ASC',
+					[ `${ mix }-search` ]: 'notes',
+					[ `${ mix }-filter` ]: { author: [ '3' ] },
+				},
+				type: 'range',
+				taxonomy: 'when',
+				value: { from: '', to: '2025-12-31' },
+				paramName: 'filter',
+			} ).url
+		).toMatchInlineSnapshot(
+			`"/mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=title-ASC&dynamic-archive-mix-search=notes&dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-filter[when][to]=2025-12-31"`
+		);
+	} );
+} );
+
+describe( 'reading a range control', () => {
+	/**
+	 * A range control as filter-range.twig prints it.
+	 *
+	 * @param from The value of the first input.
+	 * @param to   The value of the second input.
+	 * @return The two inputs.
+	 */
+	const rangeControl = ( from: string, to: string ) => {
+		document.body.innerHTML = `
+			<div data-range>
+				<input type="date" data-range-end="from" data-taxonomy="when" data-filter-type="range" value="${ from }">
+				<input type="date" data-range-end="to" data-taxonomy="when" data-filter-type="range" value="${ to }">
+			</div>`;
+		return Array.from(
+			document.querySelectorAll< HTMLInputElement >( 'input' )
+		);
+	};
+	const attributesOf = ( input: HTMLInputElement ) =>
+		Object.fromEntries(
+			input
+				.getAttributeNames()
+				.map( ( name ) => [ name, input.getAttribute( name ) ] )
+		);
+	const changeOn = ( input: HTMLInputElement ) => {
+		const event = new Event( 'change' );
+		Object.defineProperty( event, 'target', { value: input } );
+		return readControl( event, attributesOf( input ) );
+	};
+
+	it( 'reads both ends from either input', () => {
+		const [ from, to ] = rangeControl( '2025-01-01', '2025-06-30' );
+		const expected = {
+			type: 'range',
+			name: 'when',
+			value: { from: '2025-01-01', to: '2025-06-30' },
+			isChild: undefined,
+		};
+		expect( changeOn( from ) ).toEqual( expected );
+		expect( changeOn( to ) ).toEqual( expected );
+	} );
+
+	it( 'gives an empty end for an empty input', () => {
+		const [ from ] = rangeControl( '', '2025-06-30' );
+		expect( changeOn( from ).value ).toEqual( {
+			from: '',
+			to: '2025-06-30',
+		} );
 	} );
 } );

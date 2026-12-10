@@ -5,6 +5,9 @@
 import {
 	addFilter,
 	createFilterId,
+	dateControls,
+	dateShows,
+	showDate,
 	moveFilter,
 	removeFilter,
 	updateFilter,
@@ -66,5 +69,50 @@ describe( 'the filters attribute', () => {
 		] );
 		// A new entry does not reuse an id that is still there.
 		expect( addFilter( removed, 'author' )[ 1 ].id ).toBe( 'author' );
+	} );
+} );
+
+describe( 'date filters', () => {
+	const modes = {
+		checkbox: 'toggle',
+		radio: 'single',
+		range: 'range',
+	};
+	const modeOf = ( id ) => modes[ id ];
+	const controls = [
+		{ label: 'Checkbox', value: 'checkbox' },
+		{ label: 'Radio', value: 'radio' },
+		{ label: 'Range', value: 'range' },
+	];
+
+	it( 'shows years by default, months by granularity, a range by control', () => {
+		expect( dateShows( { control: 'checkbox' }, modeOf ) ).toBe( 'year' );
+		expect(
+			dateShows( { control: 'radio', granularity: 'month' }, modeOf )
+		).toBe( 'month' );
+		expect(
+			dateShows( { control: 'range', granularity: 'month' }, modeOf )
+		).toBe( 'range' );
+	} );
+
+	it( 'offers range controls only for a range', () => {
+		expect(
+			dateControls( controls, 'range', modeOf ).map( ( c ) => c.value )
+		).toEqual( [ 'range' ] );
+		expect(
+			dateControls( controls, 'month', modeOf ).map( ( c ) => c.value )
+		).toEqual( [ 'checkbox', 'radio' ] );
+	} );
+
+	it( 'switches the control only when it does not fit', () => {
+		expect(
+			showDate( { control: 'radio' }, 'month', controls, modeOf )
+		).toEqual( { control: 'radio', granularity: 'month' } );
+		expect(
+			showDate( { control: 'radio' }, 'range', controls, modeOf )
+		).toEqual( { control: 'range', granularity: undefined } );
+		expect(
+			showDate( { control: 'range' }, 'year', controls, modeOf )
+		).toEqual( { control: 'checkbox', granularity: 'year' } );
 	} );
 } );
