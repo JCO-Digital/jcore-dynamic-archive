@@ -426,4 +426,4 @@ WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin do
 
 = 1.2.0 =
 
-Requires WordPress 7.0 and PHP 8.2. Parent terms that have no posts of their own appear again in faceted filters and in filters limited to the terms a post type uses. On multisite, a block without its own posts-per-page number uses that site's reading setting. Nothing else changes for visitors or editors.
+Requires WordPress 7.0 and PHP 8.2. Parent terms with no posts of their own appear again in faceted and term-usage filters. On multisite, a block without a posts-per-page number uses that site's reading setting. Existing blocks otherwise work as before.
