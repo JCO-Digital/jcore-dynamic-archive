@@ -7,6 +7,7 @@
 
 namespace Jcore\DynamicArchive\Sort;
 
+use Jcore\DynamicArchive\Filters\Taxonomy_Source;
 use Jcore\DynamicArchive\Query\Sorting;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -94,13 +95,19 @@ final class Sort_Registry {
 	 * The generated options for the taxonomies of a post type: `tax:{taxonomy}-ASC` labelled
 	 * "{label} ↑" and `tax:{taxonomy}-DESC` labelled "{label} ↓", per taxonomy.
 	 *
-	 * @param mixed $post_type The post type.
+	 * Only taxonomies a block may use get one (see Taxonomy_Source::is_allowed()).
+	 *
+	 * @param mixed $post_type  The post type.
+	 * @param array $attributes The block attributes; empty where they are not known.
 	 *
 	 * @return array<string, Sort_Option>
 	 */
-	public function taxonomy_options( mixed $post_type ): array {
+	public function taxonomy_options( mixed $post_type, array $attributes = array() ): array {
 		$options = array();
 		foreach ( get_object_taxonomies( $post_type, 'objects' ) as $taxonomy ) {
+			if ( ! Taxonomy_Source::is_allowed( $taxonomy->name, $attributes ) ) {
+				continue;
+			}
 			$arrows = array(
 				'ASC'  => ' ↑',
 				'DESC' => ' ↓',

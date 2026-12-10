@@ -29,6 +29,7 @@ const SLUG_MODE_META     = '_jcore_da_fixture_slug_mode';
 const FACETED_MODE_META  = '_jcore_da_fixture_faceted';
 const TERM_USAGE_META    = '_jcore_da_fixture_term_usage';
 const FACETED_BLOCK_CLASS = 'is-fixture-faceted';
+const INTERNAL_BLOCK_CLASS = 'is-fixture-internal-allowed';
 const OVERRIDE_PREFIX    = '/override-';
 const OVERRIDE_THEME     = 'jcore-da-fixture-override';
 const EXPECT_HEADER      = 'HTTP_X_JCORE_DA_EXPECT';
@@ -95,6 +96,17 @@ add_action(
 				'public'       => true,
 				'hierarchical' => true,
 				'show_in_rest' => true,
+			)
+		);
+		// Not public: a block may use it only where a theme allows it (INTERNAL_BLOCK_CLASS).
+		register_taxonomy(
+			'fixture_internal',
+			array( 'post' ),
+			array(
+				'label'        => 'Internal labels',
+				'public'       => false,
+				'show_ui'      => true,
+				'show_in_rest' => false,
 			)
 		);
 		register_taxonomy(
@@ -202,6 +214,19 @@ add_filter(
 	},
 	10,
 	2
+);
+
+/*
+ * The taxonomy that is not public, allowed for a block with the class INTERNAL_BLOCK_CLASS.
+ */
+add_filter(
+	'jcore_dynamic_archive_filterable_taxonomy',
+	static function ( $allowed, $taxonomy, $attributes ) {
+		$class_name = is_array( $attributes ) && is_string( $attributes['className'] ?? null ) ? $attributes['className'] : '';
+		return 'fixture_internal' === $taxonomy && in_array( INTERNAL_BLOCK_CLASS, explode( ' ', $class_name ), true ) ? true : $allowed;
+	},
+	10,
+	3
 );
 
 /*

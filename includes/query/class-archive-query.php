@@ -9,6 +9,7 @@ namespace Jcore\DynamicArchive\Query;
 
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
+use Jcore\DynamicArchive\Filters\Taxonomy_Source;
 use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
@@ -202,7 +203,7 @@ final class Archive_Query {
 			if ( ! empty( $forced_terms ) ) {
 				foreach ( $forced_terms as $taxonomy => $term ) {
 					$term = array_map( 'absint', $term );
-					if ( empty( $term ) ) {
+					if ( empty( $term ) || ! Taxonomy_Source::is_allowed( $taxonomy, $attributes ) ) {
 						continue;
 					}
 					$args['tax_query'][] = array(

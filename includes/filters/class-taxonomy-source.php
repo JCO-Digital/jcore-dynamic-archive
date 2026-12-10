@@ -70,6 +70,33 @@ final class Taxonomy_Source implements Filter_Source {
 	}
 
 	/**
+	 * Whether a block may list, filter or sort by a taxonomy: by default only a publicly
+	 * queryable one, whose terms a visitor can browse anyway.
+	 *
+	 * @param mixed $taxonomy   The taxonomy name.
+	 * @param array $attributes The block attributes; empty where they are not known.
+	 *
+	 * @return bool
+	 */
+	public static function is_allowed( mixed $taxonomy, array $attributes ): bool {
+		$object = is_string( $taxonomy ) && '' !== $taxonomy ? get_taxonomy( $taxonomy ) : false;
+		if ( ! $object ) {
+			return false;
+		}
+
+		/**
+		 * Filters whether the plugin's blocks may list, filter or sort by a taxonomy. By default
+		 * only publicly queryable taxonomies may; return true to allow another one on purpose.
+		 *
+		 * @param bool   $allowed    Whether the taxonomy may be used. Default: whether it is
+		 *                           publicly queryable.
+		 * @param string $taxonomy   The taxonomy name.
+		 * @param array  $attributes The block attributes; empty where they are not known.
+		 */
+		return (bool) apply_filters( 'jcore_dynamic_archive_filterable_taxonomy', (bool) $object->publicly_queryable, $object->name, $attributes );
+	}
+
+	/**
 	 * The requested terms of one taxonomy, as given (ids, or slugs in slug mode).
 	 *
 	 * @param mixed         $raw    The request value.
@@ -102,6 +129,9 @@ final class Taxonomy_Source implements Filter_Source {
 		$attributes     = $block->attributes();
 		$taxonomy       = $filter->key;
 		$active_filters = $values;
+		if ( ! self::is_allowed( $taxonomy, $attributes ) ) {
+			return $args;
+		}
 
 		if ( $block->taxonomy_field_type() === 'slug' ) {
 			$active_filters = self::slugs_to_ids( $active_filters, $taxonomy );
@@ -156,8 +186,9 @@ final class Taxonomy_Source implements Filter_Source {
 	 * @param Filter_Config  $filter  The filter.
 	 * @param Option_Context $context The request, the block and its query.
 	 *
-	 * @return array The `taxonomies_filter` entry, or an empty array for an unknown taxonomy and
-	 *               for a query aware filter with no terms left.
+	 * @return array The `taxonomies_filter` entry, or an empty array for an unknown taxonomy, a
+	 *               taxonomy that is not allowed (see is_allowed()) and a query aware filter with
+	 *               no terms left.
 	 */
 	public function options( Filter_Config $filter, Option_Context $context ): array {
 		$attributes         = $context->attributes();
@@ -168,7 +199,7 @@ final class Taxonomy_Source implements Filter_Source {
 
 		$tax_object   = get_taxonomy( $taxonomy );
 		$forced_terms = Arrays::get( $attributes, array( 'forcedCategories', $taxonomy ), array() );
-		if ( ! $tax_object ) {
+		if ( ! $tax_object || ! self::is_allowed( $taxonomy, $attributes ) ) {
 			return array();
 		}
 

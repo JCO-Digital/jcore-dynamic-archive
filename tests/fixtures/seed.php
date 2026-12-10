@@ -9,7 +9,8 @@
  * Fixed id ranges (the snapshots depend on them, change them only together with the snapshots):
  *   users  2-7      (the installer creates admin as 1; 5 only has a draft event; 6 is a
  *                   subscriber and 7 an editor, for the preview tests)
- *   terms  10-43    (inserted with explicit ids, see fixture_term())
+ *   terms  10-43    (inserted with explicit ids, see fixture_term()); 50 in fixture_internal,
+ *                   a taxonomy that is not public, on the even posts
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
  *   events 301-311  (post type event, 2024 to 2026, for the author, date and meta filters; 310 is
@@ -226,6 +227,7 @@ $jcore_da_terms = array(
 	array( 41, 'material', 'Steel', 'steel', 0 ),
 	array( 42, 'material', 'Glass', 'glass', 0 ),
 	array( 43, 'material', 'Paper', 'paper', 0 ),
+	array( 50, 'fixture_internal', 'Internal memo', 'internal-memo', 0 ),
 );
 foreach ( $jcore_da_terms as [ $term_id, $taxonomy, $name, $slug, $parent ] ) {
 	jcore_da_fixture_term( $term_id, $taxonomy, $name, $slug, $parent );
@@ -265,10 +267,11 @@ for ( $i = 1; $i <= 30; $i++ ) {
 			'post_author'  => 2 + ( $i % 3 ),
 		),
 		array(
-			'category' => $categories,
-			'post_tag' => $tags,
-			'topic'    => array( array( 31 ), array( 32 ), array( 34 ), array( 35 ) )[ $i % 4 ],
-			'material' => 0 === $i % 3 ? array() : array( 40 + ( $i % 4 ) ),
+			'category'         => $categories,
+			'post_tag'         => $tags,
+			'topic'            => array( array( 31 ), array( 32 ), array( 34 ), array( 35 ) )[ $i % 4 ],
+			'material'         => 0 === $i % 3 ? array() : array( 40 + ( $i % 4 ) ),
+			'fixture_internal' => 0 === $i % 2 ? array( 50 ) : array(),
 		),
 		array(
 			'fixture_rating' => ( ( $i * 37 ) % 5 ) + 1,

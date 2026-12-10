@@ -8,6 +8,7 @@
 namespace Jcore\DynamicArchive\Query;
 
 use Jcore\DynamicArchive\Arrays;
+use Jcore\DynamicArchive\Filters\Taxonomy_Source;
 use Jcore\DynamicArchive\Request\Page_Context;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -70,7 +71,7 @@ final class Latest_Posts_Query {
 		if ( ! empty( $taxonomies_filter ) && ! $attributes['related'] ) {
 			$args['tax_query'] = $args['tax_query'] ?? array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The terms the block is set to list.
 			foreach ( $taxonomies_filter as $slug => $terms ) {
-				if ( empty( $terms ) ) {
+				if ( empty( $terms ) || ! Taxonomy_Source::is_allowed( $slug, $attributes ) ) {
 					continue;
 				}
 				$args['tax_query'][] = array(

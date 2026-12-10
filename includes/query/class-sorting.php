@@ -7,6 +7,7 @@
 
 namespace Jcore\DynamicArchive\Query;
 
+use Jcore\DynamicArchive\Filters\Taxonomy_Source;
 use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Request_State;
 use Jcore\DynamicArchive\Sort\Sort_Registry;
@@ -50,6 +51,11 @@ final class Sorting {
 			$args['order']   = strtoupper( $order ) === 'ASC' ? 'ASC' : 'DESC';
 			$orderby         = $request->orderby( (string) ( $attributes['orderBy'] ?? 'post_date' ) );
 			$args['orderby'] = in_array( $orderby, self::ALLOWED_ORDER_BY, true ) ? $orderby : 'post_date';
+		}
+
+		// A taxonomy sort only by a taxonomy the block may use; the date order stays.
+		if ( isset( $args['jcore_dynamic_archive_sort_taxonomy'] ) && ! Taxonomy_Source::is_allowed( $args['jcore_dynamic_archive_sort_taxonomy'], $attributes ) ) {
+			unset( $args['jcore_dynamic_archive_sort_taxonomy'], $args['jcore_dynamic_archive_sort_order'] );
 		}
 
 		// Ensure orderby values are compatible with WP_Query.
@@ -119,7 +125,7 @@ final class Sorting {
 		}
 
 		// Add taxonomies.
-		foreach ( $sorts->taxonomy_options( $attributes['postType'] ) as $id => $option ) {
+		foreach ( $sorts->taxonomy_options( $attributes['postType'], $attributes ) as $id => $option ) {
 			$all_options[ $id ] = $option->label();
 		}
 
