@@ -23,6 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Taxonomy_Source implements Filter_Source {
 
 	/**
+	 * The most values of one taxonomy filter a request may name; the rest are ignored.
+	 */
+	public const MAX_VALUES = 50;
+
+	/**
 	 * Creates the source.
 	 *
 	 * @param Control_Registry $controls The registered controls, for controls().
@@ -76,8 +81,9 @@ final class Taxonomy_Source implements Filter_Source {
 		if ( empty( $raw ) ) {
 			return array();
 		}
+		$values = is_array( $raw ) ? $raw : array( $raw );
 
-		return is_array( $raw ) ? $raw : array( $raw );
+		return array_slice( $values, 0, self::MAX_VALUES, true );
 	}
 
 	/**
@@ -178,10 +184,7 @@ final class Taxonomy_Source implements Filter_Source {
 		$forced_terms = array_map( 'absint', $forced_terms );
 		$has_forced   = count( $forced_terms ) > 0;
 
-		$active_filters = $context->raw_value( $filter );
-		if ( ! is_array( $active_filters ) ) {
-			$active_filters = array( $active_filters );
-		}
+		$active_filters = $this->sanitize( $context->raw_value( $filter ), $filter );
 
 		if ( $context->config->taxonomy_field_type() === 'slug' ) {
 			$active_filters = self::slugs_to_ids( $active_filters, $taxonomy );
