@@ -196,7 +196,15 @@ final class Archive_View {
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
-		return wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+		// Opt-in: the rendered template may come from the object cache (see Output_Cache).
+		$html = Output_Cache::remember(
+			self::TEMPLATE,
+			$context,
+			$attributes,
+			fn() => $this->engine->render( self::TEMPLATE, $context )
+		);
+
+		return wp_interactivity_process_directives( $html );
 	}
 
 	/**
