@@ -7,11 +7,14 @@
  * so every WordPress version gets byte-identical content and the expect snapshots can be shared.
  *
  * Fixed id ranges (the snapshots depend on them, change them only together with the snapshots):
- *   users  2-5      (the installer creates admin as 1; 5 only has a draft event)
+ *   users  2-7      (the installer creates admin as 1; 5 only has a draft event; 6 is a
+ *                   subscriber and 7 an editor, for the preview tests)
  *   terms  10-43    (inserted with explicit ids, see fixture_term())
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
- *   events 301-310  (post type event, 2024 to 2026, for the author, date and meta filters)
+ *   events 301-311  (post type event, 2024 to 2026, for the author, date and meta filters; 310 is
+ *                   a draft and 311 private, which no list may show)
+ *   notes  401      (post type fixture_note, which is not public)
  *   pages  900-921
  *
  * @package Jcore\DynamicArchive\Tests
@@ -162,6 +165,30 @@ foreach ( $jcore_da_authors as $expected_id => [ $login, $display_name ] ) {
 			'nickname'        => $display_name,
 			'user_nicename'   => $login,
 			'role'            => 'author',
+			'user_registered' => '2024-01-01 00:00:00',
+		)
+	);
+	if ( is_wp_error( $user_id ) || (int) $user_id !== $expected_id ) {
+		jcore_da_fixture_fail( "user $login did not get id $expected_id" );
+	}
+}
+
+// The preview tests log in as these two, so their logins never overlap with the admin logins of
+// the other editor tests: a subscriber, who cannot edit posts, and an editor.
+$jcore_da_preview_users = array(
+	6 => array( 'sam', 'Sam Fixture', 'subscriber' ),
+	7 => array( 'eve', 'Eve Fixture', 'editor' ),
+);
+foreach ( $jcore_da_preview_users as $expected_id => [ $login, $display_name, $role ] ) {
+	$user_id = wp_insert_user(
+		array(
+			'user_login'      => $login,
+			'user_pass'       => 'fixture-password',
+			'user_email'      => $login . '@example.test',
+			'display_name'    => $display_name,
+			'nickname'        => $display_name,
+			'user_nicename'   => $login,
+			'role'            => $role,
 			'user_registered' => '2024-01-01 00:00:00',
 		)
 	);
@@ -323,6 +350,7 @@ $jcore_da_events = array(
 	array( 308, 'new-year-walk', 'New year walk', '2026-01-01 13:00:00', 3, 'publish', array( 'event_city' => 'Eastvale' ) ),
 	array( 309, 'craft-fair', 'Craft fair', '2026-03-21 10:00:00', 2, 'publish', array() ),
 	array( 310, 'draft-gala', 'Draft gala', '2023-05-05 19:00:00', 5, 'draft', array( 'event_city' => 'Hidden' ) ),
+	array( 311, 'private-briefing', 'Private briefing', '2025-05-05 09:00:00', 2, 'private', array() ),
 );
 foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $status, $event_meta ] ) {
 	jcore_da_fixture_post(
@@ -345,6 +373,21 @@ foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $statu
 // one on 306. Filtering by 307's other value still finds it.
 add_post_meta( 307, 'event_city', '<b>Bold</b> town' );
 add_post_meta( 306, 'event_city', array( 'not', 'a', 'string' ) );
+
+/*
+ * A published post of a post type that is not public: no block, and no preview, may list it.
+ */
+jcore_da_fixture_post(
+	array(
+		'import_id'    => 401,
+		'post_type'    => 'fixture_note',
+		'post_title'   => 'Secret note',
+		'post_name'    => 'secret-note',
+		'post_content' => "<!-- wp:paragraph -->\n<p>Fixture note that is not public.</p>\n<!-- /wp:paragraph -->",
+		'post_date'    => '2025-03-03 10:00:00',
+		'post_author'  => 1,
+	)
+);
 
 /*
  * Fixture pages. Block markup lives in tests/fixtures/pages/<slug>.html. Meta switches the test

@@ -167,3 +167,122 @@ export const prefixParams = (
 			value,
 		] )
 	);
+
+/**
+ * The filter state of one block as the server's `Request_State::from_array()`
+ * takes it: what the block reads from the query string on the front end. The
+ * editor preview sends it to the preview route.
+ */
+export interface RequestState {
+	/** Values per taxonomy (`…-taxonomy`). */
+	taxonomy?: Record< string, string[] >;
+	/** Values per filter of the `filters` attribute (`…-filter`). */
+	filter?: Record< string, string[] | Record< string, string > >;
+	sort?: string;
+	search?: string;
+	order?: string;
+	orderby?: string;
+	/** `…-archive-paged`. */
+	page?: number;
+}
+
+const isRecord = ( value: unknown ): value is Record< string, unknown > =>
+	!! value && typeof value === 'object' && ! Array.isArray( value );
+
+/**
+ * A group of filter values, in the shapes the server accepts: per filter a
+ * list of strings, or (`range`) the named ends. Anything else is left out, as
+ * the server leaves out values it cannot use.
+ *
+ * @param group     The parsed group.
+ * @param allowEnds Whether `{ from, to }` ranges are allowed.
+ * @return The values by filter.
+ */
+const valuesOf = (
+	group: unknown,
+	allowEnds: boolean
+): Record< string, string[] | Record< string, string > > => {
+	const values: Record< string, string[] | Record< string, string > > = {};
+	if ( ! isRecord( group ) && ! Array.isArray( group ) ) {
+		return values;
+	}
+	Object.entries( group ).forEach( ( [ name, value ] ) => {
+		// qs reads a list with large indices as an object with numeric keys.
+		let list: unknown[] | undefined;
+		if ( Array.isArray( value ) ) {
+			list = value;
+		} else if (
+			isRecord( value ) &&
+			Object.keys( value ).every( ( key ) => /^\d+$/.test( key ) )
+		) {
+			list = Object.values( value );
+		}
+		if ( list ) {
+			const strings = list.filter(
+				( item ): item is string => typeof item === 'string'
+			);
+			if ( strings.length === list.length ) {
+				values[ name ] = strings;
+			}
+			return;
+		}
+		if ( allowEnds && isRecord( value ) ) {
+			const ends = Object.fromEntries(
+				[ 'from', 'to' ]
+					.filter( ( end ) => typeof value[ end ] === 'string' )
+					.map( ( end ) => [ end, value[ end ] as string ] )
+			);
+			if ( Object.keys( ends ).length === Object.keys( value ).length ) {
+				values[ name ] = ends;
+			}
+		}
+	} );
+	return values;
+};
+
+/**
+ * Reads one block's filter state from a query string, as the server reads it
+ * from the URL: the block's own parameters, by its prefix. A parameter in a
+ * shape the server would ignore (a list where it reads text, text where it
+ * reads a list) is left out.
+ *
+ * @param search The query string, with or without `?`.
+ * @param prefix The block's parameter prefix, e.g. `dynamic-archive-3`.
+ * @return The state.
+ */
+export const requestState = (
+	search: string,
+	prefix: string
+): RequestState => {
+	const params = qs.parse( search.replace( /^\?/, '' ), {
+		arrayLimit: 1000,
+	} ) as Record< string, unknown >;
+	const param = ( name: string ): unknown =>
+		params[ buildParamName( prefix, name ) ];
+	const state: RequestState = {};
+	const taxonomy = param( 'taxonomy' );
+	if ( isRecord( taxonomy ) || Array.isArray( taxonomy ) ) {
+		state.taxonomy = valuesOf( taxonomy, false ) as Record<
+			string,
+			string[]
+		>;
+	}
+	const filter = param( ENCODED_PARAM );
+	if ( isRecord( filter ) || Array.isArray( filter ) ) {
+		state.filter = valuesOf( filter, true );
+	}
+	( [ 'sort', 'search', 'order', 'orderby' ] as const ).forEach( ( name ) => {
+		const value = param( name );
+		if ( typeof value === 'string' ) {
+			state[ name ] = value;
+		}
+	} );
+	// As PHP's absint(): leading digits count, the sign does not.
+	const page = param( 'archive-paged' );
+	const number =
+		typeof page === 'string' ? Math.abs( parseInt( page, 10 ) ) : NaN;
+	if ( number > 0 ) {
+		state.page = number;
+	}
+	return state;
+};

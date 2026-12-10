@@ -4,8 +4,8 @@
  * Description: Test-only must-use plugin for the Playground fixture site. Never shipped with the plugin.
  *
  * What it does:
- * - registers the fixture content model (post types `project` and `event`, taxonomies `topic` and
- *   `material`);
+ * - registers the fixture content model (post types `project`, `event` and the non-public
+ *   `fixture_note`, taxonomies `topic` and `material`);
  * - switches slug mode, faceted mode and post type term usage per fixture page (page meta, see
  *   below), and faceted mode per block (the `is-fixture-faceted` class);
  * - serves pages whose path starts with /override- with the pagination-override child theme;
@@ -72,6 +72,15 @@ add_action(
 				'has_archive'        => false,
 				'show_in_rest'       => true,
 				'supports'           => array( 'title', 'editor', 'author', 'custom-fields' ),
+			)
+		);
+		// Not public: the preview route must refuse to list it.
+		register_post_type(
+			'fixture_note',
+			array(
+				'label'    => 'Notes',
+				'public'   => false,
+				'supports' => array( 'title', 'editor' ),
 			)
 		);
 		register_taxonomy(

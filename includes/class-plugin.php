@@ -9,6 +9,7 @@ namespace Jcore\DynamicArchive;
 
 use Jcore\DynamicArchive\Filters\Option_Cache;
 use Jcore\DynamicArchive\Query\Taxonomy_Order;
+use Jcore\DynamicArchive\Rest\Preview_Controller;
 use Jcore\Update\Config\UpdateConfig;
 use Jcore\Update\Hooks\PluginUpdateHooks;
 
@@ -77,12 +78,22 @@ final class Plugin {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 		add_action( 'init', array( Registry::instance(), 'fire' ), 20 );
 		add_action( 'enqueue_block_editor_assets', array( Blocks::class, 'add_editor_data' ) );
+		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 
 		Option_Cache::register();
 
 		if ( ! class_exists( 'Timber\\Timber' ) && is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'timber_missing_notice' ) );
 		}
+	}
+
+	/**
+	 * Registers the REST routes.
+	 *
+	 * @return void
+	 */
+	public function register_rest_routes(): void {
+		( new Preview_Controller() )->register_routes();
 	}
 
 	/**
