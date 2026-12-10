@@ -85,6 +85,34 @@ test.describe( 'preview route permissions', () => {
 		expect( ( await response.json() ).code ).toBe( 'rest_forbidden' );
 	} );
 
+	test( 'tells a user who may not preview nothing about registered post types and taxonomies', async ( {
+		request,
+	} ) => {
+		// fixture_note is a registered post type that is not public, nav_menu a taxonomy that is
+		// not publicly queryable: the answer must be the same as for names that do not exist.
+		const bodies = [
+			archive( { postType: 'fixture_note' } ),
+			archive( { postType: 'no_such_type' } ),
+			archive( { inherit: true }, { inherited: { post_type: 'fixture_note' } } ),
+			archive(
+				{ inherit: true },
+				{
+					inherited: {
+						tax_query: [ { taxonomy: 'nav_menu', terms: [ 1 ] } ],
+					},
+				}
+			),
+		];
+		for ( const body of bodies ) {
+			const anonymous = await preview( request, body );
+			expect( anonymous.status() ).toBe( 401 );
+			expect( ( await anonymous.json() ).code ).toBe( 'rest_forbidden' );
+			const subscriber = await preview( sam.request, body, sam.nonce );
+			expect( subscriber.status() ).toBe( 403 );
+			expect( ( await subscriber.json() ).code ).toBe( 'rest_forbidden' );
+		}
+	} );
+
 	test( 'refuses a post the user cannot edit, and renders for one they can', async () => {
 		// Post 101 belongs to ben; 103 to ada. Authors cannot edit other authors' posts.
 		const denied = await preview(

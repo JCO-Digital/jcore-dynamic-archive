@@ -328,7 +328,7 @@ final class Preview_Controller extends Controller {
 			return true;
 		}
 		$valid = rest_validate_value_from_schema( $value, $schema, $param );
-		if ( is_wp_error( $valid ) ) {
+		if ( is_wp_error( $valid ) || ! self::may_check_site_data() ) {
 			return $valid;
 		}
 
@@ -545,6 +545,10 @@ final class Preview_Controller extends Controller {
 			return self::invalid( $param . '[url]', __( 'The page URL must be an http or https URL.', 'jcore-dynamic-archive' ) );
 		}
 
+		if ( ! self::may_check_site_data() ) {
+			return true;
+		}
+
 		$inherited = is_array( $value['inherited'] ?? null ) ? $value['inherited'] : array();
 		foreach ( (array) ( $inherited['post_type'] ?? array() ) as $post_type ) {
 			$object = get_post_type_object( (string) $post_type );
@@ -581,6 +585,19 @@ final class Preview_Controller extends Controller {
 		}
 
 		return $context;
+	}
+
+	/**
+	 * Whether validation may check the request against the site's post types and taxonomies.
+	 *
+	 * The REST API validates arguments before it runs the permission callback, so a check that
+	 * looks a name up would tell anyone who may not preview which names are registered. For them
+	 * only the schema is checked, and the permission callback refuses the request.
+	 *
+	 * @return bool
+	 */
+	private static function may_check_site_data(): bool {
+		return current_user_can( 'edit_posts' );
 	}
 
 	/**
