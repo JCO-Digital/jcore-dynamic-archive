@@ -25,6 +25,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Twig_Engine implements Rendering_Engine {
 
 	/**
+	 * Turns on Twig's compile cache unless the site configured caching itself. Hooked on
+	 * `timber/twig/environment/options` at priority 5, so a site's own callback on the default
+	 * priority still has the last word.
+	 *
+	 * Without it Twig parses and compiles every template on every request, which was about half
+	 * of the time spent in Twig when rendering the block. The cache holds compiled templates
+	 * only, never rendered output or data, in Timber's cache folder (`cache/twig` in Timber's
+	 * directory). Timber has one Twig environment, so this applies to the theme's templates too.
+	 *
+	 * @param mixed $options The Twig environment options.
+	 *
+	 * @return mixed
+	 */
+	public static function environment_options( mixed $options ): mixed {
+		if ( ! is_array( $options ) || ! empty( $options['cache'] ) ) {
+			return $options;
+		}
+
+		/**
+		 * Filters whether the plugin turns on Twig's compile cache for the site. Default true.
+		 * Return false to keep Timber's default (no cache). A site that sets `cache` itself
+		 * through `timber/twig/environment/options` is left alone either way.
+		 *
+		 * @param bool $enabled Whether to cache compiled templates.
+		 */
+		if ( apply_filters( 'jcore_dynamic_archive_twig_cache', true ) ) {
+			$options['cache'] = true;
+		}
+
+		return $options;
+	}
+
+	/**
 	 * Whether Timber is loaded.
 	 *
 	 * @return bool

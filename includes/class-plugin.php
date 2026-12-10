@@ -9,6 +9,7 @@ namespace Jcore\DynamicArchive;
 
 use Jcore\DynamicArchive\Filters\Option_Cache;
 use Jcore\DynamicArchive\Query\Taxonomy_Order;
+use Jcore\DynamicArchive\Render\Twig_Engine;
 use Jcore\DynamicArchive\Rest\Preview_Controller;
 use Jcore\Update\Config\UpdateConfig;
 use Jcore\Update\Hooks\PluginUpdateHooks;
@@ -81,6 +82,8 @@ final class Plugin {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 
 		Option_Cache::register();
+
+		add_filter( 'timber/twig/environment/options', array( Twig_Engine::class, 'environment_options' ), 5 );
 
 		if ( ! class_exists( 'Timber\\Timber' ) && is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'timber_missing_notice' ) );

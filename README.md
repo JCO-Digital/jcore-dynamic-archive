@@ -258,6 +258,7 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_interactivity_context` | `( array $context, array $attributes )` | Interactivity API context of the block. |
 | `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
 | `jcore_dynamic_archive_full_terms_context` | `( bool $full /* false */, array $attributes )` | Send the full filter options in `context.terms` (every key the templates receive). By default the context carries only what the store reads (see [Interactivity API store](#interactivity-api-store-front-end)). |
+| `jcore_dynamic_archive_twig_cache` | `( bool $enabled /* true */ )` | Turn on Twig's compile cache for the site (see [Twig compile cache](#twig-compile-cache)). |
 | `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
 | `jcore_dynamic_archive_rendering_engine` | `( Rendering_Engine $engine /* Twig_Engine */, string $block_name )` | The engine that renders a block. Anything but a `Render\Rendering_Engine` is ignored. |
@@ -388,6 +389,20 @@ store( 'my-theme/chips', {
 	},
 } );
 ```
+
+### Twig compile cache
+
+The plugin turns on Twig's compile cache (`cache` in `timber/twig/environment/options`), so Twig
+does not parse and compile every template on every request; that was about half of the time the
+archive spent in Twig. It caches compiled templates only, never rendered output or data, in
+Timber's own folder (`cache/twig` under Timber's directory), which a deploy that replaces
+`vendor/` clears. Timber has one Twig environment, so the theme's templates are cached too.
+
+Twig checks templates for changes only when `WP_DEBUG` is on; otherwise an edited template shows
+after the cache is cleared (`( new Timber\Loader() )->clear_cache_twig()`) or the folder is
+replaced. A site that sets `cache` itself through `timber/twig/environment/options` is left alone
+(the plugin's callback runs at priority 5), and `add_filter( 'jcore_dynamic_archive_twig_cache',
+'__return_false' )` keeps Timber's default of no cache.
 
 ## Preview route
 
