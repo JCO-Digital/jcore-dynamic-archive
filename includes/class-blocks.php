@@ -80,12 +80,30 @@ final class Blocks {
 
 	/**
 	 * Prints the registered filter sources, controls and sort options before the Dynamic
-	 * Archive editor script, as `window.jcoreDynamicArchiveRegistry`.
+	 * Archive editor script, as `window.jcoreDynamicArchiveRegistry`, and the attribute names
+	 * each block type registers before every block's editor script, as
+	 * `window.jcoreDynamicArchivePreview` (the preview route accepts no others).
 	 *
 	 * @return void
 	 */
 	public static function add_editor_data(): void {
-		$block = \WP_Block_Type_Registry::get_instance()->get_registered( 'jcore/dynamic-archive' );
+		$registry   = \WP_Block_Type_Registry::get_instance();
+		$attributes = array();
+		$handles    = array();
+		foreach ( array_keys( Rest\Preview_Controller::BLOCKS ) as $name ) {
+			$block = $registry->get_registered( $name );
+			if ( ! $block instanceof \WP_Block_Type ) {
+				continue;
+			}
+			$attributes[ $name ] = array_keys( $block->get_attributes() );
+			$handles             = array_merge( $handles, $block->editor_script_handles );
+		}
+		$preview = 'window.jcoreDynamicArchivePreview = ' . wp_json_encode( array( 'attributes' => $attributes ) ) . ';';
+		foreach ( array_unique( $handles ) as $handle ) {
+			wp_add_inline_script( $handle, $preview, 'before' );
+		}
+
+		$block = $registry->get_registered( 'jcore/dynamic-archive' );
 		if ( ! $block instanceof \WP_Block_Type ) {
 			return;
 		}

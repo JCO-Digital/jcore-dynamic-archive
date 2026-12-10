@@ -14,7 +14,6 @@ import { settings, layout, funnel } from '@wordpress/icons';
 /**
  * Components
  */
-import { ServerSideRender } from '@wordpress/server-side-render';
 import {
 	PanelBody,
 	ToggleControl,
@@ -28,9 +27,9 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- VStack and HStack are the layout stacks core's own block settings use; there is no stable replacement in WordPress 7.0 to 7.2.
 	__experimentalHStack as HStack,
 	Spinner,
-	Disabled,
 } from '@wordpress/components';
 import useQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
+import usePreviewContext from '@/shared/usePreviewContext';
 /**
  * Styles
  */
@@ -43,6 +42,7 @@ import useTaxonomies from '@/shared/useTaxonomies';
 import { filterControlOptions, registeredSortOptions } from './registry';
 import TaxonomyPicker from '@/shared/components/TaxonomyPicker';
 import SourceFilters from './SourceFilters';
+import ArchivePreview from './ArchivePreview';
 
 /**
  * Makes a new instance id. The id ends up in the archive's URL parameters
@@ -96,6 +96,7 @@ export default function Edit( {
 		filters,
 	} = attributes;
 	const { isSingular } = useQueryContextFromTemplate( context.templateSlug );
+	const previewContext = usePreviewContext( context.templateSlug );
 
 	useEffect( () => {
 		if ( isSingular === true && inherit ) {
@@ -664,13 +665,10 @@ export default function Edit( {
 				) }
 			</InspectorControls>
 			<div { ...useBlockProps() }>
-				<Disabled isDisabled={ true }>
-					<ServerSideRender
-						block="jcore/dynamic-archive"
-						attributes={ attributes }
-						httpMethod={ 'POST' }
-					/>
-				</Disabled>
+				<ArchivePreview
+					attributes={ attributes }
+					pageContext={ previewContext }
+				/>
 			</div>
 		</>
 	);

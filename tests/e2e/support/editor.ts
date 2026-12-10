@@ -1,12 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * Logs in as the fixture site's administrator.
+ * Logs in as the fixture site's administrator, or as another fixture user.
  */
-export async function logIn( page: Page ): Promise< void > {
+export async function logIn( page: Page, user = 'admin', password = 'password' ): Promise< void > {
 	await page.goto( '/wp-login.php' );
-	await page.locator( '#user_login' ).fill( 'admin' );
-	await page.locator( '#user_pass' ).fill( 'password' );
+	await page.locator( '#user_login' ).fill( user );
+	await page.locator( '#user_pass' ).fill( password );
 	await page.locator( '#wp-submit' ).click();
 	await page.waitForURL( /\/wp-admin\/?/ );
 }

@@ -13,11 +13,12 @@ import { useEffect, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import getQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
+import usePreviewContext from '@/shared/usePreviewContext';
+import BlockPreview from '@/shared/components/BlockPreview';
 
 /**
  * Components
  */
-import { ServerSideRender } from '@wordpress/server-side-render';
 import {
 	PanelBody,
 	Spinner,
@@ -78,6 +79,8 @@ export default function Edit( { attributes, setAttributes, context } ) {
 	if ( isSingular === true && inherit ) {
 		setAttributes( { inherit: false } );
 	}
+
+	const previewContext = usePreviewContext( context?.templateSlug );
 
 	const { postTypes: _postTypes, loading: postTypeLoading } = usePostTypes();
 
@@ -369,10 +372,10 @@ export default function Edit( { attributes, setAttributes, context } ) {
 				/>
 				<div className="jcore-latest-posts__preview">
 					<Disabled isDisabled={ true }>
-						<ServerSideRender
+						<BlockPreview
 							block="jcore/latest-posts"
 							attributes={ attributes }
-							httpMethod={ 'POST' }
+							context={ previewContext }
 						/>
 					</Disabled>
 				</div>

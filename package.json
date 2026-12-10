@@ -58,7 +58,6 @@
     "@wordpress/hooks": "~4.40.1",
     "@wordpress/i18n": "~6.13.1",
     "@wordpress/scripts": "^30.27.0",
-    "@wordpress/server-side-render": "~6.16.1",
     "@wp-playground/cli": "3.1.68",
     "typescript": "~6.0.0"
   },

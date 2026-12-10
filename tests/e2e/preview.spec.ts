@@ -1,4 +1,5 @@
-import { test, expect, type APIResponse } from '@playwright/test';
+import { test, expect, type APIResponse, type Route } from '@playwright/test';
+import { logIn, openEditor } from './support/editor';
 import { requestState } from '../../src/dynamic-archive/view/url-state';
 import {
 	extractBlocks,
@@ -413,4 +414,142 @@ test.describe( 'preview equals the front end', () => {
 			}
 		} );
 	}
+} );
+
+/*
+ * The live preview in the editor: the archive's filters and pagination work in the preview, the
+ * last markup stays while the next one loads, and none of it touches the block or the post.
+ * Logs in as eve in the browser; nothing else logs in as her at the same time.
+ */
+test.describe( 'live preview in the editor', () => {
+	test( 'filters and pagination work in the preview and leave the post clean', async ( {
+		page,
+	} ) => {
+		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+		const preview = canvas.locator( '.jcore-block-preview' );
+		const posts = preview.locator(
+			'.wp-block-jcore-dynamic-archive-posts__inner'
+		);
+		const titles = () => posts.locator( 'h2, h3' ).allInnerTexts();
+		const isPreview = ( url: string ) =>
+			decodeURIComponent( url ).includes(
+				'jcore-dynamic-archive/v1/preview'
+			);
+		const stored = () =>
+			page.evaluate(
+				() =>
+					( window as unknown as { wp: any } ).wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.find(
+							( block: { name: string } ) =>
+								block.name === 'jcore/dynamic-archive'
+						).attributes
+			);
+		const isDirty = () =>
+			page.evaluate( () =>
+				( window as unknown as { wp: any } ).wp.data
+					.select( 'core/editor' )
+					.isEditedPostDirty()
+			);
+
+		await logIn( page, 'eve', 'fixture-password' );
+		await openEditor( page, 922, 'jcore/dynamic-archive', 1 );
+		await page.evaluate( () =>
+			( window as unknown as { wp: any } ).wp.data
+				.dispatch( 'core/preferences' )
+				.set( 'core/edit-post', 'welcomeGuide', false )
+		);
+		await expect(
+			page.locator( '.components-modal__screen-overlay' )
+		).toHaveCount( 0 );
+		await expect( posts ).toBeVisible();
+		const before = await titles();
+		expect( before ).toHaveLength( 3 );
+		const attributes = await stored();
+		const editorUrl = page.url();
+
+		// Hold back the preview that filters by a tag.
+		const held: Route[] = [];
+		await page.route( isPreview, async ( route ) => {
+			const body = route.request().postDataJSON() ?? {};
+			if ( body.state?.taxonomy?.post_tag?.length ) {
+				held.push( route );
+				return;
+			}
+			await route.continue();
+		} );
+
+		const alpha = preview.locator( '#taxonomy-live-post_tag-20' );
+		await preview
+			.locator( 'label[for="taxonomy-live-post_tag-20"]' )
+			.click();
+		await expect.poll( () => held.length ).toBe( 1 );
+		// The old markup stays while the next one loads.
+		await expect( preview ).toHaveClass( /is-busy/ );
+		expect( await titles() ).toEqual( before );
+		await held[ 0 ].continue();
+		await expect( preview ).not.toHaveClass( /is-busy/ );
+		await expect( alpha ).toBeChecked();
+		const filtered = await titles();
+		expect( filtered ).not.toEqual( before );
+		await expect(
+			posts.locator( 'li[data-taxonomy="post_tag"]', {
+				hasText: /^alpha$/,
+			} )
+		).toHaveCount( filtered.length );
+		await page.unroute( isPreview );
+
+		// A page link loads the next page in the preview, not in the editor.
+		await preview
+			.locator( '.wp-block-jcore-dynamic-archive__pagination__link', {
+				hasText: /^\s*2\s*$/,
+			} )
+			.click();
+		await expect.poll( titles ).not.toEqual( filtered );
+		await expect( alpha ).toBeChecked();
+		expect( page.url() ).toBe( editorUrl );
+
+		// Nothing of it reached the block or the post.
+		expect( await stored() ).toEqual( attributes );
+		expect( await isDirty() ).toBe( false );
+
+		// Saving stores the block as it was.
+		await page.evaluate( () =>
+			( window as unknown as { wp: any } ).wp.data
+				.dispatch( 'core/editor' )
+				.savePost()
+		);
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const editor = (
+						window as unknown as { wp: any }
+					 ).wp.data.select( 'core/editor' );
+					return (
+						! editor.isSavingPost() &&
+						editor.didPostSaveRequestSucceed()
+					);
+				} )
+			)
+			.toBe( true );
+		const saved = await page.evaluate( () =>
+			( window as unknown as { wp: any } ).wp
+				.apiFetch( { path: '/wp/v2/pages/922?context=edit' } )
+				.then(
+					( post: { content: { raw: string } } ) => post.content.raw
+				)
+		);
+		const [ block ] = [
+			...saved.matchAll(
+				/<!-- wp:jcore\/dynamic-archive (\{.*\}) \/-->/g
+			),
+		].map( ( match ) => JSON.parse( match[ 1 ] ) );
+		expect( block ).toEqual(
+			pageBlockAttributes(
+				'editor-preview',
+				'jcore/dynamic-archive'
+			)[ 0 ]
+		);
+	} );
 } );

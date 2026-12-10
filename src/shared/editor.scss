@@ -2,8 +2,9 @@
  * Shared editor-only styling for JCORE archive-style blocks.
  *
  * These blocks render their frontend (server-side) markup inside the editor
- * via ServerSideRender. Teases are project-specific and styled per-project on
- * the frontend, so this stays intentionally minimal: just enough containment
+ * through the plugin's preview route (shared/components/BlockPreview.js).
+ * Teases are project-specific and styled per-project on the frontend, so
+ * this stays intentionally minimal: just enough containment
  * to stop the post grid from overflowing the editor canvas. We do not style
  * the teases themselves.
  *
@@ -75,4 +76,18 @@
 			content: none;
 		}
 	}
+}
+
+// The preview keeps the last markup while the next loads: dim it a little
+// instead of replacing it with a spinner.
+.jcore-block-preview__content {
+	transition: opacity 0.2s ease;
+
+	.jcore-block-preview.is-busy > & {
+		opacity: 0.6;
+	}
+}
+
+.jcore-block-preview > .components-notice {
+	margin: 0 0 1rem;
 }

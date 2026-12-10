@@ -14,7 +14,8 @@ import useTaxonomyRecords from '@/shared/useTaxonomyRecords';
 /**
  * Components
  */
-import { ServerSideRender } from '@wordpress/server-side-render';
+import usePreviewContext from '@/shared/usePreviewContext';
+import BlockPreview from '@/shared/components/BlockPreview';
 import {
 	ComboboxControl,
 	Disabled,
@@ -111,6 +112,7 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	const { taxonomies: allTaxonomies, loading: taxonomiesLoading } =
 		useTaxonomies();
+	const previewContext = usePreviewContext();
 
 	const taxonomies = applyFilters(
 		'jcore.postPicker.taxonomies',
@@ -288,10 +290,10 @@ export default function Edit( { attributes, setAttributes } ) {
 				{ isConfigured ? (
 					<div className="jcore-post-picker__preview">
 						<Disabled isDisabled={ true }>
-							<ServerSideRender
+							<BlockPreview
 								block="jcore/post-picker"
 								attributes={ attributes }
-								httpMethod={ 'POST' }
+								context={ previewContext }
 							/>
 						</Disabled>
 					</div>

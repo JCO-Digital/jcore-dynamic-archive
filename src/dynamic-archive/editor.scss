@@ -21,6 +21,14 @@
 .wp-block-jcore-dynamic-archive a {
 	cursor: not-allowed;
 	pointer-events: none;
+
+	// Links bound to an archive action (pages, load more) work in the live
+	// preview, which loads the next page itself instead of following them.
+	&[data-wp-on--click],
+	&[data-wp-on-async--click] {
+		cursor: pointer;
+		pointer-events: auto;
+	}
 }
 
 .wp-block-jcore-dynamic-archive-posts__inner {

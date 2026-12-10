@@ -15,7 +15,7 @@
  *   events 301-311  (post type event, 2024 to 2026, for the author, date and meta filters; 310 is
  *                   a draft and 311 private, which no list may show)
  *   notes  401      (post type fixture_note, which is not public)
- *   pages  900-921
+ *   pages  900-922
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -417,6 +417,7 @@ $jcore_da_pages = array(
 	array( 919, 'meta-not-allowed', 'Meta filters that are not allowed', array() ),
 	array( 920, 'mixed-filters', 'Taxonomy, author, date and meta filters', array() ),
 	array( 921, 'meta-cache', 'Meta filter cache', array() ),
+	array( 922, 'editor-preview', 'Live editor preview', array() ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {
