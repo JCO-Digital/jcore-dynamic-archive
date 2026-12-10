@@ -388,14 +388,23 @@ test.describe( 'known defects outside the front end', () => {
 
 			try {
 				expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby' ] );
-				const start = await version();
-				// A page view reads the cache and changes nothing.
-				await places();
-				expect( await version() ).toBe( start );
+				/*
+				 * The version belongs to the whole site: a post or a user that another test saves
+				 * at the same moment moves it too. So these checks run until they see a stretch
+				 * in which nothing else wrote. A write here that moves the version does so every
+				 * time, and still fails.
+				 */
+				let start = 0;
+				await expect( async () => {
+					start = await version();
+					// A page view reads the cache and changes nothing.
+					await places();
+					expect( await version() ).toBe( start );
 
-				// A key no filter may use: the cache stays.
-				expect( await write( 'fixture_note', 'Note' ) ).toBe( start );
-				expect( await write( 'fixture_note', '' ) ).toBe( start );
+					// A key no filter may use: the cache stays.
+					expect( await write( 'fixture_note', 'Note' ) ).toBe( start );
+					expect( await write( 'fixture_note', '' ) ).toBe( start );
+				} ).toPass( { timeout: 30_000 } );
 
 				// An allowed key: the new value is offered on the next view.
 				expect( await write( 'fixture_city', 'Westport' ) ).toBeGreaterThan( start );
