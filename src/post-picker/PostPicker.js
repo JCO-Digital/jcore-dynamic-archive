@@ -146,12 +146,14 @@ export default function PostPicker( { value, onChange } ) {
 		};
 	}, [ search, subtype, postTypesLoading ] );
 
-	// Look up the titles of posts that were picked earlier.
+	// Look up the titles of posts that were picked earlier. Keyed by the ids
+	// still missing, so it runs again only when that set changes.
+	const missingIds = value.filter( ( id ) => ! ( id in posts ) ).join( ',' );
 	useEffect( () => {
-		const missing = value.filter( ( id ) => ! ( id in posts ) );
-		if ( missing.length === 0 ) {
+		if ( missingIds === '' ) {
 			return;
 		}
+		const missing = missingIds.split( ',' ).map( Number );
 		const controller = new AbortController();
 		fetchPosts(
 			{ include: missing.join( ',' ), subtype: 'any', per_page: 100 },
@@ -172,7 +174,7 @@ export default function PostPicker( { value, onChange } ) {
 			} )
 			.catch( () => {} );
 		return () => controller.abort();
-	}, [ value ] );
+	}, [ missingIds ] );
 
 	useEffect( () => {
 		if ( focusTarget === null ) {

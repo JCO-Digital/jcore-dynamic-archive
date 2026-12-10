@@ -1,5 +1,5 @@
 import { applyFilters } from '@wordpress/hooks';
-import { useEffect, useState } from '@wordpress/element';
+import { useMemo } from '@wordpress/element';
 import { useEntityRecords } from '@wordpress/core-data';
 
 /**
@@ -20,23 +20,20 @@ export default function usePostTypes(
 		'postType',
 		queryArgs
 	);
-	const [ postTypes, setPostTypes ] = useState( [] );
-
-	const forbiddenPostTypes = applyFilters(
-		'dynamicArchive.forbiddenPostTypes',
-		[ 'attachment' ]
-	);
-
-	useEffect( () => {
-		if ( records ) {
-			setPostTypes(
-				records.filter(
-					( postType ) =>
-						postType.viewable &&
-						! forbiddenPostTypes.includes( postType.slug )
-				)
-			);
+	// The filter is read when the records arrive, as before.
+	const postTypes = useMemo( () => {
+		if ( ! records ) {
+			return [];
 		}
+		const forbiddenPostTypes = applyFilters(
+			'dynamicArchive.forbiddenPostTypes',
+			[ 'attachment' ]
+		);
+		return records.filter(
+			( postType ) =>
+				postType.viewable &&
+				! forbiddenPostTypes.includes( postType.slug )
+		);
 	}, [ records ] );
 
 	return {

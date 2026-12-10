@@ -84,6 +84,60 @@ test.describe( 'known defects outside the front end', () => {
 		} );
 
 		/*
+		 * Found while building 1.2, not one of the defects: the Dynamic Archive editor wrote the
+		 * site's posts-per-page number into every block that had none, so opening such a post
+		 * marked it as changed and a new block stored a number the site setting should decide.
+		 * The other blocks' editors open clean too, and Latest posts still lists the taxonomies of
+		 * its post types.
+		 */
+		test( 'opening a post never writes a per-page number, and the other editors open clean', async ( { page } ) => {
+			const isDirty = () => page.evaluate( () => ( window as unknown as { wp: any } ).wp.data.select( 'core/editor' ).isEditedPostDirty() );
+			const perPages = () =>
+				page.evaluate( () =>
+					( window as unknown as { wp: any } ).wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()
+						.filter( ( block: { name: string } ) => block.name === 'jcore/dynamic-archive' )
+						.map( ( block: { attributes: { perPage?: number } } ) => block.attributes.perPage ?? null )
+				);
+
+			await logIn( page );
+			// faceted.html has a Dynamic Archive block without a per-page number.
+			await openEditor( page, 906, 'jcore/dynamic-archive', 1 );
+			expect( await perPages() ).toEqual( [ null ] );
+			expect( await isDirty() ).toBe( false );
+			await page.evaluate( () => {
+				const wp = ( window as unknown as { wp: any } ).wp;
+				wp.data.dispatch( 'core/block-editor' ).insertBlock( wp.blocks.createBlock( 'jcore/dynamic-archive' ) );
+			} );
+			await expect.poll( async () => ( await perPages() ).length ).toBe( 2 );
+			await page.waitForTimeout( 1000 );
+			expect( await perPages() ).toEqual( [ null, null ] );
+
+			await openEditor( page, 908, 'jcore/latest-posts', 4 );
+			expect( await isDirty() ).toBe( false );
+			await page.evaluate( () => {
+				const wp = ( window as unknown as { wp: any } ).wp;
+				wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
+				const block = wp.data
+					.select( 'core/block-editor' )
+					.getBlocks()
+					.find( ( candidate: { name: string } ) => candidate.name === 'jcore/latest-posts' );
+				wp.data.dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+				wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+			} );
+			const sidebar = page.locator( '.interface-complementary-area' );
+			const filters = sidebar.locator( '.components-panel__body-toggle', { hasText: /^\s*Filters\s*$/ } );
+			if ( ( await filters.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+				await filters.click();
+			}
+			await expect( sidebar.getByText( /Show only items with selected: Tags/i ) ).toBeVisible();
+
+			await openEditor( page, 909, 'jcore/post-picker', 3 );
+			expect( await isDirty() ).toBe( false );
+		} );
+
+		/*
 		 * Defect 4, the other half: a block without an id gets a short random id once, and a copy of a
 		 * block (same id) gets a new id while the original keeps its own.
 		 */

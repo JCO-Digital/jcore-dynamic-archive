@@ -9,7 +9,7 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import usePostTypes from '@/shared/usePostTypes';
 import { applyFilters } from '@wordpress/hooks';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import getQueryContextFromTemplate from '@/shared/useQueryContextFromTemplate';
@@ -76,9 +76,11 @@ export default function Edit( { attributes, setAttributes, context } ) {
 
 	const { isSingular } = getQueryContextFromTemplate( context?.templateSlug );
 
-	if ( isSingular === true && inherit ) {
-		setAttributes( { inherit: false } );
-	}
+	useEffect( () => {
+		if ( isSingular === true && inherit ) {
+			setAttributes( { inherit: false } );
+		}
+	}, [ isSingular, inherit, setAttributes ] );
 
 	const previewContext = usePreviewContext( context?.templateSlug );
 
@@ -89,40 +91,36 @@ export default function Edit( { attributes, setAttributes, context } ) {
 		_postTypes
 	);
 
-	const [ taxonomiesLoading, setTaxonomyLoading ] = useState( false );
+	// All taxonomies in one request; the ones of each selected post type are
+	// picked from it, in the post types' order, as the per-type requests gave
+	// them before.
+	const { allTaxonomies, taxonomiesLoading } = useSelect( ( select ) => {
+		const query = { per_page: -1 };
+		const { getTaxonomies, hasFinishedResolution } =
+			select( coreDataStore );
+		return {
+			allTaxonomies: getTaxonomies( query ),
+			taxonomiesLoading: ! hasFinishedResolution( 'getTaxonomies', [
+				query,
+			] ),
+		};
+	}, [] );
 
-	const taxonomies = useSelect(
-		( select ) => {
-			if ( ! postTypes || postTypes.length === 0 ) {
-				return [];
-			}
-			setTaxonomyLoading( true );
-			const allTaxonomies = [];
-			for ( const postType of postTypes ) {
-				const postTypeTaxonomies = select(
-					coreDataStore
-				).getTaxonomies( {
-					per_page: -1,
-					type: postType,
-				} );
-				if ( ! postTypeTaxonomies ) {
-					continue;
-				}
-				allTaxonomies.push( ...postTypeTaxonomies );
-			}
-			if ( ! allTaxonomies ) {
-				setTaxonomyLoading( false );
-				return [];
-			}
-			setTaxonomyLoading( false );
-			return applyFilters(
-				'jcore.latestPosts.taxonomies',
-				allTaxonomies,
-				postTypes
-			);
-		},
-		[ postTypes ]
-	);
+	const taxonomies = useMemo( () => {
+		if ( ! postTypes || postTypes.length === 0 ) {
+			return [];
+		}
+		const forPostTypes = postTypes.flatMap( ( postType ) =>
+			( allTaxonomies ?? [] ).filter( ( taxonomy ) =>
+				taxonomy.types?.includes( postType )
+			)
+		);
+		return applyFilters(
+			'jcore.latestPosts.taxonomies',
+			forPostTypes,
+			postTypes
+		);
+	}, [ allTaxonomies, postTypes ] );
 
 	const maxSelected = applyFilters( 'jcore.latestPosts.maxSelected', -1 );
 
@@ -138,10 +136,10 @@ export default function Edit( { attributes, setAttributes, context } ) {
 	};
 
 	useEffect( () => {
-		if ( ! related ) {
+		if ( ! related && backfill ) {
 			setAttributes( { backfill: false } );
 		}
-	}, [ related ] );
+	}, [ related, backfill, setAttributes ] );
 
 	return (
 		<>

@@ -2,7 +2,7 @@
  * Hooks
  */
 import { __ } from '@wordpress/i18n';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import {
 	InspectorControls,
@@ -156,13 +156,10 @@ export default function Edit( {
 	// END: Post Types
 
 	// BEGIN: Per Page
+	// A block without its own number shows the site's reading setting, and
+	// the front end uses it too; it is not written into the block, so opening
+	// a post does not change it.
 	const _sitePerPage = useSiteSetting( 'posts_per_page', 5 );
-	useEffect( () => {
-		if ( attributes.perPage ) {
-			return;
-		}
-		setAttributes( { perPage: _sitePerPage } );
-	}, [ _sitePerPage ] );
 	// END: Per Page
 
 	// BEGIN: Order
@@ -185,32 +182,34 @@ export default function Edit( {
 	// END: Order
 
 	// BEGIN: Taxonomies
-	const [ taxonomyOptions, setTaxonomyOptions ] = useState( [] );
-
 	const { taxonomies: _taxonomies, loading: taxonomiesLoading } =
 		useTaxonomies( postType );
 
-	useEffect( () => {
-		if ( _taxonomies ) {
-			const filteredTaxonomies = _taxonomies.map( ( taxonomy ) => ( {
+	const taxonomyOptions = useMemo(
+		() =>
+			( _taxonomies ?? [] ).map( ( taxonomy ) => ( {
 				label: taxonomy.name,
 				value: taxonomy.slug,
 				id: taxonomy.slug,
 				hierarchical: taxonomy.hierarchical,
-			} ) );
-			setTaxonomyOptions( filteredTaxonomies ?? [] );
-			const newStoredTaxonomies = taxonomies.filter( ( taxonomy ) =>
-				filteredTaxonomies.map( ( t ) => t.value ).includes( taxonomy )
-			);
-			// Only write when a stored taxonomy is gone, so opening a post
-			// does not mark it as changed.
-			if ( newStoredTaxonomies.length !== taxonomies.length ) {
-				setAttributes( { taxonomies: newStoredTaxonomies } );
-			}
-		} else {
-			setTaxonomyOptions( [] );
+			} ) ),
+		[ _taxonomies ]
+	);
+
+	// Drop stored taxonomies the post type no longer has. Only write when one
+	// is gone, so opening a post does not mark it as changed.
+	useEffect( () => {
+		if ( ! _taxonomies ) {
+			return;
 		}
-	}, [ _taxonomies ] );
+		const available = _taxonomies.map( ( taxonomy ) => taxonomy.slug );
+		const kept = taxonomies.filter( ( taxonomy ) =>
+			available.includes( taxonomy )
+		);
+		if ( kept.length !== taxonomies.length ) {
+			setAttributes( { taxonomies: kept } );
+		}
+	}, [ _taxonomies, taxonomies, setAttributes ] );
 
 	const availableSortOptions = [
 		...registeredSortOptions(),
