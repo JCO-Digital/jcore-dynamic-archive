@@ -108,6 +108,11 @@ jobs:
     name: Build, release and notify
     needs: release
     if: needs.release.outputs.is_bumped == 'true'
+    # The called workflow creates the GitHub release. This repository's default
+    # token is read-only, and a workflow whose called job asks for more than its
+    # caller grants does not start at all, on pull requests either.
+    permissions:
+      contents: write
     uses: JCO-Digital/jcore-update/.github/workflows/reusable-plugin-publish.yml@main
     with:
       slug: "jcore-dynamic-archive"
