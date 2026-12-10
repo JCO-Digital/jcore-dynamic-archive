@@ -199,7 +199,16 @@ final class Archive_View {
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
-		$html = wp_interactivity_process_directives( $this->engine->render( self::TEMPLATE, $context ) );
+		// Opt-in: the rendered template may come from the object cache (see Output_Cache). A render
+		// of one "load more" page alone has its own entry: its posts and posts_offset differ.
+		$html = wp_interactivity_process_directives(
+			Output_Cache::remember(
+				self::TEMPLATE,
+				$context,
+				$attributes,
+				fn() => $this->engine->render( self::TEMPLATE, $context )
+			)
+		);
 		if ( $only_page ) {
 			$html .= self::only_page_marker( (string) $attributes['instanceId'], $current_page );
 		}

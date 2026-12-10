@@ -52,8 +52,10 @@ if ( is_multisite() ) {
 	jcore_dynamic_archive_uninstall_site();
 }
 
-// With a persistent object cache the lookups live in their own group instead of transients.
+// With a persistent object cache the lookups live in their own group instead of transients. The
+// opt-in output cache (Render\Output_Cache) only ever uses the object cache.
 if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
 	wp_cache_flush_group( 'jcore_dynamic_archive_term_pt' );
 	wp_cache_flush_group( 'jcore_dynamic_archive_filter_options' );
+	wp_cache_flush_group( 'jcore_dynamic_archive_output' );
 }

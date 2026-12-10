@@ -270,6 +270,8 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
 | `jcore_dynamic_archive_full_terms_context` | `( bool $full /* false */, array $attributes )` | Send the full filter options in `context.terms` (every key the templates receive). By default the context carries only what the store reads (see [Interactivity API store](#interactivity-api-store-front-end)). |
 | `jcore_dynamic_archive_twig_cache` | `( bool $enabled /* true */ )` | Turn on Twig's compile cache for the site (see [Twig compile cache](#twig-compile-cache)). |
+| `jcore_dynamic_archive_output_cache` | `( bool $enabled /* false */, array $attributes )` | Cache the archive block's rendered template in the object cache. Leave off if the theme's teaser shows anything per visitor (see [Output cache](#output-cache-opt-in)). |
+| `jcore_dynamic_archive_output_cache_ttl` | `( int $seconds /* HOUR_IN_SECONDS */, array $attributes )` | How long a rendered block stays in the output cache; 0 keeps it until the object cache drops it. |
 | `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
 | `jcore_dynamic_archive_rendering_engine` | `( Rendering_Engine $engine /* Twig_Engine */, string $block_name )` | The engine that renders a block. Anything but a `Render\Rendering_Engine` is ignored. |
@@ -414,6 +416,37 @@ after the cache is cleared (`( new Timber\Loader() )->clear_cache_twig()`) or th
 replaced. A site that sets `cache` itself through `timber/twig/environment/options` is left alone
 (the plugin's callback runs at priority 5), and `add_filter( 'jcore_dynamic_archive_twig_cache',
 '__return_false' )` keeps Timber's default of no cache.
+
+### Output cache (opt-in)
+
+With a persistent object cache (Redis, Memcached), the archive block can keep its rendered template
+and serve it again to the next visitor who asks for the same thing:
+
+```php
+add_filter( 'jcore_dynamic_archive_output_cache', '__return_true' );
+```
+
+A hit skips only the template run: about 55–60% of the block's server time on the test site, the
+teaser's own term, meta and author lookups included. The posts query, the filter options, every
+`jcore_dynamic_archive_*` hook and the Interactivity API state still run on every request, and the
+directives are processed afterwards. Timber's `timber/output` and `timber/compile/*` hooks do not
+run on a hit.
+
+The key is the template plus everything passed to it (the posts, the filter options and state,
+the links), the times WordPress last changed posts and their meta, terms, users and comments,
+the sticky posts, the locale, the theme and its version, and the plugin version. Editing a post,
+its terms or meta, or an author shows at once. Nothing is cached for logged-in users, in previews,
+or when a listed post has a password. Entries expire after an hour
+(`jcore_dynamic_archive_output_cache_ttl`). Without a persistent object cache it only lasts the
+request and saves nothing.
+
+**Leave it off if the theme personalizes the teaser** (`tease.twig`, or the archive templates):
+anything that a template takes from the visitor rather than from the posts, such as a nonce, a
+cookie, the visitor's country or currency, a "saved" or "read" flag, a relative time ("3 minutes
+ago") or a random pick. The key cannot see those, so one visitor's version would be served to
+others. The same goes for data a template reads that WordPress does not track as a post, term,
+user or comment change (an options page, an external API): it shows after the entry expires. The
+filter gets the block attributes, so a site can turn the cache on for some archives only.
 
 ## Preview route
 

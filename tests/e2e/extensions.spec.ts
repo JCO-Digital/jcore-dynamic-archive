@@ -158,3 +158,44 @@ test.describe( 'context.terms', () => {
 		}
 	} );
 } );
+
+/*
+ * jcore_dynamic_archive_output_cache: the fixture route renders an archive of its own several
+ * times in one request (the object cache lasts the request without a persistent backend),
+ * changing between renders what the fixture teaser shows, and says whether each render ran the
+ * template.
+ */
+test( 'the opt-in output cache serves a render again until what the teaser shows changes', async ( { request } ) => {
+	const response = await request.get( '/?rest_route=/jcore-da-fixture/v1/output-cache-probe' );
+	expect( response.status() ).toBe( 200 );
+	const steps = ( await response.json() ) as { step: string; compiled: boolean; hash: string; probe: boolean }[];
+	const at = ( step: string ) => steps.find( ( row ) => row.step === step )!;
+
+	expect( steps.every( ( row ) => row.probe ), 'every render lists the probe posts' ).toBe( true );
+	expect( steps.map( ( row ) => [ row.step, row.compiled ] ) ).toEqual( [
+		[ 'first', true ],
+		[ 'again', false ],
+		[ 'term added', true ],
+		[ 'term added, again', false ],
+		[ 'meta changed', true ],
+		[ 'author renamed', true ],
+		[ 'made sticky', true ],
+		// Back to the state of "author renamed", which the cache still holds.
+		[ 'unstuck', false ],
+		[ 'unstuck, again', false ],
+		// Never cached: logged-in users, a listed post with a password, the filter off.
+		[ 'logged in', true ],
+		[ 'logged in, again', true ],
+		[ 'password', true ],
+		[ 'password, again', true ],
+		[ 'off', true ],
+		[ 'off, again', true ],
+	] );
+
+	// A hit returns exactly what the template rendered; each change shows in the HTML.
+	expect( at( 'again' ).hash ).toBe( at( 'first' ).hash );
+	expect( at( 'unstuck' ).hash ).toBe( at( 'author renamed' ).hash );
+	const changed = [ 'first', 'term added', 'meta changed', 'author renamed', 'made sticky' ].map( ( step ) => at( step ).hash );
+	expect( new Set( changed ).size ).toBe( changed.length );
+	expect( at( 'off' ).hash ).toBe( at( 'author renamed' ).hash );
+} );
