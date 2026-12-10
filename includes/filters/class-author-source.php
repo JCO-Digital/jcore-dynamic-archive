@@ -132,14 +132,18 @@ final class Author_Source extends Value_Source {
 	private static function author_ids_of_posts( array $post_ids ): array {
 		global $wpdb;
 
-		$id_list = self::id_list( $post_ids );
-		if ( null === $id_list ) {
+		$post_ids = self::sql_post_ids( $post_ids );
+		if ( empty( $post_ids ) ) {
 			return array();
 		}
 
-		// The ids are cast to integers by id_list(). Cached by Option_Cache::remember_for_posts().
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$ids = $wpdb->get_col( "SELECT DISTINCT post_author FROM {$wpdb->posts} WHERE ID IN ($id_list)" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cached by Option_Cache::remember_for_posts().
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT post_author FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+				$post_ids
+			)
+		);
 
 		return array_map( 'intval', $ids );
 	}

@@ -370,14 +370,18 @@ final class Date_Source extends Value_Source {
 			);
 		}
 
-		$id_list = self::id_list( $post_ids );
-		if ( null === $id_list ) {
+		$post_ids = self::sql_post_ids( $post_ids );
+		if ( empty( $post_ids ) ) {
 			return array();
 		}
 
-		// The ids are cast to integers by id_list(). Cached by Option_Cache::remember_for_posts().
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT DATE_FORMAT(post_date, %s) AS period FROM {$wpdb->posts} WHERE ID IN ($id_list) ORDER BY period DESC", $format ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cached by Option_Cache::remember_for_posts().
+		return $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT DATE_FORMAT(post_date, %s) AS period FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ') ORDER BY period DESC',
+				array_merge( array( $format ), $post_ids )
+			)
+		);
 	}
 
 	/**
@@ -402,13 +406,18 @@ final class Date_Source extends Value_Source {
 				ARRAY_A
 			);
 		} else {
-			$id_list = self::id_list( $post_ids );
-			if ( null === $id_list ) {
+			$post_ids = self::sql_post_ids( $post_ids );
+			if ( empty( $post_ids ) ) {
 				return array();
 			}
-			// The ids are cast to integers by id_list(). Cached by Option_Cache::remember_for_posts().
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$row = $wpdb->get_row( "SELECT DATE_FORMAT(MIN(post_date), '%Y-%m-%d') AS min, DATE_FORMAT(MAX(post_date), '%Y-%m-%d') AS max FROM {$wpdb->posts} WHERE ID IN ($id_list)", ARRAY_A );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cached by Option_Cache::remember_for_posts().
+			$row = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT DATE_FORMAT(MIN(post_date), '%%Y-%%m-%%d') AS min, DATE_FORMAT(MAX(post_date), '%%Y-%%m-%%d') AS max FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+					$post_ids
+				),
+				ARRAY_A
+			);
 		}
 		if ( ! is_array( $row ) || empty( $row['min'] ) || empty( $row['max'] ) ) {
 			return array();

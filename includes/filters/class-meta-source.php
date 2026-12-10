@@ -267,17 +267,15 @@ final class Meta_Source extends Value_Source {
 				)
 			);
 		} else {
-			$id_list = self::id_list( $post_ids );
-			if ( null === $id_list ) {
+			$post_ids = self::sql_post_ids( $post_ids );
+			if ( empty( $post_ids ) ) {
 				return array();
 			}
-			// The ids are cast to integers by id_list(). Cached by Option_Cache::remember_for_posts().
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cached by Option_Cache::remember_for_posts().
 			$rows = $wpdb->get_col(
 				$wpdb->prepare(
-					"SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN ($id_list) AND meta_value <> '' ORDER BY meta_value ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The ids are integers.
-					$key,
-					$max * 2
+					"SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ") AND meta_value <> '' ORDER BY meta_value ASC LIMIT %d",
+					array_merge( array( $key ), $post_ids, array( $max * 2 ) )
 				)
 			);
 		}

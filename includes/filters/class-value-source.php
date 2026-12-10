@@ -312,15 +312,14 @@ abstract class Value_Source implements Filter_Source {
 	}
 
 	/**
-	 * A comma-separated list of post ids for an SQL `IN ()`, or null when there are none.
+	 * The post ids for an SQL `IN ()` list: integers, without zeros. The query passes them to
+	 * `$wpdb->prepare()`, one `%d` placeholder each.
 	 *
 	 * @param int[] $post_ids Post ids.
 	 *
-	 * @return string|null
+	 * @return int[]
 	 */
-	protected static function id_list( array $post_ids ): ?string {
-		$post_ids = array_filter( array_map( 'intval', $post_ids ) );
-
-		return empty( $post_ids ) ? null : implode( ',', $post_ids );
+	protected static function sql_post_ids( array $post_ids ): array {
+		return array_values( array_filter( array_map( 'intval', $post_ids ) ) );
 	}
 }
