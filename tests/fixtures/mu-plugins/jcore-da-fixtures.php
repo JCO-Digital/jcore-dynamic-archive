@@ -421,6 +421,34 @@ add_action(
 add_action(
 	'rest_api_init',
 	static function () {
+		/*
+		 * The notice an administrator of a non-production site sees when the blocks could not
+		 * be registered, printed in Finnish from the plugin's own translations.
+		 */
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/registration-notice',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					$force_fi = static function () {
+						return 'fi';
+					};
+					add_filter( 'determine_locale', $force_fi );
+					unload_textdomain( 'jcore-dynamic-archive', true );
+					load_plugin_textdomain( 'jcore-dynamic-archive', false, 'jcore-dynamic-archive/languages' );
+					ob_start();
+					\Jcore\DynamicArchive\Blocks::registration_failed_notice();
+					$html = (string) ob_get_clean();
+					remove_filter( 'determine_locale', $force_fi );
+					unload_textdomain( 'jcore-dynamic-archive', true );
+					load_plugin_textdomain( 'jcore-dynamic-archive', false, 'jcore-dynamic-archive/languages' );
+					return array( 'html' => $html );
+				},
+			)
+		);
+
 		register_rest_route(
 			'jcore-da-fixture/v1',
 			'/block-scripts',

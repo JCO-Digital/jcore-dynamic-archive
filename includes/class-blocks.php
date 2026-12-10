@@ -119,7 +119,7 @@ final class Blocks {
 	 * @return void
 	 */
 	public static function registration_failed_notice(): void {
-		wp_admin_notice( 'Dynamic Archive blocks could not be registered.' );
+		wp_admin_notice( esc_html__( 'Dynamic Archive blocks could not be registered.', 'jcore-dynamic-archive' ) );
 	}
 
 	/**

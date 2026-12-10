@@ -40,6 +40,19 @@ test.describe( 'known defects outside the front end', () => {
 	} );
 
 	/*
+	 * Found while building 1.2, not one of the defects: the notice about blocks that could not be
+	 * registered was printed in English only. It now goes through the plugin's translations.
+	 */
+	test( 'the notice about blocks that could not be registered is translated', async ( { request } ) => {
+		const response = await request.get( '/?rest_route=/jcore-da-fixture/v1/registration-notice' );
+		expect( response.ok() ).toBe( true );
+		const { html } = ( await response.json() ) as { html: string };
+		expect( html ).toContain( 'notice' );
+		expect( html ).not.toContain( 'Dynamic Archive blocks could not be registered.' );
+		expect( html ).toContain( 'Dynamic Archive -lohkojen rekisteröinti epäonnistui.' );
+	} );
+
+	/*
 	 * The editor tests log in as the same user. WordPress keeps a user's login sessions in one
 	 * user meta value, so two logins at the same moment can overwrite each other's session and one
 	 * browser is sent back to the login form. Run them one after another.

@@ -519,3 +519,7 @@ msgstr "kategori"
 msgctxt "block keyword"
 msgid "term"
 msgstr "term"
+
+#: includes/class-blocks.php
+msgid "Dynamic Archive blocks could not be registered."
+msgstr "Dynamic Archive-blocken kunde inte registreras."
