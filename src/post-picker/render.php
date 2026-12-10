@@ -8,4 +8,8 @@
  * @package JCORE\DynamicArchive
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 echo \Jcore\DynamicArchive\Render\Post_Picker_View::render_block( $attributes, $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the Twig templates, which escape their output.
