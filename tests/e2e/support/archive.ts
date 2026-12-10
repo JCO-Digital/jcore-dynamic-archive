@@ -1,4 +1,4 @@
-import { expect, test as base, type Page, type Locator } from '@playwright/test';
+import { expect, test as base, type Page, type Locator, type Request } from '@playwright/test';
 
 /**
  * URL parameter name of one archive instance, as the plugin builds it.
@@ -28,14 +28,23 @@ export async function markDocument( page: Page ): Promise< void > {
 	} );
 }
 
-export async function expectSameDocument( page: Page ): Promise< void > {
+export async function expectSameDocument( page: Page, cause = '' ): Promise< void > {
 	const kept = await page.evaluate( () => ( window as unknown as { jcoreDaMarker?: boolean } ).jcoreDaMarker === true );
-	expect( kept, 'expected a client-side (router) navigation, got a full page load' ).toBe( true );
+	expect( kept, `expected a client-side (router) navigation, got a full page load.${ cause }` ).toBe( true );
 }
+
+/**
+ * WordPress's router gives the next page this long to arrive. After that it stops waiting and
+ * loads the page as a full page.
+ */
+const ROUTER_TIMEOUT = 10_000;
 
 /**
  * Runs an action that should navigate the archive client-side, and waits until the router has
  * updated the URL and the archive is no longer loading.
+ *
+ * A full page load fails the check. When the server took about ROUTER_TIMEOUT to answer the
+ * router, the full load is what WordPress does by design, and the failure says so.
  */
 export async function navigateBy(
 	page: Page,
@@ -44,13 +53,42 @@ export async function navigateBy(
 	urlMatches: ( url: URL ) => boolean
 ): Promise< void > {
 	await markDocument( page );
-	await action();
-	await page.waitForURL( urlMatches );
-	await expect( region( page, instanceId ) ).not.toHaveClass( /(^|\s)is-loading(\s|$)/ );
-	await page.waitForLoadState( 'networkidle' );
-	// A hover before the click starts a prefetch that can resolve after the navigation.
-	await expect( region( page, instanceId ) ).not.toHaveClass( /(^|\s)is-prefetching(\s|$)/ );
-	await expectSameDocument( page );
+	// When each fetch of the router began and ended.
+	const fetches = new Map< Request, { start: number; end?: number } >();
+	const began = ( request: Request ) => {
+		if ( request.resourceType() === 'fetch' ) {
+			fetches.set( request, { start: Date.now() } );
+		}
+	};
+	const ended = ( request: Request ) => {
+		const times = fetches.get( request );
+		if ( times ) {
+			times.end ??= Date.now();
+		}
+	};
+	page.on( 'request', began );
+	page.on( 'requestfinished', ended );
+	page.on( 'requestfailed', ended );
+	try {
+		await action();
+		await page.waitForURL( urlMatches );
+		await expect( region( page, instanceId ) ).not.toHaveClass( /(^|\s)is-loading(\s|$)/ );
+		await page.waitForLoadState( 'networkidle' );
+		// A hover before the click starts a prefetch that can resolve after the navigation.
+		await expect( region( page, instanceId ) ).not.toHaveClass( /(^|\s)is-prefetching(\s|$)/ );
+	} finally {
+		page.off( 'request', began );
+		page.off( 'requestfinished', ended );
+		page.off( 'requestfailed', ended );
+	}
+	const now = Date.now();
+	const slowest = Math.max( 0, ...[ ...fetches.values() ].map( ( times ) => ( times.end ?? now ) - times.start ) );
+	// Says so when the server was the cause, which no change to the plugin can fix.
+	const cause =
+		slowest >= ROUTER_TIMEOUT - 500
+			? ` The server took ${ slowest } ms to answer the router, which loads the page in full after ${ ROUTER_TIMEOUT } ms: another test kept Playground busy.`
+			: '';
+	await expectSameDocument( page, cause );
 }
 
 /**
