@@ -199,7 +199,7 @@ final class Archive_View {
 		$context['attributes']          = $attributes;
 		$context['taxonomy_field_type'] = $config->taxonomy_field_type();
 
-		// Opt-in: the rendered template may come from the object cache (see Output_Cache). A render
+		// The rendered template may come from the object cache (see Output_Cache). A render
 		// of one "load more" page alone has its own entry: its posts and posts_offset differ.
 		$html = wp_interactivity_process_directives(
 			Output_Cache::remember(

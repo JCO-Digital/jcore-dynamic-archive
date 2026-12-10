@@ -659,12 +659,7 @@ add_action(
 						++$compiles;
 						return $output;
 					};
-					$enabled  = true;
-					$toggle   = static function () use ( &$enabled ) {
-						return $enabled;
-					};
 					add_filter( 'timber/output', $count );
-					add_filter( 'jcore_dynamic_archive_output_cache', $toggle );
 
 					$author = wp_insert_user(
 						array(
@@ -739,13 +734,14 @@ add_action(
 								'post_password' => '',
 							)
 						);
-						$enabled = false;
+						// The plugin's default (on) until here; the filter turns it off.
+						add_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
 						$render( 'off' );
 						$render( 'off, again' );
 					} finally {
 						wp_set_current_user( 0 );
 						remove_filter( 'timber/output', $count );
-						remove_filter( 'jcore_dynamic_archive_output_cache', $toggle );
+						remove_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
 						unstick_post( $posts[0] );
 						foreach ( $posts as $post ) {
 							wp_delete_post( $post, true );
