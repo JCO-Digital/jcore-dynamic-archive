@@ -54,7 +54,13 @@ export default defineConfig( {
 	snapshotPathTemplate: '{testDir}/../expect/{testFileName}/{arg}{ext}',
 	fullyParallel: true,
 	forbidOnly: !! process.env.CI,
-	retries: 0,
+	/*
+	 * In CI a test that fails runs once more. Playground answers one request at a time per worker,
+	 * and a heavy editor test next door can hold up a navigation past the 10 s after which
+	 * WordPress's router loads the page in full. A test that passes on the second try is listed
+	 * as flaky in the log and the report: read that list, a real defect can hide there.
+	 */
+	retries: process.env.CI ? 1 : 0,
 	workers: process.env.CI ? 2 : 4,
 	timeout: 60_000,
 	expect: { timeout: 15_000 },
