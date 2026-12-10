@@ -12,6 +12,8 @@
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
 	<exclude-pattern>*/build/*</exclude-pattern>
 	<exclude-pattern>*/release/*</exclude-pattern>
+	<!-- The copy of the release that pnpm plugin-check and the release workflow check. -->
+	<exclude-pattern>*/dist/*</exclude-pattern>
 	<!-- The Playwright suite and its fixture site are development tools, never shipped. -->
 	<exclude-pattern>*/tests/*</exclude-pattern>
 

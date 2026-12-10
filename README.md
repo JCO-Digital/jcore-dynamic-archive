@@ -422,6 +422,7 @@ pnpm build
 | `pnpm test:dev` | Every Playwright spec on WordPress 7.2 (add a file or `-g title` to narrow it). |
 | `pnpm test` | Run the Playwright suite on WordPress 7.0, 7.1 and 7.2: the gate before a pull request. |
 | `pnpm test:update` | Re-record the expect snapshots on WordPress 7.2, then review the diff. |
+| `pnpm plugin-check` | Run Plugin Check on the tree minus `.distignore`, as CI does, in a throwaway Playground (after `pnpm build`; see [tests/README.md](tests/README.md)). |
 
 A `Makefile` wraps the same scripts (`make ci` is the entry point the shared publish workflow calls).
 

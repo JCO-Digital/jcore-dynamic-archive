@@ -50,6 +50,18 @@ editor, all with the password `fixture-password`; event 311 is private, and note
 `fixture_note`, a post type that is not public. Page 922 (`/editor-preview/`) is the page the
 live preview test opens in the editor.
 
+## Plugin Check
+
+```bash
+pnpm plugin-check       # about 25 s; needs pnpm build (and pnpm i18n) first, and network access
+```
+
+Runs what the check job of `release.yml` runs: it copies the checkout minus `.distignore` to
+`dist/jcore-dynamic-archive` with only the release's Composer packages, boots a throwaway
+Playground (WordPress 7.2) that installs the latest Plugin Check (`.wp/plugin-check.blueprint.json`),
+and runs `wp plugin check` with the action's arguments. It exits 1 when Plugin Check reports
+anything; further arguments go to `wp plugin check` (`pnpm plugin-check --format=json`).
+
 ## Unit tests (Jest)
 
 ```bash
