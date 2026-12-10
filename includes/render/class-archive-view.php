@@ -84,6 +84,12 @@ final class Archive_View {
 	 * @return string The HTML, with Interactivity API directives processed.
 	 */
 	public function render(): string {
+		// Without its engine (Timber, by default) the block cannot render: show nothing rather
+		// than fail the page. The editor preview says why.
+		if ( ! $this->engine->available() ) {
+			return '';
+		}
+
 		// First, before any query: the engine's context may set up the global post.
 		$context          = $this->engine->context();
 		$context['block'] = $this->block;

@@ -8,6 +8,7 @@ import {
 	tidyHtml,
 } from './support/expect';
 import {
+	NO_TIMBER,
 	logInSession,
 	pageBlockAttributes,
 	preview,
@@ -414,6 +415,49 @@ test.describe( 'preview equals the front end', () => {
 			}
 		} );
 	}
+} );
+
+/*
+ * Without Timber the blocks cannot render. The fixture theme leaves Timber out for a request that
+ * sends NO_TIMBER.
+ */
+test.describe( 'without Timber', () => {
+	test( 'the page renders without the blocks', async ( { request } ) => {
+		for ( const path of [
+			'/all-controls/',
+			'/latest-posts/',
+			'/post-picker/',
+		] ) {
+			const response = await request.get( path, { headers: NO_TIMBER } );
+			expect( response.status(), path ).toBe( 200 );
+			const html = await response.text();
+			expect( html, path ).toContain( 'fixture-entry__content' );
+			expect( html, path ).not.toMatch(
+				/class="[^"]*wp-block-jcore-(dynamic-archive|latest-posts|post-picker)\b/
+			);
+		}
+	} );
+
+	test( 'the preview says why the block is missing', async () => {
+		for ( const block of [
+			'jcore/dynamic-archive',
+			'jcore/latest-posts',
+			'jcore/post-picker',
+		] ) {
+			const response = await preview(
+				eve.request,
+				{ block, attributes: {} },
+				eve.nonce,
+				NO_TIMBER
+			);
+			expect( response.status(), block ).toBe( 503 );
+			const body = await response.json();
+			expect( body.code ).toBe(
+				'jcore_dynamic_archive_engine_unavailable'
+			);
+			expect( body.message ).toContain( 'Timber' );
+		}
+	} );
 } );
 
 /*

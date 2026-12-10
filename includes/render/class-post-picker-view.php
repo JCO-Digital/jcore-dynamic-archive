@@ -64,6 +64,12 @@ final class Post_Picker_View {
 	 * @return string
 	 */
 	public function render(): string {
+		// Without its engine (Timber, by default) the block cannot render: show nothing rather
+		// than fail the page. The editor preview says why.
+		if ( ! $this->engine->available() ) {
+			return '';
+		}
+
 		$attributes = $this->attributes;
 
 		// First, before any query: the engine's context may set up the global post.

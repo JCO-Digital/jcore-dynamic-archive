@@ -13,6 +13,9 @@ import type {
 
 export const PREVIEW_ROUTE = '/?rest_route=/jcore-dynamic-archive/v1/preview';
 
+/** Asks the fixture theme for a site without Timber (see its functions.php). */
+export const NO_TIMBER = { 'X-Jcore-Da-No-Timber': '1' };
+
 export interface Session {
 	request: APIRequestContext;
 	nonce: string;
@@ -70,14 +73,16 @@ export interface PreviewBody {
  * @param request
  * @param body
  * @param nonce
+ * @param headers More request headers.
  */
 export function preview(
 	request: APIRequestContext,
 	body: PreviewBody | Record< string, unknown >,
-	nonce?: string
+	nonce?: string,
+	headers: Record< string, string > = {}
 ): Promise< APIResponse > {
 	return request.post( PREVIEW_ROUTE, {
-		headers: nonce ? { 'X-WP-Nonce': nonce } : {},
+		headers: { ...headers, ...( nonce ? { 'X-WP-Nonce': nonce } : {} ) },
 		data: body,
 	} );
 }
