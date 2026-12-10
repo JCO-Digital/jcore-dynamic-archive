@@ -106,6 +106,20 @@ const SourceFilter = ( {
 				}
 				__next40pxDefaultSize
 			/>
+			{ filter.source === 'meta' && (
+				<TextControl
+					label={ __( 'Meta key', 'jcore-dynamic-archive' ) }
+					help={ __(
+						'The custom field to filter by. It works only when the theme allows it with the jcore_dynamic_archive_filterable_meta_keys filter.',
+						'jcore-dynamic-archive'
+					) }
+					value={ filter.key ?? '' }
+					onChange={ ( value ) =>
+						onChange( { key: value === '' ? undefined : value } )
+					}
+					__next40pxDefaultSize
+				/>
+			) }
 			{ shows && (
 				<SelectControl
 					label={ __( 'Show', 'jcore-dynamic-archive' ) }

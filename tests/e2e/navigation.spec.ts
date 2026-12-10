@@ -288,6 +288,67 @@ const flows: { name: string; path: string; instanceId: string; steps: Step[] }[]
 			{ label: 'checkbox tag Delta', act: ( page ) => labelFor( region( page, 'datef' ), 'taxonomy-datef-post_tag-23' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
 		],
 	},
+	{
+		name: 'meta-city',
+		path: '/meta-filter/',
+		instanceId: 'city',
+		steps: [
+			{ label: 'page 2', act: ( page ) => region( page, 'city' ).locator( '[data-page="2"]' ).click(), until: ( url ) => url.search.includes( 'archive-paged=2' ) },
+			{ label: 'dropdown city Port & Bay', act: ( page ) => region( page, 'city' ).locator( 'select[class*="taxonomy-type-city__dropdown"]' ).selectOption( 'Port & Bay' ), until: ( url ) => url.search.includes( '[city]' ) },
+			{ label: 'dropdown city Northport', act: ( page ) => region( page, 'city' ).locator( 'select[class*="taxonomy-type-city__dropdown"]' ).selectOption( 'Northport' ), until: ( url ) => url.search.includes( 'Northport' ) },
+			// The "Select" option carries the active value, which a single-mode control switches off.
+			{ label: 'dropdown city Select', act: ( page ) => region( page, 'city' ).locator( 'select[class*="taxonomy-type-city__dropdown"]' ).selectOption( { index: 0 } ), until: ( url ) => ! url.search.includes( '[city]' ) },
+		],
+	},
+	{
+		name: 'meta-faceted',
+		path: '/meta-filter/',
+		instanceId: 'cityf',
+		steps: [
+			// Northport has no material, so the material filter goes away; it comes back in place
+			// with Show all only in sources.spec.ts, where a known finding about it is recorded.
+			{ label: 'checkbox material Steel', act: ( page ) => labelFor( region( page, 'cityf' ), 'taxonomy-cityf-material-41' ).click(), until: ( url ) => url.search.includes( 'material' ) },
+			{ label: 'radio place Southby', act: ( page ) => labelFor( region( page, 'cityf' ), 'taxonomy-cityf-place-Southby' ).click(), until: ( url ) => url.search.includes( '[place]' ) },
+			{ label: 'checkbox material Steel off', act: ( page ) => labelFor( region( page, 'cityf' ), 'taxonomy-cityf-material-41' ).click(), until: ( url ) => ! url.search.includes( 'material' ) },
+			{ label: 'radio place Northport', act: ( page ) => labelFor( region( page, 'cityf' ), 'taxonomy-cityf-place-Northport' ).click(), until: ( url ) => url.search.includes( 'Northport' ) },
+		],
+	},
+	{
+		name: 'mixed-filters',
+		path: '/mixed-filters/',
+		instanceId: 'mix',
+		steps: [
+			{ label: 'checkbox category Guides', act: ( page ) => labelFor( region( page, 'mix' ), 'taxonomy-mix-category-13' ).click(), until: ( url ) => url.search.includes( '[category]' ) },
+			{ label: 'dropdown author Ben', act: ( page ) => region( page, 'mix' ).locator( 'select[class*="taxonomy-type-author__dropdown"]' ).selectOption( '3' ), until: ( url ) => url.search.includes( '[author]' ) },
+			{ label: 'radio month March 2025', act: ( page ) => labelFor( region( page, 'mix' ), 'taxonomy-mix-month-2025-03' ).click(), until: ( url ) => url.search.includes( '[month]' ) },
+			{ label: 'checkbox place Eastvale', act: ( page ) => labelFor( region( page, 'mix' ), 'taxonomy-mix-place-Eastvale' ).click(), until: ( url ) => url.search.includes( '[place]' ) },
+			{
+				label: 'sort title ascending',
+				act: ( page ) => region( page, 'mix' ).locator( '.wp-block-jcore-dynamic-archive__filters__sort select' ).selectOption( 'title-ASC' ),
+				until: ( url ) => url.search.includes( 'sort=title-ASC' ),
+			},
+			{ label: 'checkbox category Guides off', act: ( page ) => labelFor( region( page, 'mix' ), 'taxonomy-mix-category-13' ).click(), until: ( url ) => ! url.search.includes( '[category]' ) },
+		],
+	},
+	{
+		name: 'mixed-filters-second-archive',
+		path: '/mixed-filters/',
+		instanceId: 'mixb',
+		steps: [
+			{ label: 'load more', act: ( page ) => region( page, 'mixb' ).locator( '.wp-block-jcore-dynamic-archive-posts__load_more' ).click(), until: ( url ) => url.search.includes( 'archive-paged=2' ) },
+			{ label: 'range from 2025-01-01', act: ( page ) => region( page, 'mixb' ).locator( '#taxonomy-mixb-when-from' ).fill( '2025-01-01' ), until: ( url ) => url.search.includes( '[when][from]' ) },
+			{
+				label: 'multiselect city Eastvale',
+				act: async ( page ) => {
+					await region( page, 'mixb' ).locator( '.jcore-multiselect__selection' ).click();
+					await region( page, 'mixb' ).locator( '.jcore-multiselect__option[data-term="Eastvale"]' ).click();
+				},
+				// Closed with Escape: a click on the selection could land on the new pill's remove button.
+				after: ( page ) => page.keyboard.press( 'Escape' ),
+				until: ( url ) => url.search.includes( '[city]' ),
+			},
+		],
+	},
 ];
 
 test.describe( 'navigation equals server render', () => {

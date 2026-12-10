@@ -195,6 +195,45 @@ add_filter(
 	2
 );
 
+/*
+ * Meta filters: the keys a theme allows, per post type. _event_code is protected (leading
+ * underscore) and allowed by name; _event_secret and event_notes are not allowed, and neither is
+ * event_city for posts.
+ */
+add_filter(
+	'jcore_dynamic_archive_filterable_meta_keys',
+	static function ( $keys, $post_type ) {
+		$allowed = array(
+			'event'   => array( 'event_city', '_event_code' ),
+			'post'    => array( 'fixture_city' ),
+			'project' => array( 'fixture_city' ),
+		);
+		return array_merge( (array) $keys, $allowed[ $post_type ] ?? array() );
+	},
+	10,
+	2
+);
+
+/*
+ * Labels of stored meta values, as a field plugin with choice labels would give them. The angle
+ * brackets prove the label is escaped where it is printed.
+ */
+add_filter(
+	'jcore_dynamic_archive_meta_value_label',
+	static function ( $label, $value, $meta_key ) {
+		if ( 'event_city' !== $meta_key ) {
+			return $label;
+		}
+		$labels = array(
+			'Northport'  => 'North Port',
+			'Port & Bay' => 'Port & Bay <Harbour>',
+		);
+		return $labels[ $value ] ?? $label;
+	},
+	10,
+	3
+);
+
 add_filter(
 	'jcore_dynamic_archive_use_post_type_term_usage',
 	static function ( $use ) {
@@ -452,6 +491,62 @@ add_action(
 						'log' => is_readable( $file ) ? (string) file_get_contents( $file ) : '', // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 					);
 				},
+			)
+		);
+	}
+);
+
+/*
+ * For the meta filter cache test (/meta-cache/, projects): changes a project's fixture_city, an
+ * allowed key, or fixture_note, a key no filter may use, and reports the filter option cache
+ * version. Writing needs a user who can edit posts.
+ */
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/project-meta',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => static fn() => current_user_can( 'edit_posts' ),
+				'args'                => array(
+					'post'  => array(
+						'type'     => 'integer',
+						'required' => true,
+						'minimum'  => 201,
+						'maximum'  => 214,
+					),
+					'key'   => array(
+						'type'     => 'string',
+						'required' => true,
+						'enum'     => array( 'fixture_city', 'fixture_note' ),
+					),
+					'value' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+				),
+				'callback'            => static function ( \WP_REST_Request $request ) {
+					$post  = (int) $request['post'];
+					$key   = (string) $request['key'];
+					$value = sanitize_text_field( (string) $request['value'] );
+					if ( '' === $value ) {
+						delete_post_meta( $post, $key );
+					} else {
+						update_post_meta( $post, $key, $value );
+					}
+					return array( 'version' => \Jcore\DynamicArchive\Filters\Option_Cache::version() );
+				},
+			)
+		);
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/filter-cache-version',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static fn() => array( 'version' => \Jcore\DynamicArchive\Filters\Option_Cache::version() ),
 			)
 		);
 	}

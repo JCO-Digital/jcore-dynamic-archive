@@ -12,7 +12,7 @@
  *   posts  101-130  (post type post)
  *   projects 201-214 (post type project, hierarchical)
  *   events 301-310  (post type event, 2024 to 2026, for the author, date and meta filters)
- *   pages  900-917
+ *   pages  900-921
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -306,21 +306,25 @@ foreach ( $jcore_da_projects as $n => [ $project_id, $slug, $title, $topics, $ma
  * Events 301-310, for the author, date and meta filters: several years, two authors with
  * published events (Ada and Ben; Cy has posts and projects but no events), and a draft by Dee
  * that no filter may offer.
+ *
+ * Meta: event_city (allowed for meta filters by the fixture plugin; none on 309, "Hidden" only on
+ * the draft), _event_code (protected but allowed by name), _event_secret (protected, not allowed)
+ * and event_notes (not allowed).
  */
 $jcore_da_events = array(
-	// id, slug, title, date, author, status.
-	array( 301, 'spring-fair', 'Spring fair', '2024-04-12 10:00:00', 2, 'publish' ),
-	array( 302, 'harbor-run', 'Harbor run', '2024-09-03 09:00:00', 3, 'publish' ),
-	array( 303, 'winter-market', 'Winter market', '2024-12-14 12:00:00', 2, 'publish' ),
-	array( 304, 'book-swap', 'Book swap', '2025-02-08 14:00:00', 3, 'publish' ),
-	array( 305, 'jazz-night', 'Jazz night', '2025-02-22 20:00:00', 2, 'publish' ),
-	array( 306, 'garden-day', 'Garden day', '2025-06-15 11:00:00', 3, 'publish' ),
-	array( 307, 'film-club', 'Film club', '2025-10-04 18:00:00', 2, 'publish' ),
-	array( 308, 'new-year-walk', 'New year walk', '2026-01-01 13:00:00', 3, 'publish' ),
-	array( 309, 'craft-fair', 'Craft fair', '2026-03-21 10:00:00', 2, 'publish' ),
-	array( 310, 'draft-gala', 'Draft gala', '2023-05-05 19:00:00', 5, 'draft' ),
+	// id, slug, title, date, author, status, meta.
+	array( 301, 'spring-fair', 'Spring fair', '2024-04-12 10:00:00', 2, 'publish', array( 'event_city' => 'Northport', '_event_code' => 'A1', '_event_secret' => 'alpha', 'event_notes' => 'Bring a coat' ) ),
+	array( 302, 'harbor-run', 'Harbor run', '2024-09-03 09:00:00', 3, 'publish', array( 'event_city' => 'Eastvale', '_event_code' => 'B2', '_event_secret' => 'beta' ) ),
+	array( 303, 'winter-market', 'Winter market', '2024-12-14 12:00:00', 2, 'publish', array( 'event_city' => 'Port & Bay', '_event_code' => 'A1' ) ),
+	array( 304, 'book-swap', 'Book swap', '2025-02-08 14:00:00', 3, 'publish', array( 'event_city' => 'Northport', '_event_code' => 'C3' ) ),
+	array( 305, 'jazz-night', 'Jazz night', '2025-02-22 20:00:00', 2, 'publish', array( 'event_city' => 'Eastvale' ) ),
+	array( 306, 'garden-day', 'Garden day', '2025-06-15 11:00:00', 3, 'publish', array( 'event_city' => 'Port & Bay' ) ),
+	array( 307, 'film-club', 'Film club', '2025-10-04 18:00:00', 2, 'publish', array( 'event_city' => 'Northport' ) ),
+	array( 308, 'new-year-walk', 'New year walk', '2026-01-01 13:00:00', 3, 'publish', array( 'event_city' => 'Eastvale' ) ),
+	array( 309, 'craft-fair', 'Craft fair', '2026-03-21 10:00:00', 2, 'publish', array() ),
+	array( 310, 'draft-gala', 'Draft gala', '2023-05-05 19:00:00', 5, 'draft', array( 'event_city' => 'Hidden' ) ),
 );
-foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $status ] ) {
+foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $status, $event_meta ] ) {
 	jcore_da_fixture_post(
 		array(
 			'import_id'    => $event_id,
@@ -331,9 +335,16 @@ foreach ( $jcore_da_events as [ $event_id, $slug, $title, $date, $author, $statu
 			'post_date'    => $date,
 			'post_author'  => $author,
 			'post_status'  => $status,
-		)
+		),
+		array(),
+		$event_meta
 	);
 }
+
+// Values a meta filter must not offer: a second value of 307 with HTML in it, and a serialized
+// one on 306. Filtering by 307's other value still finds it.
+add_post_meta( 307, 'event_city', '<b>Bold</b> town' );
+add_post_meta( 306, 'event_city', array( 'not', 'a', 'string' ) );
 
 /*
  * Fixture pages. Block markup lives in tests/fixtures/pages/<slug>.html. Meta switches the test
@@ -359,6 +370,10 @@ $jcore_da_pages = array(
 	array( 915, 'author-filter', 'Author filter', array() ),
 	array( 916, 'editor-filters', 'Filters set in the editor', array() ),
 	array( 917, 'date-filter', 'Date filter', array() ),
+	array( 918, 'meta-filter', 'Meta filter', array() ),
+	array( 919, 'meta-not-allowed', 'Meta filters that are not allowed', array() ),
+	array( 920, 'mixed-filters', 'Taxonomy, author, date and meta filters', array() ),
+	array( 921, 'meta-cache', 'Meta filter cache', array() ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {

@@ -31,7 +31,7 @@ anonymous visitor and the test suite see).
 | --- | --- |
 | `.wp/blueprint.json` | Blueprint: constants, plugin and theme activation, seed |
 | `tests/playground.mjs` | Starts the CLI with the mounts; shared with `playwright.config.ts` |
-| `tests/fixtures/seed.php` | Fixed content: users 2-5, terms 10-43, posts 101-130, projects 201-214, events 301-310, pages 900-917 |
+| `tests/fixtures/seed.php` | Fixed content: users 2-5, terms 10-43, posts 101-130, projects 201-214, events 301-310, pages 900-921 |
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
 | `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig` |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |
@@ -115,11 +115,11 @@ always starts fresh ones. Booting takes a minute or two per version.
 | `e2e/inherit.spec.ts` | inherit on category, tag, author and post type archives |
 | `e2e/url-state.spec.ts` | reload, back and forward |
 | `e2e/modes.spec.ts` | slug mode, faceted mode, post type term usage |
-| `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above), and the editor's registered controls and sort options and its `filters` panel (`/editor-filters/`, page 916, which that test saves; with the other editor tests, so the logins do not overlap) |
+| `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above), and the editor's registered controls and sort options, its `filters` panel (`/editor-filters/`, page 916, which that test saves) and the meta filter cache (`/meta-cache/`, page 921, whose project meta that test changes and puts back; with the other editor tests, so the logins do not overlap) |
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
 | `e2e/navigation.spec.ts` | navigation equals server render, plus the URLs the client produced |
 | `e2e/loading.spec.ts` | the loading class while a navigation is in flight (the 7.2 router state on 7.2 and later) |
-| `e2e/sources.spec.ts` | the filters of the `filters` attribute: author (`/author-filter/`), date (`/date-filter/`) |
+| `e2e/sources.spec.ts` | the filters of the `filters` attribute: author (`/author-filter/`), date (`/date-filter/`), meta (`/meta-filter/`), and a known finding about filter groups that come back in faceted mode |
 | `e2e/extensions.spec.ts` | extension points: a control registered on `jcore_dynamic_archive_register`, a control with its own store, `applyFilter`, `navigateWith` (`/extensions/`), and a registered sort option (`/registered-sort/`) |
 
 ### Expect snapshots

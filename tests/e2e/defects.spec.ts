@@ -279,6 +279,14 @@ test.describe( 'known defects outside the front end', () => {
 			await expect.poll( async () => ( await readFilters() )[ 3 ] ).toEqual( { id: 'date', source: 'date', control: 'range' } );
 			expect( await controlsOf() ).toEqual( [ 'range' ] );
 
+			// A meta filter takes its key as text; the help names the allow-list filter.
+			await sidebar.getByLabel( 'Filter source', { exact: true } ).selectOption( 'meta' );
+			await sidebar.getByRole( 'button', { name: 'Add filter', exact: true } ).click();
+			const meta = entry( 'meta' );
+			await meta.getByLabel( 'Meta key', { exact: true } ).fill( 'fixture_city' );
+			await expect( meta ).toContainText( 'jcore_dynamic_archive_filterable_meta_keys' );
+			await expect.poll( async () => ( await readFilters() )[ 4 ] ).toEqual( { id: 'meta', source: 'meta', control: 'checkbox', key: 'fixture_city' } );
+
 			// The saved page shows the two filters in their order with their ids in the URL names.
 			await page.goto( '/editor-filters/' );
 			const filters = page.locator( '.wp-block-jcore-dynamic-archive__filters' );
@@ -286,6 +294,51 @@ test.describe( 'known defects outside the front end', () => {
 			await expect( filters.locator( 'input[type="checkbox"][data-taxonomy="author"]' ).first() ).toBeAttached();
 			const order = await filters.locator( '[data-taxonomy]' ).evaluateAll( ( elements ) => [ ...new Set( elements.map( ( element ) => element.getAttribute( 'data-taxonomy' ) ) ) ] );
 			expect( order ).toEqual( [ 'author-2', 'author' ] );
+		} );
+
+		/*
+		 * Not a defect: the options of a meta filter are cached for a day, and a change to a value
+		 * of an allowed key invalidates them at once, while a write to a key no filter may use
+		 * leaves the cache alone. /meta-cache/ (page 921, projects) is used by this test only; the
+		 * fixture plugin's project-meta route writes the meta, and the test puts the value back.
+		 * Here so its login runs after the other editor tests.
+		 */
+		test( 'a change to an allowed meta value invalidates the meta filter options, other meta does not', async ( { page } ) => {
+			await logIn( page );
+			const nonce = await ( await page.request.get( '/wp-admin/admin-ajax.php?action=rest-nonce' ) ).text();
+			const write = async ( key: string, value: string ): Promise< number > => {
+				const response = await page.request.post( '/?rest_route=/jcore-da-fixture/v1/project-meta', {
+					headers: { 'X-WP-Nonce': nonce },
+					data: { post: 214, key, value },
+				} );
+				expect( response.status() ).toBe( 200 );
+				return ( await response.json() ).version;
+			};
+			const version = async (): Promise< number > => ( await ( await page.request.get( '/?rest_route=/jcore-da-fixture/v1/filter-cache-version' ) ).json() ).version;
+			const places = async () => {
+				await page.goto( '/meta-cache/' );
+				return ( await page.locator( '.taxonomy-type-place .wp-block-jcore-dynamic-archive-filters__radio' ).allTextContents() ).map( ( text ) => text.trim() );
+			};
+
+			try {
+				expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby' ] );
+				const start = await version();
+				// A page view reads the cache and changes nothing.
+				await places();
+				expect( await version() ).toBe( start );
+
+				// A key no filter may use: the cache stays.
+				expect( await write( 'fixture_note', 'Note' ) ).toBe( start );
+				expect( await write( 'fixture_note', '' ) ).toBe( start );
+
+				// An allowed key: the new value is offered on the next view.
+				expect( await write( 'fixture_city', 'Westport' ) ).toBeGreaterThan( start );
+				expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby', 'Westport' ] );
+			} finally {
+				// Bridge railings (214) is in Eastvale in the seed.
+				await write( 'fixture_city', 'Eastvale' );
+			}
+			expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby' ] );
 		} );
 	} );
 

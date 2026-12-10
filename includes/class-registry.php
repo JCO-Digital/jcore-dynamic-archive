@@ -9,6 +9,7 @@ namespace Jcore\DynamicArchive;
 
 use Jcore\DynamicArchive\Filters\Author_Source;
 use Jcore\DynamicArchive\Filters\Date_Source;
+use Jcore\DynamicArchive\Filters\Meta_Source;
 use Jcore\DynamicArchive\Filters\Control_Registry;
 use Jcore\DynamicArchive\Filters\Filter_Registry;
 use Jcore\DynamicArchive\Filters\Taxonomy_Source;
@@ -79,7 +80,7 @@ final class Registry {
 	}
 
 	/**
-	 * Creates the registries with the plugin's filter sources (taxonomy, author and date), its five
+	 * Creates the registries with the plugin's filter sources (taxonomy, author, date and meta), its five
 	 * controls and its date and title sort options.
 	 */
 	public function __construct() {
@@ -89,6 +90,7 @@ final class Registry {
 		$this->filter_sources->register( new Taxonomy_Source( $this->controls ) );
 		$this->filter_sources->register( new Author_Source( $this->controls ) );
 		$this->filter_sources->register( new Date_Source( $this->controls ) );
+		$this->filter_sources->register( new Meta_Source( $this->controls ) );
 	}
 
 	/**

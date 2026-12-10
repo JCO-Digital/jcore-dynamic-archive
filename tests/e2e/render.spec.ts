@@ -265,6 +265,73 @@ const groups: Record< string, Case[] > = {
 			path: '/date-filter/' + q( 'month', ...Array.from( { length: 300 }, ( _, i ) => `filter[month][]=${ 1000 + i }-01` ), 'filter[month][]=2025-02' ),
 		},
 	],
+	// The meta filter: "city" (events, dropdown on event_city, with labels from the fixture's
+	// label filter), "code" (events, checkbox on the protected key _event_code, allowed by name)
+	// and, faceted per block, "cityf" (posts, material checkbox and a radio on fixture_city, id
+	// "place"; the Northport posts have no material). Hostile cases as for the author filter, plus
+	// the meta key itself in the URL.
+	'meta-filter': [
+		{ name: 'base', path: '/meta-filter/' },
+		{ name: 'one', path: '/meta-filter/' + q( 'city', 'filter[city][]=Northport' ) },
+		{ name: 'encoded-value', path: '/meta-filter/' + q( 'city', 'filter[city][]=Port%20%26%20Bay' ) },
+		{ name: 'two', path: '/meta-filter/' + q( 'city', 'filter[city][]=Eastvale', 'filter[city][]=Port%20%26%20Bay' ) },
+		{ name: 'client-indices', path: '/meta-filter/' + q( 'city', 'sort=', 'filter[city][0]=Eastvale' ) },
+		{ name: 'page-2', path: '/meta-filter/' + q( 'city', 'filter[city][]=Northport', 'archive-paged=2' ) },
+		{ name: 'value-of-a-draft', path: '/meta-filter/' + q( 'city', 'filter[city][]=Hidden' ) },
+		{ name: 'value-not-offered', path: '/meta-filter/' + q( 'city', 'filter[city][]=%3Cb%3EBold%3C%2Fb%3E%20town' ) },
+		{ name: 'protected-key-allowed', path: '/meta-filter/' + q( 'code', 'filter[code][]=A1' ) },
+		{ name: 'faceted', path: '/meta-filter/' + q( 'cityf', 'filter[place][]=Northport' ) },
+		{ name: 'faceted-by-material', path: '/meta-filter/' + q( 'cityf', 'taxonomy[material][]=41' ) },
+		{ name: 'faceted-with-material', path: '/meta-filter/' + q( 'cityf', 'filter[place][]=Southby', 'taxonomy[material][]=41' ) },
+		{ name: 'faceted-unknown-value', path: '/meta-filter/' + q( 'cityf', 'filter[place][]=Westwick' ) },
+		// Hostile input.
+		{ name: 'hostile-unknown-filter-id', path: '/meta-filter/' + q( 'city', 'filter[town][]=Northport' ) },
+		{ name: 'hostile-meta-key', path: '/meta-filter/' + q( 'city', 'filter[event_city][]=Northport' ) },
+		{ name: 'hostile-protected-meta-key', path: '/meta-filter/' + q( 'city', 'filter[_event_secret][]=alpha' ) },
+		{ name: 'hostile-key-in-value', path: '/meta-filter/' + q( 'city', 'filter[city][key]=_event_secret', 'filter[city][value]=alpha' ) },
+		{ name: 'hostile-scalar', path: '/meta-filter/' + q( 'city', 'filter[city]=Northport' ) },
+		{ name: 'hostile-nested-array', path: '/meta-filter/' + q( 'city', 'filter[city][0][]=Northport' ) },
+		{ name: 'hostile-sql', path: '/meta-filter/' + q( 'city', 'filter[city][]=Northport%27%20OR%20%271%27=%271', 'filter[city][]=%25' ) },
+		{ name: 'hostile-too-long', path: '/meta-filter/' + q( 'city', `filter[city][]=${ 'x'.repeat( 201 ) }`, 'filter[city][]=Eastvale' ) },
+		{
+			name: 'hostile-huge-list',
+			path: '/meta-filter/' + q( 'city', ...Array.from( { length: 300 }, ( _, i ) => `filter[city][]=v${ i }` ), 'filter[city][]=Northport' ),
+		},
+	],
+	// Meta filters a block names but may not use: a protected key that is not allowed, a key that
+	// is not allowed, a key allowed for events on a posts archive, and entries without a usable
+	// key. None is shown, and the URL changes no query.
+	'meta-not-allowed': [
+		{ name: 'base', path: '/meta-not-allowed/' },
+		{
+			name: 'values-for-every-block',
+			path:
+				'/meta-not-allowed/' +
+				q( 'secret', 'filter[secret][]=alpha' ) +
+				'&' +
+				q( 'notes', 'filter[notes][]=Bring%20a%20coat' ).slice( 1 ) +
+				'&' +
+				q( 'other', 'filter[city][]=Northport' ).slice( 1 ) +
+				'&' +
+				q( 'nokey', 'filter[city][]=Northport', 'filter[arr][]=Northport' ).slice( 1 ),
+		},
+	],
+	// Taxonomy filters with all three sources in one block ("mix": posts, category and post_tag
+	// checkboxes, an author dropdown, a month radio and a fixture_city checkbox, search and sort),
+	// and a second archive ("mixb": events, load more, a date range and a city multiselect).
+	'mixed-filters': [
+		{ name: 'base', path: '/mixed-filters/' },
+		{
+			name: 'everything',
+			path: '/mixed-filters/' + q( 'mix', 'taxonomy[category][]=13', 'sort=title-ASC', 'search=notes', 'filter[author][]=3', 'filter[month][]=2025-02', 'filter[place][]=Northport' ),
+		},
+		{ name: 'sources-only', path: '/mixed-filters/' + q( 'mix', 'filter[author][]=2', 'filter[place][]=Eastvale', 'archive-paged=2' ) },
+		{
+			name: 'both-archives',
+			path: '/mixed-filters/' + q( 'mix', 'taxonomy[post_tag][]=20', 'filter[month][]=2025-03' ) + '&' + q( 'mixb', 'filter[when][from]=2025-01-01', 'filter[city][]=Eastvale', 'archive-paged=2' ).slice( 1 ),
+		},
+		{ name: 'hostile-other-archives-ids', path: '/mixed-filters/' + q( 'mix', 'filter[when][from]=2025-01-01', 'filter[city][]=Eastvale' ) },
+	],
 	'latest-posts': [
 		{ name: 'page', path: '/latest-posts/' },
 		{ name: 'related', path: '/projects/lighthouse-poster/' },

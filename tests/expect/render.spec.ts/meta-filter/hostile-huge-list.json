@@ -1,0 +1,148 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "city",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					918
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"meta_query": [
+					{
+						"key": "event_city",
+						"value": [
+							"v0",
+							"v1",
+							"v2",
+							"v3",
+							"v4",
+							"v5",
+							"v6",
+							"v7",
+							"v8",
+							"v9",
+							"v10",
+							"v11",
+							"v12",
+							"v13",
+							"v14",
+							"v15",
+							"v16",
+							"v17",
+							"v18",
+							"v19",
+							"v20",
+							"v21",
+							"v22",
+							"v23",
+							"v24",
+							"v25",
+							"v26",
+							"v27",
+							"v28",
+							"v29",
+							"v30",
+							"v31",
+							"v32",
+							"v33",
+							"v34",
+							"v35",
+							"v36",
+							"v37",
+							"v38",
+							"v39",
+							"v40",
+							"v41",
+							"v42",
+							"v43",
+							"v44",
+							"v45",
+							"v46",
+							"v47",
+							"v48",
+							"v49"
+						],
+						"compare": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "code",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					918
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-cityf"
+	}
+}

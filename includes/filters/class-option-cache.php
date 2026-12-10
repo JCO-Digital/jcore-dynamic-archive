@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   transient, or in the object cache when the site has a persistent one, for a day
  *   (`jcore_dynamic_archive_filter_options_cache_ttl`). Every key carries a version number,
  *   stored in an option; bumping it invalidates them all. It is bumped when a post of a public
- *   or admin-editable post type is saved or deleted and when a user's profile changes or the user is deleted.
+ *   or admin-editable post type is saved or deleted, when a user's profile changes or the user is
+ *   deleted, and when a value of a meta key that meta filters may use
+ *   (`jcore_dynamic_archive_filterable_meta_keys`) is added, changed or deleted.
  * - What the posts of one faceted query have is kept in the object cache only, keyed by the
  *   query and the `posts` last-changed time that core bumps on every post and meta change. With
  *   a persistent object cache that spares the database; without one it only lasts the request,
@@ -64,6 +66,9 @@ final class Option_Cache {
 		add_action( 'deleted_post', array( self::class, 'on_deleted_post' ), 10, 2 );
 		add_action( 'profile_update', array( self::class, 'invalidate' ), 10, 0 );
 		add_action( 'deleted_user', array( self::class, 'invalidate' ), 10, 0 );
+		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+			add_action( $hook, array( self::class, 'on_meta_change' ), 10, 3 );
+		}
 	}
 
 	/**
@@ -205,5 +210,30 @@ final class Option_Cache {
 		}
 
 		self::invalidate();
+	}
+
+	/**
+	 * Invalidates when a value of a meta key that meta filters may use for the post's type is
+	 * added, changed or deleted. Other keys (edit locks, caches, fields nobody filters by) are
+	 * left alone, so routine meta writes do not empty the cache.
+	 *
+	 * @param mixed $meta_ids The meta id, or ids when deleting.
+	 * @param mixed $post_id  The post ID.
+	 * @param mixed $meta_key The meta key.
+	 *
+	 * @return void
+	 */
+	public static function on_meta_change( mixed $meta_ids, mixed $post_id, mixed $meta_key ): void {
+		unset( $meta_ids );
+		if ( ! is_string( $meta_key ) || '' === $meta_key ) {
+			return;
+		}
+		$post_type = get_post_type( (int) $post_id );
+		if ( ! is_string( $post_type ) || ! self::is_listed( $post_type ) ) {
+			return;
+		}
+		if ( Meta_Source::is_allowed_key( $meta_key, $post_type, array() ) ) {
+			self::invalidate();
+		}
 	}
 }

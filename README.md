@@ -111,22 +111,25 @@ default), one entry per filter, in the order they are shown after the taxonomy f
 [
 	{ "id": "author", "source": "author", "control": "checkbox", "label": "Organiser" },
 	{ "id": "month", "source": "date", "granularity": "month", "control": "dropdown" },
-	{ "id": "when", "source": "date", "control": "range", "label": "When" }
+	{ "id": "when", "source": "date", "control": "range", "label": "When" },
+	{ "id": "city", "source": "meta", "key": "event_city", "control": "dropdown", "label": "City" }
 ]
 ```
 
 | Key | Meaning |
 | --- | --- |
 | `id` | Names the filter in the URL. Letters, digits, `-` and `_`, at most 64 characters, unique within the block (an id that a taxonomy filter of the block or an earlier entry uses is ignored). The editor generates it once and never changes it, because shared links contain it. |
-| `source` | The filter source: `author`, `date`, or one a theme registers (see [Registries](#registries)). |
+| `source` | The filter source: `author`, `date`, `meta`, or one a theme registers (see [Registries](#registries)). |
 | `control` | A control the source supports: `checkbox`, `radio`, `dropdown`, `multiselect`, `range` (date filters only) or a registered one. Another value falls back to the source's first control. |
 | `label` | The heading shown above the filter. Optional; the source's name by default. |
 | `granularity` | Date filters with a list control: `year` (default) or `month`. |
+| `key` | Meta filters: the custom field (post meta key). It must also be allowed with `jcore_dynamic_archive_filterable_meta_keys`. |
 
 In the editor, the block's **Filters** panel lists these entries under **More filters**: pick a
 source and press **Add filter**, then set the label and the filter type (for a date filter also
-whether it shows years, months or a date range), move an entry up or down, or remove it. The panel writes the `filters` attribute; the id it shows next to the source is the
-one in the URL.
+whether it shows years, months or a date range, for a meta filter its key), move an entry up or
+down, or remove it. The panel writes the `filters` attribute; the id it shows next to the source is
+the one in the URL.
 
 The values are in `dynamic-archive-{instanceId}-filter[{filter id}][]`, next to the taxonomy
 parameter, which does not change. The URL names only filter ids the block was configured with,
@@ -141,6 +144,29 @@ else in it is ignored. The front end percent-encodes the values of this paramete
 | `author` | The users with published posts of the block's post type, by display name | `author__in` | User ids: `filter[author][0]=3` |
 | `date` (`year`, `month`) | The years or months with published posts of the post type, newest first; months are labelled in the site language (`February 2025`) | `date_query` on `post_date`, any of the chosen years or months | `filter[year][0]=2025`, `filter[month][0]=2025-02` |
 | `date` with a range control | Two date inputs (`From`, `To`), limited to the dates of the first and the last post | `date_query` on `post_date`, both ends inclusive (the `to` day counts in full); either end may be empty | `filter[when][from]=2025-01-01&filter[when][to]=2025-06-30` |
+| `meta` | The distinct non-empty values of the key among the published posts of the post type, sorted by value, at most 100 (`jcore_dynamic_archive_meta_filter_max_options`); labels through `jcore_dynamic_archive_meta_value_label` | `meta_query` with `IN` on the key | Stored values, percent-encoded: `filter[city][0]=Port%20%26%20Bay` |
+
+A meta filter works only when its key is allowed for the post type:
+
+```php
+add_filter( 'jcore_dynamic_archive_filterable_meta_keys', function ( array $keys, string $post_type ) {
+	return 'event' === $post_type ? array_merge( $keys, array( 'event_city' ) ) : $keys;
+}, 10, 2 );
+```
+
+There is no default and no wildcard. A key that is not listed, a protected key (one that starts
+with `_`) that is not listed by name, or an entry without a key is not shown and leaves the query
+alone. Values that are serialized, longer than 200 characters or that WordPress's text sanitizing
+would change (HTML, line breaks) are not offered, because they could not come back from the URL
+unchanged. A field plugin that stores a choice key and keeps its label elsewhere (an ACF select,
+for example) returns the label from `jcore_dynamic_archive_meta_value_label`.
+
+Meta filters are slow on large sites: listing the values reads the postmeta table for every post
+of the post type, and `meta_query` joins it into the archive query. The plugin caches the list (as
+below), caps it at the first 100 values (a filterable limit), and invalidates it when a value of an
+allowed key is added, changed or deleted, so a page view does not query the postmeta table for
+the options while the cache holds. Keep meta filters to keys with few distinct values, and use a
+taxonomy for anything that grows.
 
 In faceted mode (`jcore_dynamic_archive_taxonomies_filter_query_aware`) these filters narrow and
 are narrowed like taxonomy filters: each offers only the values of the posts that match the other
@@ -148,8 +174,9 @@ filters, plus its own active values. An inheriting block takes them from the `fi
 `jcore_dynamic_archive_taxonomies_inherit` filter's return value.
 
 The options are cached: what a post type has in a transient (or the object cache when the site
-has a persistent one) for a day, invalidated whenever a post of a public or admin-editable post type is saved or
-deleted or a user's profile changes; what the posts of one faceted query have only in the object
+has a persistent one) for a day (`jcore_dynamic_archive_filter_options_cache_ttl`), invalidated
+whenever a post of a public or admin-editable post type is saved or deleted, a user's profile
+changes, or a value of an allowed meta key is added, changed or deleted; what the posts of one faceted query have only in the object
 cache, keyed by the query and core's `posts` last-changed time. In faceted mode each filter still
 runs one query for the matching post ids per page view, as taxonomy filters do.
 
@@ -198,6 +225,9 @@ there.
 | `jcore_dynamic_archive_filter_options` | The options of an author, date or meta filter: `( array $options /* label by value */, string $source, string $filter_id, string $post_type, array $settings )`. Labels are plain text. |
 | `jcore_dynamic_archive_filter_options_cache_ttl` | Cache TTL of those options: `( int $ttl /* DAY_IN_SECONDS */, string $source, string $post_type )`. |
 | `jcore_dynamic_archive_facet_filter_query_args` | Query args that find the posts whose values an author, date or meta filter offers in faceted mode: `( array $args, string $filter_id, string $source, array $attributes )`. |
+| `jcore_dynamic_archive_filterable_meta_keys` | The meta keys meta filters may use: `( array $keys /* default [] */, string $post_type, array $attributes )`. `$attributes` is empty when the plugin checks whether a changed meta value affects any filter. |
+| `jcore_dynamic_archive_meta_value_label` | The label of a meta filter option: `( string $label /* the stored value */, string $value, string $meta_key, string $post_type )`. |
+| `jcore_dynamic_archive_meta_filter_max_options` | The most options a meta filter offers: `( int $max /* 100, at most 1000 */, string $meta_key, string $post_type )`. |
 
 Example: enable faceted filters for all archives.
 

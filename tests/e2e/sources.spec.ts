@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, open, region, navigateBy, param, paramValues, labelFor } from './support/archive';
+import { test, expect, open, region, navigateBy, param, paramValues, labelFor, knownFinding } from './support/archive';
 
 /*
  * The filters of the block's `filters` attribute (author, date and meta), in the browser: a
@@ -224,5 +224,89 @@ test.describe( 'date filter', () => {
 		await navigateBy( page, ID, () => to.fill( '' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 1 );
 		await navigateBy( page, ID, () => from.fill( '' ), () => paramValues( page, filterParam( ID, 'when' ) ).length === 0 );
 		expect( await postIds( archive ) ).toEqual( all );
+	} );
+} );
+
+test.describe( 'meta filter', () => {
+	const postIds = async ( scope: Locator ) => ( await shown( scope ) ).map( ( post ) => post.id );
+	const optionTexts = ( select: Locator ) => select.locator( 'option' ).evaluateAll( ( options ) => options.map( ( option ) => option.textContent?.trim() ) );
+
+	test( 'a dropdown filters by a stored value, encoded in the URL, through reload, back and forward', async ( { page } ) => {
+		const ID = 'city';
+		await open( page, '/meta-filter/' );
+		const archive = region( page, ID );
+		const start = page.url();
+		const all = await postIds( archive );
+		const select = archive.locator( 'select[class*="taxonomy-type-city__dropdown"]' );
+
+		// The values of published events, sorted by value, with the labels the fixture's label
+		// filter gives; the draft's value, the HTML value and the serialized value are not offered.
+		expect( await optionTexts( select ) ).toEqual( [ 'Select', 'Eastvale', 'North Port', 'Port & Bay <Harbour>' ] );
+
+		await navigateBy( page, ID, () => select.selectOption( 'Port & Bay' ), () => paramValues( page, filterParam( ID, 'city' ) ).length === 1 );
+		expect( new URL( page.url() ).search ).toBe( `?${ param( ID, 'sort' ) }=&${ param( ID, 'filter' ) }[city][0]=Port%20%26%20Bay` );
+		expect( paramValues( page, filterParam( ID, 'city' ) ) ).toEqual( [ 'Port & Bay' ] );
+		const bay = await postIds( archive );
+		expect( [ ...bay ].sort() ).toEqual( [ 303, 306 ] );
+		const bayUrl = page.url();
+
+		await navigateBy( page, ID, () => select.selectOption( 'Northport' ), () => paramValues( page, filterParam( ID, 'city' ) ).join() === 'Northport' );
+		const north = await postIds( archive );
+		expect( [ ...north ].sort() ).toEqual( [ 301, 304, 307 ] );
+		const northUrl = page.url();
+
+		await page.reload( { waitUntil: 'networkidle' } );
+		expect( await postIds( archive ) ).toEqual( north );
+		await expect( select ).toHaveValue( 'Northport' );
+
+		await step( page, 'back', bayUrl, archive, bay );
+		await expect( select ).toHaveValue( 'Port & Bay' );
+		await step( page, 'back', start, archive, all );
+		await step( page, 'forward', bayUrl, archive, bay );
+		await step( page, 'forward', northUrl, archive, north );
+	} );
+
+	test( 'a faceted radio offers only the values left, and narrows the taxonomy filter', async ( { page } ) => {
+		const FACET = 'cityf';
+		await open( page, '/meta-filter/' );
+		const archive = region( page, FACET );
+		const places = async () => ( await archive.locator( '.taxonomy-type-place .wp-block-jcore-dynamic-archive-filters__radio' ).allTextContents() ).map( ( text ) => text.trim() );
+		const materials = () => archive.locator( '.taxonomy-type-material .wp-block-jcore-dynamic-archive-filters__checkbox' );
+		expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby' ] );
+		await expect( materials() ).toHaveCount( 4 );
+
+		// The Northport posts have no material, so the material filter goes away.
+		await navigateBy( page, FACET, () => labelFor( archive, `taxonomy-${ FACET }-place-Northport` ).click(), () => paramValues( page, filterParam( FACET, 'place' ) ).length === 1 );
+		expect( paramValues( page, filterParam( FACET, 'place' ) ) ).toEqual( [ 'Northport' ] );
+		await expect( materials() ).toHaveCount( 0 );
+		expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Northport', 'Southby' ] );
+
+		// A material leaves only the places that have it.
+		await navigateBy( page, FACET, () => labelFor( archive, `taxonomy-${ FACET }-place-` ).click(), () => paramValues( page, filterParam( FACET, 'place' ) ).length === 0 );
+		await navigateBy( page, FACET, () => labelFor( archive, `taxonomy-${ FACET }-material-41` ).click(), () => paramValues( page, `${ param( FACET, 'taxonomy' ) }[material]` ).length === 1 );
+		expect( await places() ).toEqual( [ 'Show all', 'Eastvale', 'Southby' ] );
+		// The other archives on the page are untouched.
+		expect( paramValues( page, filterParam( 'city', 'city' ) ) ).toEqual( [] );
+	} );
+
+	/*
+	 * Found while building these tests; not specific to meta filters. In faceted mode a filter
+	 * group with no options left is left out (Facets drops empty entries for every source,
+	 * taxonomies included). When a click brings such a group back in front of the clicked
+	 * control, the router reuses the clicked input for the first input of the returning group
+	 * and keeps its native checked state, because the old and new virtual nodes both lack
+	 * `checked`. The server render has the box unchecked.
+	 */
+	test( 'a filter group that comes back in front of the clicked radio shows its boxes unchecked', async ( { page } ) => {
+		knownFinding( 'a returning filter group takes over the checked state of the clicked input' );
+		const FACET = 'cityf';
+		await open( page, '/meta-filter/' );
+		const archive = region( page, FACET );
+		const materials = archive.locator( '.taxonomy-type-material input[type="checkbox"]' );
+		await navigateBy( page, FACET, () => labelFor( archive, `taxonomy-${ FACET }-place-Northport` ).click(), () => paramValues( page, filterParam( FACET, 'place' ) ).length === 1 );
+		await expect( materials ).toHaveCount( 0 );
+		await navigateBy( page, FACET, () => labelFor( archive, `taxonomy-${ FACET }-place-` ).click(), () => paramValues( page, filterParam( FACET, 'place' ) ).length === 0 );
+		await expect( materials ).toHaveCount( 4 );
+		expect( await materials.evaluateAll( ( inputs ) => inputs.map( ( input ) => ( input as HTMLInputElement ).checked ) ) ).toEqual( [ false, false, false, false ] );
 	} );
 } );
