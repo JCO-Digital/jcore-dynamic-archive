@@ -160,7 +160,7 @@ final class Archive_View {
 				$sort_key     => $request->sort( $sort_key ),
 			) + self::other_filter_values( $config, $context['taxonomies_filter'], $names, $request ),
 			'currentSort'      => $request->sort( $sort_key ),
-			'terms'            => $context['taxonomies_filter'],
+			'terms'            => self::client_terms( $context['taxonomies_filter'], $attributes ),
 			'blockId'          => $attributes['instanceId'],
 			'searchTerm'       => $request->search(),
 			// This block's own URL parameter prefix. state.prefix below is shared by every block on the page.
@@ -248,6 +248,63 @@ final class Archive_View {
 		}
 
 		return $values;
+	}
+
+	/**
+	 * Keys of a `taxonomies_filter` entry the store reads: the URL parameter of a filter source,
+	 * whether child terms follow the parent/child rule, and the controls (`state.filterTypes`).
+	 */
+	private const CLIENT_FILTER_KEYS = array( 'param', 'hierarchical', 'filterType', 'filterTypeChild' );
+
+	/**
+	 * Keys of a term the store reads: which value it is, and whether it is a child term.
+	 */
+	private const CLIENT_TERM_KEYS = array( 'id', 'slug', 'isChild' );
+
+	/**
+	 * The filter options as the Interactivity context carries them (`context.terms`).
+	 *
+	 * The templates receive the full `taxonomies_filter` data. The store reads only a few keys of
+	 * it, so by default the context carries only those: with many filter options the full copy
+	 * was most of the block's markup (58 KB of 240 KB with 309 options). A theme whose own store
+	 * reads more of `context.terms` can ask for the full copy again.
+	 *
+	 * @param mixed $filters    The `taxonomies_filter` data.
+	 * @param array $attributes The block attributes.
+	 *
+	 * @return mixed
+	 */
+	private static function client_terms( mixed $filters, array $attributes ): mixed {
+		/**
+		 * Filters whether the Interactivity context carries the full filter options in `terms`
+		 * (every key the templates receive). By default it carries only the keys
+		 * the plugin's store reads: per filter `param`, `hierarchical`, `filterType` and
+		 * `filterTypeChild`, per term `id`, `slug` and `isChild`.
+		 *
+		 * @param bool  $full       Whether to send the full options. Default false.
+		 * @param array $attributes The attributes of the dynamic archive block.
+		 */
+		if ( ! is_array( $filters ) || apply_filters( 'jcore_dynamic_archive_full_terms_context', false, $attributes ) ) {
+			return $filters;
+		}
+
+		foreach ( $filters as $id => $filter ) {
+			if ( ! is_array( $filter ) ) {
+				continue;
+			}
+			$slim = array_intersect_key( $filter, array_flip( self::CLIENT_FILTER_KEYS ) );
+			if ( isset( $filter['terms'] ) ) {
+				$slim['terms'] = is_array( $filter['terms'] )
+					? array_map(
+						static fn( $term ) => is_array( $term ) ? array_intersect_key( $term, array_flip( self::CLIENT_TERM_KEYS ) ) : $term,
+						$filter['terms']
+					)
+					: $filter['terms'];
+			}
+			$filters[ $id ] = $slim;
+		}
+
+		return $filters;
 	}
 
 	/**

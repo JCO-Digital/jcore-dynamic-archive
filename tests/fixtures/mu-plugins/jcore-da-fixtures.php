@@ -345,6 +345,17 @@ add_action(
 );
 
 /*
+ * The full filter options in the Interactivity context (jcore_dynamic_archive_full_terms_context),
+ * for requests carrying "X-Jcore-Da-Full-Terms: 1".
+ */
+add_filter(
+	'jcore_dynamic_archive_full_terms_context',
+	static function ( $full ) {
+		return isset( $_SERVER['HTTP_X_JCORE_DA_FULL_TERMS'] ) && '1' === $_SERVER['HTTP_X_JCORE_DA_FULL_TERMS'] ? true : $full;
+	}
+);
+
+/*
  * Expect-test recording.
  */
 function recording(): bool {

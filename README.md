@@ -257,6 +257,7 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_infinite_scroll_max_pages` | `( int $max /* 50 */, array $attributes )` | Highest page reachable with "load more". |
 | `jcore_dynamic_archive_interactivity_context` | `( array $context, array $attributes )` | Interactivity API context of the block. |
 | `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
+| `jcore_dynamic_archive_full_terms_context` | `( bool $full /* false */, array $attributes )` | Send the full filter options in `context.terms` (every key the templates receive). By default the context carries only what the store reads (see [Interactivity API store](#interactivity-api-store-front-end)). |
 | `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
 | `jcore_dynamic_archive_rendering_engine` | `( Rendering_Engine $engine /* Twig_Engine */, string $block_name )` | The engine that renders a block. Anything but a `Render\Rendering_Engine` is ignored. |
@@ -359,6 +360,15 @@ your own store, from an element inside the archive, so the archive's context is 
 templates bound to those keep working; on WordPress 7.2 and later `state.isLoading` also follows the
 router's own report (`state.navigating` and `state.initiator` of `core/router`), which stays true
 until the last of several quick navigations has loaded.
+
+`context.terms` holds the block's filter options, trimmed to what the store reads: per
+filter `param`, `hierarchical`, `filterType` and `filterTypeChild`, and per term `id`, `slug` and
+`isChild`. The templates still receive every key in `taxonomies_filter`. A theme whose own store
+reads more of `context.terms` (names, labels, `active`, `parent`, …) turns the full copy back on:
+
+```php
+add_filter( 'jcore_dynamic_archive_full_terms_context', '__return_true' );
+```
 
 ```js
 import { getElement, store } from '@wordpress/interactivity';
