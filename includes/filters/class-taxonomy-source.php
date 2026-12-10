@@ -224,7 +224,7 @@ final class Taxonomy_Source implements Filter_Source {
 
 		$applicable_map = array();
 		if ( $query_aware ) {
-			$applicable_ids = Facets::with_ancestor_term_ids( self::applicable_term_ids( $context->query_without( $filter ), $taxonomy ), $taxonomy );
+			$applicable_ids = Facets::with_ancestor_term_ids( self::applicable_term_ids( $context->query_without( $filter ), $taxonomy, self::sharing_taxonomies( $filter, $context ) ), $taxonomy );
 			$applicable_map = array_fill_keys( $applicable_ids, true );
 			// An active term stays offered, so it can be switched off again.
 			foreach ( $active_filters as $active_filter ) {
@@ -295,10 +295,13 @@ final class Taxonomy_Source implements Filter_Source {
 	 * @param array{0: Block_Config, 1: array} $query    The attributes and args of the block's query
 	 *                                                   without this taxonomy's filter.
 	 * @param string                           $taxonomy Taxonomy slug.
+	 * @param string[]                         $sharing  Other taxonomies whose facet query is
+	 *                                                   expected to find the same posts; their
+	 *                                                   terms are looked up in the same query.
 	 *
 	 * @return int[] Distinct term IDs.
 	 */
-	public static function applicable_term_ids( array $query, string $taxonomy ): array {
+	public static function applicable_term_ids( array $query, string $taxonomy, array $sharing = array() ): array {
 		[ $config, $facet_args ] = $query;
 		$facet_args              = Facets::normalize_query_args( $facet_args );
 		/**
@@ -311,27 +314,83 @@ final class Taxonomy_Source implements Filter_Source {
 		$facet_args = apply_filters( 'jcore_dynamic_archive_facet_term_query_args', $facet_args, $taxonomy, $config->attributes() );
 
 		$query = new \WP_Query( $facet_args );
-		$ids   = $query->posts;
+		$ids   = array_map( 'intval', $query->posts );
 
 		if ( empty( $ids ) ) {
 			return array();
 		}
 
-		global $wpdb;
-		$ids_list     = implode( ',', array_map( 'intval', $ids ) );
-		$taxonomy_sql = $wpdb->prepare( '%s', $taxonomy );
+		// Taxonomy filters without an active value all look at the same posts, so one query
+		// answers all of them. The result is kept per set of posts for the request (and in a
+		// persistent object cache, until a post or a term changes), so the next taxonomy of the
+		// set finds it there; a taxonomy whose query found other posts gets its own lookup.
+		$taxonomies = array_values( array_unique( array_merge( array( $taxonomy ), array_filter( $sharing, 'is_string' ) ) ) );
+		sort( $taxonomies );
+		$by_taxonomy = Option_Cache::remember_for_posts(
+			$ids,
+			array( 'taxonomy', $taxonomies ),
+			static fn(): array => self::term_ids_by_taxonomy( $ids, $taxonomies ),
+			array( 'posts', 'terms' )
+		);
 
-		// The IDs are cast to integers and the taxonomy is prepared above, so the interpolated values are safe.
+		return $by_taxonomy[ $taxonomy ] ?? array();
+	}
+
+	/**
+	 * The other taxonomy filters whose facet query finds the same posts as this one's: when
+	 * neither has an active value, both leave out nothing but their own (empty) filter. A filter
+	 * with active values shares with none.
+	 *
+	 * @param Filter_Config  $filter  The taxonomy filter being faceted.
+	 * @param Option_Context $context The request, the block and its query.
+	 *
+	 * @return string[] Taxonomy slugs.
+	 */
+	private static function sharing_taxonomies( Filter_Config $filter, Option_Context $context ): array {
+		if ( ! empty( $context->raw_value( $filter ) ) ) {
+			return array();
+		}
+		$sharing = array();
+		foreach ( $context->config->filters() as $other ) {
+			if ( 'taxonomy' === $other->source && is_string( $other->key ) && '' !== $other->key && $other->key !== $filter->key && empty( $context->raw_value( $other ) ) ) {
+				$sharing[] = $other->key;
+			}
+		}
+
+		return $sharing;
+	}
+
+	/**
+	 * The distinct term ids of the given posts, per taxonomy.
+	 *
+	 * @param int[]    $ids        Post ids.
+	 * @param string[] $taxonomies Taxonomy slugs.
+	 *
+	 * @return array<string, int[]> Term ids by taxonomy.
+	 */
+	private static function term_ids_by_taxonomy( array $ids, array $taxonomies ): array {
+		global $wpdb;
+		$ids_list = implode( ',', array_map( 'intval', $ids ) );
+
+		// The IDs are cast to integers above, so the interpolated list is safe; the taxonomies are placeholders.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$term_ids = $wpdb->get_col(
-			"SELECT DISTINCT tt.term_id
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT DISTINCT tt.term_id, tt.taxonomy
          FROM {$wpdb->term_relationships} tr
          JOIN {$wpdb->term_taxonomy} tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
-         WHERE tr.object_id IN ($ids_list) AND tt.taxonomy = $taxonomy_sql"
+         WHERE tr.object_id IN ($ids_list) AND tt.taxonomy IN (" . implode( ',', array_fill( 0, count( $taxonomies ), '%s' ) ) . ')',
+				$taxonomies
+			)
 		);
 		// phpcs:enable
 
-		return array_map( 'intval', $term_ids );
+		$by_taxonomy = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$by_taxonomy[ (string) $row->taxonomy ][] = (int) $row->term_id;
+		}
+
+		return $by_taxonomy;
 	}
 
 	/**
