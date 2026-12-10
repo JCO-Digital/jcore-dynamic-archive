@@ -47,7 +47,7 @@ final class Latest_Posts_Query {
 				'posts_per_page' => Arrays::get( $attributes, array( 'postsPerPage' ), 6 ),
 				'order'          => Arrays::get( $attributes, array( 'order' ), 'desc' ),
 				'orderby'        => Arrays::get( $attributes, array( 'orderBy' ), 'date' ),
-				'post__not_in'   => array( $this->page->post_id() ),
+				'post__not_in'   => array( $this->page->post_id() ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- One id, the post the related posts are for.
 			);
 		} elseif ( $attributes['inherit'] ?? false ) {
 			$inherited = $this->page->inherited_query_args();
@@ -68,7 +68,7 @@ final class Latest_Posts_Query {
 
 		$taxonomies_filter = Arrays::get( $attributes, array( 'selectedTaxonomies' ), array() );
 		if ( ! empty( $taxonomies_filter ) && ! $attributes['related'] ) {
-			$args['tax_query'] = $args['tax_query'] ?? array();
+			$args['tax_query'] = $args['tax_query'] ?? array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The terms the block is set to list.
 			foreach ( $taxonomies_filter as $slug => $terms ) {
 				if ( empty( $terms ) ) {
 					continue;
@@ -95,7 +95,7 @@ final class Latest_Posts_Query {
 					continue;
 				}
 				if ( ! isset( $args['tax_query'] ) ) {
-					$args['tax_query'] = array();
+					$args['tax_query'] = array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Related posts are the ones that share a term with the post.
 				}
 				$args['tax_query'][] = array(
 					'taxonomy'         => $taxo->name,
@@ -110,7 +110,7 @@ final class Latest_Posts_Query {
 			$args_to_add = Sticky::args( $attributes['sticky'] );
 			$args        = array_merge( $args, $args_to_add );
 			if ( $attributes['related'] && isset( $args_to_add['post__not_in'] ) ) {
-				$args['post__not_in'] = array_merge( $args['post__not_in'], $args_to_add['post__not_in'] );
+				$args['post__not_in'] = array_merge( $args['post__not_in'], $args_to_add['post__not_in'] ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- The post itself and the sticky posts.
 			}
 		}
 
@@ -145,7 +145,7 @@ final class Latest_Posts_Query {
 		unset( $fallback_args['tax_query'] );
 
 		$fallback_args['posts_per_page'] = $remaining_posts;
-		$fallback_args['post__not_in']   = array_values(
+		$fallback_args['post__not_in']   = array_values( // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- The posts already listed: at most the block's post count plus the sticky posts.
 			array_unique(
 				array_merge(
 					$args['post__not_in'] ?? array(),

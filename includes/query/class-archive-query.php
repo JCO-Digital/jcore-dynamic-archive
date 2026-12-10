@@ -95,7 +95,7 @@ final class Archive_Query {
 		);
 
 		if ( $this->page->is_singular() ) {
-			$args['post__not_in'] = array( $this->page->post_id() );
+			$args['post__not_in'] = array( $this->page->post_id() ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- One id, the post the block is on; leaving it out after the query would break the paging.
 		}
 
 		if ( ! empty( $attributes['inherit'] ) ) {

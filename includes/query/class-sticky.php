@@ -29,7 +29,7 @@ final class Sticky {
 	public static function args( mixed $mode ): array {
 		return match ( $mode ) {
 			'exclude' => array(
-				'post__not_in' => get_option( 'sticky_posts' ),
+				'post__not_in' => get_option( 'sticky_posts' ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- The block's exclude sticky posts setting; the list is the site's sticky posts.
 			),
 			// ignore_sticky_posts only saves WP_Query the work of moving them to the top again.
 			'only'    => array(

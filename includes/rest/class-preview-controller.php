@@ -479,7 +479,7 @@ final class Preview_Controller extends Controller {
 							'type'  => array( 'string', 'array' ),
 							'items' => array( 'type' => 'string' ),
 						),
-						'tax_query' => array(
+						'tax_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- A property of the REST schema, not a query.
 							'type'     => 'array',
 							'maxItems' => 10,
 							'items'    => array(

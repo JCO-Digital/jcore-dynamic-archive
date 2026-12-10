@@ -57,7 +57,7 @@ final class Post_Picker_Query {
 				'orderby'             => 'title' === Arrays::get( $attributes, array( 'orderBy' ), 'date' ) ? 'title' : 'date',
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
-				'tax_query'           => array(
+				'tax_query'           => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The posts of the picked term are what term mode lists.
 					array(
 						'taxonomy'         => $taxonomy->name,
 						'field'            => 'term_id',
@@ -68,7 +68,7 @@ final class Post_Picker_Query {
 			);
 			// Don't list the post the block is shown on.
 			if ( $this->page->is_singular() && $this->page->post_id() ) {
-				$args['post__not_in'] = array( $this->page->post_id() );
+				$args['post__not_in'] = array( $this->page->post_id() ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- One id, the post the block is on; leaving it out after the query would list one post too few.
 			}
 
 			return $args;
