@@ -21,34 +21,21 @@ import {
 	multiselectListeners,
 	watchMultiselect,
 } from './view/dom';
-import {
-	applyFilter,
-	isDisabledControl,
-	modeOf,
-	readControl,
-	setSearch,
-	setSort,
-} from './view/filters';
+import { isDisabledControl, modeOf, readControl } from './view/filters';
+import { filterChange, searchChange, sortChange } from './view/changes';
 import {
 	isLoadingFor,
 	navigate,
 	navigateAsync,
 	prefetch,
 } from './view/navigation';
-import {
-	buildParamName,
-	filterUrl,
-	paramsUrl,
-	prefixParams,
-	sortUrl,
-} from './view/url-state';
+import { paramsUrl, prefixParams } from './view/url-state';
 import type {
 	ApplyFilterArgs,
 	ArchiveContext,
 	FilterMode,
 	FilterState,
 	MultiselectContext,
-	TermsContext,
 } from './view/types';
 
 /** How long typing must pause before a search navigates, in milliseconds. */
@@ -98,29 +85,13 @@ const getParamPrefix = ( context: ArchiveContext ): string =>
 const filterChangeOf = (
 	context: ArchiveContext,
 	change: Omit< ApplyFilterArgs, 'type' >
-): { filters: FilterState; key: string; url: string } => {
-	const prefix = getParamPrefix( context );
-	// A filter source that keeps its values elsewhere than `taxonomy` names
-	// its parameter in its `context.terms` entry.
-	const param =
-		change.param ?? context.terms?.[ change.name ]?.param ?? 'taxonomy';
-	const key = buildParamName( prefix, param );
-	const filters = applyFilter( context.filters, {
-		key,
-		name: change.name,
-		mode: change.mode,
-		value: change.value,
-		terms: context.terms as TermsContext | undefined,
-	} );
-	const url = filterUrl( {
-		href: window.location.href,
-		prefix,
-		filters,
-		isInfiniteScroll: context.isInfiniteScroll,
-		currentPage: context.currentPage,
-	} );
-	return { filters, key, url };
-};
+): { filters: FilterState; key: string; url: string } =>
+	filterChange(
+		context,
+		getParamPrefix( context ),
+		change,
+		window.location.href
+	);
 
 /**
  * Whether an action received a plain object, not an event (it was bound in
@@ -185,19 +156,17 @@ const { state } = store( 'jcore/dynamic-archive', {
 	actions: {
 		*sortChange( event: Event ) {
 			const context = getContext< ArchiveContext >();
-			const paramPrefix = getParamPrefix( context );
 			const value = ( event.target as HTMLSelectElement ).value;
-			const sortKey = buildParamName( paramPrefix, 'sort' );
 			context.currentSort = value;
-			const filters = setSort( context.filters, sortKey, value );
-			context.filters[ sortKey ] = filters[ sortKey ];
-			const newUrl = sortUrl(
-				window.location.href,
-				paramPrefix,
-				filters
+			const { filters, key, url } = sortChange(
+				context,
+				getParamPrefix( context ),
+				value,
+				window.location.href
 			);
+			context.filters[ key ] = filters[ key ];
 
-			yield* navigate( context, newUrl );
+			yield* navigate( context, url );
 		},
 		toggleMultiselect( event: Event ) {
 			const target = event.target as Element;
@@ -336,19 +305,15 @@ const { state } = store( 'jcore/dynamic-archive', {
 				searchTimers.delete( timerKey );
 				const value = input.value;
 				const context = getContext< ArchiveContext >();
-				const prefix = getParamPrefix( context );
-				const key = buildParamName( prefix, 'search' );
-				const filters = setSearch( context.filters, key, value );
+				const { filters, key, url } = searchChange(
+					context,
+					getParamPrefix( context ),
+					value,
+					window.location.href
+				);
 				context.filters[ key ] = filters[ key ];
-				const newUrl = filterUrl( {
-					href: window.location.href,
-					prefix,
-					filters,
-					isInfiniteScroll: context.isInfiniteScroll,
-					currentPage: context.currentPage,
-				} );
 				context.searchTerm = value;
-				await navigateAsync( context, newUrl );
+				await navigateAsync( context, url );
 			} );
 			searchTimers.set(
 				timerKey,
