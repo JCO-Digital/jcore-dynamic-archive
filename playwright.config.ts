@@ -7,11 +7,17 @@ import { assertPrerequisites, root } from './tests/playground.mjs';
  * wp-next (nightly) is allowed to fail: `pnpm test` runs the three stable projects and
  * `pnpm test:next` runs wp-next on its own, so CI can mark that job continue-on-error.
  */
+/*
+ * JCORE_DA_PORT_OFFSET moves every port by that much. A second checkout of the plugin on the same
+ * machine needs it: without it the run finds the first checkout's servers on these ports and
+ * tests that checkout's code.
+ */
+const portOffset = Number( process.env.JCORE_DA_PORT_OFFSET ) || 0;
 const matrix = [
-	{ name: 'wp-7.0', wp: '7.0', php: '8.2', port: 9470 },
-	{ name: 'wp-7.1', wp: '7.1', php: '8.3', port: 9471 },
-	{ name: 'wp-7.2', wp: '7.2', php: '8.4', port: 9472 },
-	{ name: 'wp-next', wp: 'nightly', php: '8.4', port: 9473 },
+	{ name: 'wp-7.0', wp: '7.0', php: '8.2', port: 9470 + portOffset },
+	{ name: 'wp-7.1', wp: '7.1', php: '8.3', port: 9471 + portOffset },
+	{ name: 'wp-7.2', wp: '7.2', php: '8.4', port: 9472 + portOffset },
+	{ name: 'wp-next', wp: 'nightly', php: '8.4', port: 9473 + portOffset },
 ];
 
 /**

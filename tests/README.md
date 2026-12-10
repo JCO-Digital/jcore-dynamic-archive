@@ -123,6 +123,13 @@ Playwright starts the Playground servers itself, only for the selected projects.
 a server already listening on the port (`pnpm playground` on 9472, for example); with `CI` set it
 always starts fresh ones. Booting takes a minute or two per version.
 
+With a second checkout of the plugin on the same machine (a git worktree, say), give one of them
+its own ports, or its run reuses the other checkout's servers and tests the other checkout's code:
+
+```sh
+JCORE_DA_PORT_OFFSET=100 pnpm test:dev    # 7.2 on :9572 instead of :9472
+```
+
 ### What is where
 
 | Spec | Covers |
