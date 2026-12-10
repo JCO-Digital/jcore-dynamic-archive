@@ -4,14 +4,15 @@
  * The URLs are public (docs/design.md section 3) and must stay byte-identical
  * to 1.1's, quirks included: arrays get indexed brackets (`[category][0]=10`),
  * nothing is percent-encoded, an empty sort stays as `…-sort=`, and with
- * "load more" a filter change keeps `…-archive-paged`. They are written by
- * `qs`, as before; the unit tests pin the output.
+ * "load more" a filter change keeps `…-archive-paged`. They are written as
+ * `qs` wrote them in 1.1, by query-string.ts (qs's rules without its
+ * dependencies); the unit tests pin the output.
  *
  * The one exception is new in 1.2: the values of the `…-filter` parameter
  * (author, date and meta filters) are percent-encoded, because a meta value is
  * free text that may hold `&`, `#`, `+` or `=`.
  */
-import qs from 'qs';
+import { parse, stringify } from './query-string';
 import type { FilterState } from './types';
 
 /**
@@ -32,7 +33,7 @@ export const ENCODED_PARAM = 'filter';
 
 /**
  * Percent-encodes every string in a value, keeping its shape (an array that
- * also carries named keys keeps them, as `qs` writes those too).
+ * also carries named keys keeps them, as stringify() writes those too).
  *
  * @param value A parameter value.
  * @return The value with its strings encoded.
@@ -69,22 +70,20 @@ const withParams = (
 	edit: ( state: Record< string, unknown > ) => void
 ): string => {
 	const url = new URL( href );
-	const parsedUrl = qs.parse( url.search.replaceAll( '?', '' ) );
+	const parsedUrl = parse( url.search.replaceAll( '?', '' ) );
 	const urlState: Record< string, unknown > = {
 		...parsedUrl,
 		...params,
 	};
 	edit( urlState );
 	// Every archive's `…-filter` parameter, this block's and the others' on the
-	// page (qs.parse decoded theirs), so free-text values stay one parameter.
+	// page (parse() decoded theirs), so free-text values stay one parameter.
 	Object.keys( urlState ).forEach( ( key ) => {
 		if ( key.endsWith( `-${ ENCODED_PARAM }` ) ) {
 			urlState[ key ] = encodeStrings( urlState[ key ] );
 		}
 	} );
-	url.search = qs.stringify( urlState, {
-		encode: false,
-	} );
+	url.search = stringify( urlState );
 	return url.toString();
 };
 
@@ -207,7 +206,7 @@ const valuesOf = (
 		return values;
 	}
 	Object.entries( group ).forEach( ( [ name, value ] ) => {
-		// qs reads a list with large indices as an object with numeric keys.
+		// A list with large indices reads as an object with numeric keys.
 		let list: unknown[] | undefined;
 		if ( Array.isArray( value ) ) {
 			list = value;
@@ -254,9 +253,7 @@ export const requestState = (
 	search: string,
 	prefix: string
 ): RequestState => {
-	const params = qs.parse( search.replace( /^\?/, '' ), {
-		arrayLimit: 1000,
-	} ) as Record< string, unknown >;
+	const params = parse( search.replace( /^\?/, '' ), 1000 );
 	const param = ( name: string ): unknown =>
 		params[ buildParamName( prefix, name ) ];
 	const state: RequestState = {};
