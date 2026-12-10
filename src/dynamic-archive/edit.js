@@ -490,12 +490,19 @@ export default function Edit( {
 						{ ! taxonomiesLoading && (
 							<>
 								{ taxonomyOptions.length > 0 && (
-									<p>Filters to show</p>
+									<p>
+										{ __(
+											'Filters to show',
+											'jcore-dynamic-archive'
+										) }
+									</p>
 								) }
 								{ taxonomyOptions.length === 0 && (
 									<p>
-										No filters available for selected post
-										type
+										{ __(
+											'No filters available for selected post type',
+											'jcore-dynamic-archive'
+										) }
 									</p>
 								) }
 								<VStack>
