@@ -80,16 +80,10 @@ final class Pagination {
 	 *               `next_page_link` and `total_pages`.
 	 */
 	public function numbered( int $current_page, int $total_pages ): array {
-		$pagination = array();
-		for ( $i = 1; $i <= $total_pages; $i++ ) {
-			$pagination[] = array(
-				'number'  => $i,
-				'title'   => $i,
-				'current' => $i === $current_page,
-				'href'    => $this->url( $i ),
-			);
-		}
-		$dots = array(
+		// Page numbers first, and links only for the pages that stay: an archive with a thousand
+		// pages shows seven.
+		$pagination = $total_pages >= 1 ? range( 1, $total_pages ) : array();
+		$dots       = array(
 			'title' => '...',
 			'type'  => 'dots',
 		);
@@ -126,6 +120,18 @@ final class Pagination {
 				);
 			}
 		}
+
+		$pagination = array_map(
+			fn( $page ) => is_int( $page )
+				? array(
+					'number'  => $page,
+					'title'   => $page,
+					'current' => $page === $current_page,
+					'href'    => $this->url( $page ),
+				)
+				: $page,
+			$pagination
+		);
 
 		return array(
 			'pagination'         => $pagination,
