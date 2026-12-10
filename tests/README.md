@@ -108,7 +108,10 @@ pnpm exec playwright test --project=wp-7.2 tests/e2e/filters.spec.ts   # one fil
 While developing, keep `pnpm playground` running in another terminal and use `pnpm test:quick`
 after PHP or template changes, and `pnpm test:dev` after front-end changes (run `pnpm build`
 first: the site serves `build/`). The runs reuse the running server, so nothing boots per run.
-`pnpm test` is the gate before a pull request, not the loop; CI runs it on every pull request.
+`pnpm test` is the gate before a pull request, not the loop. CI (`.github/workflows/tests.yml`) runs
+every version on each push to a pull request that is ready for review, and only WordPress 7.2 on a
+draft, so keep a pull request a draft while it changes often and mark it ready before the merge.
+A new push stops the run on the previous one.
 Narrow further with a file or a title: `pnpm test:quick -g latest-posts`,
 `pnpm test:dev tests/e2e/filters.spec.ts`.
 

@@ -2,8 +2,24 @@ name: Tests
 
 # The Playwright suite on WordPress Playground (tests/README.md). Linting,
 # the build and Plugin Check run in the check job of release.yml.
+#
+# A draft pull request runs the newest WordPress only; a pull request that is
+# ready for review runs every version, on each push. So keep a pull request a
+# draft while it changes often, and mark it ready before the merge. "Run
+# workflow" on the Actions page runs every version on any branch.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A pull request that changes only these needs no run.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+# A new push makes the run on the previous one pointless: stop it.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   e2e:
@@ -15,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [wp-7.0, wp-7.1, wp-7.2, wp-next]
+        project: ${{ fromJSON(github.event.pull_request.draft && '["wp-7.2"]' || '["wp-7.0", "wp-7.1", "wp-7.2", "wp-next"]') }}
     steps:
       - uses: actions/checkout@v4
 
