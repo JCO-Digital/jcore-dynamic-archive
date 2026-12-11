@@ -1,0 +1,5 @@
+start: /meta-filter/
+checkbox material Steel: /meta-filter/?dynamic-archive-cityf-taxonomy[material][0]=41&dynamic-archive-cityf-sort=
+radio place Southby: /meta-filter/?dynamic-archive-cityf-taxonomy[material][0]=41&dynamic-archive-cityf-sort=&dynamic-archive-cityf-filter[place][0]=Southby
+checkbox material Steel off: /meta-filter/?dynamic-archive-cityf-sort=&dynamic-archive-cityf-filter[place][0]=Southby
+radio place Northport: /meta-filter/?dynamic-archive-cityf-sort=&dynamic-archive-cityf-filter[place][0]=Northport

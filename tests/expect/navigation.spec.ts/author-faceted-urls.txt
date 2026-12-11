@@ -1,0 +1,3 @@
+start: /author-filter/
+multiselect author Cy: /author-filter/?dynamic-archive-authf-sort=&dynamic-archive-authf-filter[writer][0]=4
+checkbox tag Alpha: /author-filter/?dynamic-archive-authf-sort=&dynamic-archive-authf-filter[writer][0]=4&dynamic-archive-authf-taxonomy[post_tag][0]=20

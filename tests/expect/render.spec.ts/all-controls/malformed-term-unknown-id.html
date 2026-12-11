@@ -1,0 +1,596 @@
+<!-- block 1: jcore/dynamic-archive -->
+<div
+id="dynamic-archive-all"
+class="wp-block-jcore-dynamic-archive"
+data-wp-context='jcore/dynamic-archive::{
+	"currentPage": 1,
+	"isInfiniteScroll": false,
+	"showAllLanguages": false,
+	"filters": {
+		"dynamic-archive-all-taxonomy": {
+			"category": [
+				"999"
+			]
+		},
+		"dynamic-archive-all-sort": ""
+	},
+	"currentSort": "",
+	"terms": {
+		"category": {
+			"filterType": "radio",
+			"filterTypeChild": "checkbox",
+			"hierarchical": true,
+			"terms": [
+				{
+					"id": 15,
+					"slug": "guides-advanced",
+					"isChild": true
+				},
+				{
+					"id": 14,
+					"slug": "guides-beginner",
+					"isChild": true
+				},
+				{
+					"id": 16,
+					"slug": "events",
+					"isChild": false
+				},
+				{
+					"id": 13,
+					"slug": "guides",
+					"isChild": false
+				},
+				{
+					"id": 11,
+					"slug": "news-local",
+					"isChild": true
+				},
+				{
+					"id": 10,
+					"slug": "news",
+					"isChild": false
+				},
+				{
+					"id": 12,
+					"slug": "news-world",
+					"isChild": true
+				}
+			]
+		},
+		"post_tag": {
+			"filterType": "checkbox",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"terms": [
+				{
+					"id": 20,
+					"slug": "alpha",
+					"isChild": false
+				},
+				{
+					"id": 21,
+					"slug": "beta",
+					"isChild": false
+				},
+				{
+					"id": 23,
+					"slug": "delta",
+					"isChild": false
+				},
+				{
+					"id": 22,
+					"slug": "gamma",
+					"isChild": false
+				}
+			]
+		},
+		"topic": {
+			"filterType": "dropdown",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"terms": [
+				{
+					"id": 34,
+					"slug": "engineering-backend",
+					"isChild": true
+				},
+				{
+					"id": 30,
+					"slug": "design",
+					"isChild": false
+				},
+				{
+					"id": 33,
+					"slug": "engineering",
+					"isChild": false
+				},
+				{
+					"id": 35,
+					"slug": "engineering-frontend",
+					"isChild": true
+				},
+				{
+					"id": 31,
+					"slug": "design-print",
+					"isChild": true
+				},
+				{
+					"id": 32,
+					"slug": "design-web",
+					"isChild": true
+				}
+			]
+		},
+		"material": {
+			"filterType": "multiselect",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"terms": [
+				{
+					"id": 42,
+					"slug": "glass",
+					"isChild": false
+				},
+				{
+					"id": 43,
+					"slug": "paper",
+					"isChild": false
+				},
+				{
+					"id": 41,
+					"slug": "steel",
+					"isChild": false
+				},
+				{
+					"id": 40,
+					"slug": "wood",
+					"isChild": false
+				}
+			]
+		}
+	},
+	"blockId": "all",
+	"searchTerm": "",
+	"paramPrefix": "dynamic-archive-all"
+}'
+data-wp-interactive="jcore/dynamic-archive"
+data-wp-router-region="dynamic-archive-all"
+data-wp-class--is-loading="state.isLoading"
+data-wp-class--is-prefetching="context.isPrefetching"
+data-wp-watch="callbacks.updateServerContext"
+>
+<div class="wp-block-jcore-dynamic-archive__filters">
+<div class="wp-block-jcore-dynamic-archive__filters__taxonomies">
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-category"
+data-wp-key="filter-category"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-category__label"
+id="taxonomy-all-category-label"
+>
+Categories
+</h3>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-category__parents"
+>
+<label
+class="wp-block-jcore-dynamic-archive-filters__radio is-active"
+for="taxonomy-all-category-"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+>
+Show all
+</label>
+<input
+type="radio"
+id="taxonomy-all-category-"
+name="taxonomy-all-category"
+value=""
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="radio"
+data-term=""
+data-is-child=""
+checked="checked"
+class="wp-block-jcore-dynamic-archive-filters__radio__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__radio "
+for="taxonomy-all-category-16"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+>
+Events
+</label>
+<input
+type="radio"
+id="taxonomy-all-category-16"
+name="taxonomy-all-category"
+value="16"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="radio"
+data-term="16"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__radio__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__radio "
+for="taxonomy-all-category-13"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+>
+Guides
+</label>
+<input
+type="radio"
+id="taxonomy-all-category-13"
+name="taxonomy-all-category"
+value="13"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="radio"
+data-term="13"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__radio__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__radio "
+for="taxonomy-all-category-10"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+>
+News
+</label>
+<input
+type="radio"
+id="taxonomy-all-category-10"
+name="taxonomy-all-category"
+value="10"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="category"
+data-filter-type="radio"
+data-term="10"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__radio__input"
+/>
+</div>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag"
+data-wp-key="filter-post_tag"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag__label"
+id="taxonomy-all-post_tag-label"
+>
+Tags
+</h3>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-all-post_tag-20"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Alpha
+</label>
+<input
+type="checkbox"
+id="taxonomy-all-post_tag-20"
+name="post_tag"
+value="20"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="20"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-all-post_tag-21"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Beta
+</label>
+<input
+type="checkbox"
+id="taxonomy-all-post_tag-21"
+name="post_tag"
+value="21"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="21"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-all-post_tag-23"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Delta
+</label>
+<input
+type="checkbox"
+id="taxonomy-all-post_tag-23"
+name="post_tag"
+value="23"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="23"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-all-post_tag-22"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Gamma
+</label>
+<input
+type="checkbox"
+id="taxonomy-all-post_tag-22"
+name="post_tag"
+value="22"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="22"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic"
+data-wp-key="filter-topic"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__label"
+id="taxonomy-all-topic-label"
+>
+Topics
+</h3>
+<select
+aria-labelledby="taxonomy-all-topic-label"
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-topic__dropdown"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="topic"
+data-filter-type="dropdown"
+data-is-child=""
+>
+<option
+value=""
+data-term=""
+data-taxonomy="topic"
+selected="selected"
+>Select</option>
+<option
+data-taxonomy="topic"
+data-term="34"
+value="34"
+>
+Backend
+</option>
+<option
+data-taxonomy="topic"
+data-term="30"
+value="30"
+>
+Design
+</option>
+<option
+data-taxonomy="topic"
+data-term="33"
+value="33"
+>
+Engineering
+</option>
+<option
+data-taxonomy="topic"
+data-term="35"
+value="35"
+>
+Frontend
+</option>
+<option
+data-taxonomy="topic"
+data-term="31"
+value="31"
+>
+Print
+</option>
+<option
+data-taxonomy="topic"
+data-term="32"
+value="32"
+>
+Web
+</option>
+</select>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material"
+data-wp-key="filter-material"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material__label"
+id="taxonomy-all-material-label"
+>
+Materials
+</h3>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material__multiselect jcore-multiselect"
+data-wp-context='{
+	"isOpen": false
+}'
+data-wp-class--is-open="context.isOpen"
+>
+<div
+class="jcore-multiselect__selection"
+data-wp-on--click="actions.toggleMultiselect"
+data-wp-on--keydown="actions.toggleMultiselect"
+tabindex="0"
+role="combobox"
+aria-expanded="false"
+data-wp-bind--aria-expanded="context.isOpen"
+>
+<div class="jcore-multiselect__pills">
+<span class="jcore-multiselect__placeholder">Select&#8230;</span>
+</div>
+<div class="jcore-multiselect__arrow"></div>
+</div>
+<div
+class="jcore-multiselect__dropdown"
+role="listbox"
+>
+<div class="jcore-multiselect__search">
+<input
+type="text"
+class="jcore-multiselect__search-input"
+placeholder="Search..."
+data-wp-on-async--input="actions.searchMultiselect"
+/>
+</div>
+<div class="jcore-multiselect__options">
+<div
+class="jcore-multiselect__option  "
+data-wp-on-async--click="actions.filterChange"
+data-wp-on-async--keydown="actions.filterChange"
+data-taxonomy="material"
+data-term="42"
+data-filter-type="multiselect-pill"
+data-term-name="glass"
+data-disabled="false"
+role="option"
+aria-selected="false"
+aria-disabled="false"
+tabindex="0"
+>
+<span class="jcore-multiselect__option-checkbox"></span>
+<span class="jcore-multiselect__option-label">Glass</span>
+</div>
+<div
+class="jcore-multiselect__option  "
+data-wp-on-async--click="actions.filterChange"
+data-wp-on-async--keydown="actions.filterChange"
+data-taxonomy="material"
+data-term="43"
+data-filter-type="multiselect-pill"
+data-term-name="paper"
+data-disabled="false"
+role="option"
+aria-selected="false"
+aria-disabled="false"
+tabindex="0"
+>
+<span class="jcore-multiselect__option-checkbox"></span>
+<span class="jcore-multiselect__option-label">Paper</span>
+</div>
+<div
+class="jcore-multiselect__option  "
+data-wp-on-async--click="actions.filterChange"
+data-wp-on-async--keydown="actions.filterChange"
+data-taxonomy="material"
+data-term="41"
+data-filter-type="multiselect-pill"
+data-term-name="steel"
+data-disabled="false"
+role="option"
+aria-selected="false"
+aria-disabled="false"
+tabindex="0"
+>
+<span class="jcore-multiselect__option-checkbox"></span>
+<span class="jcore-multiselect__option-label">Steel</span>
+</div>
+<div
+class="jcore-multiselect__option  "
+data-wp-on-async--click="actions.filterChange"
+data-wp-on-async--keydown="actions.filterChange"
+data-taxonomy="material"
+data-term="40"
+data-filter-type="multiselect-pill"
+data-term-name="wood"
+data-disabled="false"
+role="option"
+aria-selected="false"
+aria-disabled="false"
+tabindex="0"
+>
+<span class="jcore-multiselect__option-checkbox"></span>
+<span class="jcore-multiselect__option-label">Wood</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive__filters__search">
+<label
+class="wp-block-jcore-dynamic-archive__filters__search__label"
+id="dynamic-archive-all-search-label"
+for="dynamic-archive-all-search-input"
+>
+Search posts
+</label>
+<input value=""
+id="dynamic-archive-all-search-input"
+type="text"
+aria-labelledby="dynamic-archive-all-search-label"
+class="wp-block-jcore-dynamic-archive__filters__search__input"
+placeholder="Search..."
+data-wp-on-async--input="actions.searchInputChange"
+data-wp-bind--value="context.searchTerm"
+/>
+</div>
+<div class="wp-block-jcore-dynamic-archive__filters__sort">
+<select value=""
+data-wp-on-async--change="actions.sortChange"
+data-wp-bind--value="context.currentSort"
+>
+<option value="">Order by</option>
+<option value="date-DESC" >
+Date ↓
+</option>
+<option value="date-ASC" >
+Date ↑
+</option>
+<option value="title-ASC" >
+Title ↑
+</option>
+<option value="title-DESC" >
+Title ↓
+</option>
+<option value="tax:category-ASC" >
+Categories ↑
+</option>
+<option value="tax:category-DESC" >
+Categories ↓
+</option>
+<option value="tax:material-ASC" >
+Materials ↑
+</option>
+</select>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts post-type-post">
+<div
+class="wp-block-jcore-dynamic-archive-posts__inner columns-3"
+>
+<div class="wp-block-jcore-dynamic-archive-posts__empty">
+No posts found
+</div>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts__pagination">
+</div>
+</div>

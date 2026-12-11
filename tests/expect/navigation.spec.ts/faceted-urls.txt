@@ -1,0 +1,3 @@
+start: /faceted/
+checkbox category Guides: /faceted/?dynamic-archive-facet-taxonomy[category][0]=13&dynamic-archive-facet-sort=
+checkbox tag Beta: /faceted/?dynamic-archive-facet-taxonomy[category][0]=13&dynamic-archive-facet-taxonomy[post_tag][0]=21&dynamic-archive-facet-sort=

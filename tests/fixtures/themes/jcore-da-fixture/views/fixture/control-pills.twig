@@ -1,0 +1,16 @@
+{#
+	Fixture control "pills", registered on jcore_dynamic_archive_register (see the fixture
+	mu-plugin) with the toggle mode and this template, which is outside the filter-{type}.twig
+	convention. It uses the archive's own actions.filterChange; the mode comes from
+	state.controlModes.
+#}
+<button
+	type="button"
+	class="fixture-pill{{ term.active ? ' is-active' : '' }}"
+	aria-pressed="{{ term.active ? 'true' : 'false' }}"
+	data-wp-on-async--click="actions.filterChange"
+	data-taxonomy="{{ term.type }}"
+	data-filter-type="{{ term.filterType }}"
+	data-term="{{ attribute(term, taxonomy_field_type) }}"
+	data-is-child="{{ term.isChild }}"
+>{{ term.name }}</button>

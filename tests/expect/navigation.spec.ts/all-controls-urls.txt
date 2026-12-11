@@ -1,0 +1,8 @@
+start: /all-controls/
+radio parent News: /all-controls/?dynamic-archive-all-taxonomy[category][0]=10&dynamic-archive-all-sort=
+child checkbox Local news: /all-controls/?dynamic-archive-all-taxonomy[category][0]=10&dynamic-archive-all-taxonomy[category][1]=11&dynamic-archive-all-sort=
+checkbox tag Beta: /all-controls/?dynamic-archive-all-taxonomy[category][0]=10&dynamic-archive-all-taxonomy[category][1]=11&dynamic-archive-all-taxonomy[post_tag][0]=21&dynamic-archive-all-sort=
+radio Show all: /all-controls/?dynamic-archive-all-taxonomy[post_tag][0]=21&dynamic-archive-all-sort=
+dropdown topic Engineering: /all-controls/?dynamic-archive-all-taxonomy[post_tag][0]=21&dynamic-archive-all-taxonomy[topic][0]=33&dynamic-archive-all-sort=
+multiselect material Steel: /all-controls/?dynamic-archive-all-taxonomy[post_tag][0]=21&dynamic-archive-all-taxonomy[topic][0]=33&dynamic-archive-all-taxonomy[material][0]=41&dynamic-archive-all-sort=
+sort title ascending: /all-controls/?dynamic-archive-all-taxonomy[post_tag][0]=21&dynamic-archive-all-taxonomy[topic][0]=33&dynamic-archive-all-taxonomy[material][0]=41&dynamic-archive-all-sort=title-ASC

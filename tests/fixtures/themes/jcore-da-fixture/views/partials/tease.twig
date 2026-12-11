@@ -1,0 +1,15 @@
+<article class="fixture-tease{{ fn('is_sticky', post.id) ? ' is-sticky' : '' }}" data-post-id="{{ post.id }}" data-nr="{{ nr }}">
+	<h3 class="fixture-tease__title"><a href="{{ post.link }}">{{ post.title }}</a></h3>
+	<p class="fixture-tease__meta">
+		<time datetime="{{ post.date('Y-m-d\\TH:i') }}">{{ post.date('Y-m-d') }}</time>
+		<span class="fixture-tease__author">{{ post.author.name }}</span>
+		<span class="fixture-tease__type">{{ post.type }}</span>
+		<span class="fixture-tease__rating">{{ post.meta('fixture_rating') }}</span>
+	</p>
+	<ul class="fixture-tease__terms">
+		{# fixture_internal is not public: a visitor's theme would not print it either. #}
+		{% for term in post.terms|filter(term => term.taxonomy != 'fixture_internal') %}
+			<li data-taxonomy="{{ term.taxonomy }}">{{ term.slug }}</li>
+		{% endfor %}
+	</ul>
+</article>

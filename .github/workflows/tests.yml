@@ -1,0 +1,81 @@
+name: Tests
+
+# The Playwright suite on WordPress Playground (tests/README.md). Linting,
+# the build and Plugin Check run in the check job of release.yml.
+#
+# A draft pull request runs the newest WordPress only; a pull request that is
+# ready for review runs every version, on each push. So keep a pull request a
+# draft while it changes often, and mark it ready before the merge. "Run
+# workflow" on the Actions page runs every version on any branch.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A pull request that changes only these needs no run.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+# A new push makes the run on the previous one pointless: stop it.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # wp-next runs WordPress nightly: an early warning, allowed to fail.
+    continue-on-error: ${{ matrix.project == 'wp-next' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(github.event.pull_request.draft && '["wp-7.2"]' || '["wp-7.0", "wp-7.1", "wp-7.2", "wp-next"]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer, wp-cli
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          composer install --no-interaction --prefer-dist
+          pnpm fixtures:install
+
+      # The fixture site runs the plugin from this checkout, so it needs the
+      # built blocks and the generated translations, as a release does.
+      - name: Build assets and translations
+        run: |
+          pnpm build
+          pnpm i18n
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright
+        env:
+          CI: "true"
+        run: pnpm exec playwright test --project=${{ matrix.project }}
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: tests/.results/
+          # .results starts with a dot, and the action leaves such paths out
+          # unless told otherwise: without this nothing is uploaded.
+          include-hidden-files: true
+          retention-days: 7

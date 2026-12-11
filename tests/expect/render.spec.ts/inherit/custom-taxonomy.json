@@ -1,0 +1,31 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cat",
+			"args": {
+				"post_type": [
+					"post",
+					"project"
+				],
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "id",
+						"terms": 33
+					}
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-cat"
+	}
+}

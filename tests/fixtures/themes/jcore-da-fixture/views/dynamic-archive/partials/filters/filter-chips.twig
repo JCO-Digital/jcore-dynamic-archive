@@ -1,0 +1,22 @@
+{#
+	Fixture control "chips": a custom control with its own store (js/extensions.js), which
+	calls the archive's actions.applyFilter and actions.navigateWith.
+#}
+<span class="fixture-chip-group">
+	<button
+		type="button"
+		class="fixture-chip{{ term.active ? ' is-active' : '' }}"
+		data-wp-interactive="jcore-da-fixture"
+		data-wp-on-async--click="actions.choose"
+		data-taxonomy="{{ term.type }}"
+		data-term="{{ attribute(term, taxonomy_field_type) }}"
+	>{{ term.name }}</button>
+	<button
+		type="button"
+		class="fixture-chip-only"
+		data-wp-interactive="jcore-da-fixture"
+		data-wp-on-async--click="actions.only"
+		data-taxonomy="{{ term.type }}"
+		data-term="{{ attribute(term, taxonomy_field_type) }}"
+	>{{ term.name }} only, oldest first</button>
+</span>

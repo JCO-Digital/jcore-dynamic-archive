@@ -1,0 +1,71 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "secret",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					919
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "notes",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					919
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "other",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "nokey",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					919
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-nokey"
+	}
+}
