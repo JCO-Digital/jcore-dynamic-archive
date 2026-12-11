@@ -104,7 +104,7 @@ The plugin does not ship a post teaser template. Your theme must provide one, lo
 | Latest Posts    | `latest-posts/partials/tease.twig`, then `partials/tease.twig`    |
 | Post Picker     | `post-picker/partials/tease.twig`, then `partials/tease.twig`     |
 
-The template receives `post` (a Timber post) and `nr` (the 1-based loop index).
+The template receives `post` (a Timber post) and `nr` (the post's 1-based position in the list; after "load more" it continues from the posts already shown).
 
 ### Overriding templates
 
@@ -119,6 +119,7 @@ Limits of an override:
 - A copy is not updated with the plugin. Since 1.2 the filter group element in `partials/filters.twig` carries `data-wp-key="filter-{{ taxonomy.name }}"`, which keeps a group that faceted mode hides and shows again from taking over the checked state of the clicked control. A copy without it still works, but keeps that glitch.
 - Keep the `data-wp-*` directives and the `data-taxonomy`, `data-term`, `data-filter-type`, `data-is-child` attributes of the plugin's copy: the front end and the editor preview find the controls by them.
 - The Interactivity API context and state are built in PHP (see the `jcore_dynamic_archive_interactivity_*` filters), not in the templates, so an override cannot change them.
+- "Load more" appends the next page to the posts shown (see [URL parameters](#url-parameters)). It finds them in the element with the class `wp-block-jcore-dynamic-archive-posts__inner` inside the router region `dynamic-archive-{instanceId}`. An `archive.twig` override without either navigates to the full list instead, as before 1.2. An override that passes `nr` to the teaser should pass `posts_offset + loop.index` as the plugin's copy does, or the numbers restart at 1 on every loaded page.
 
 ### URL parameters
 
@@ -132,6 +133,25 @@ The archive state lives in the query string, prefixed per block instance as `dyn
 | `…-archive-paged`                       | `dynamic-archive-3-archive-paged=2`             |
 | `…-filter[{filter id}][]`               | `dynamic-archive-3-filter[author][0]=3`         |
 | `…-filter[{filter id}][from]`, `[to]`   | `dynamic-archive-3-filter[when][from]=2025-01-01` |
+| `…-archive-only-page`                   | `dynamic-archive-3-archive-paged=4&dynamic-archive-3-archive-only-page=1` |
+
+`…-archive-only-page=1` is what "load more" fetches: the server renders the posts of the page in
+`…-archive-paged` alone, and the front end puts the posts it already shows in front of them. The
+address bar, the history and every link keep the URL without it, so a reload or a shared link still
+gets every page up to that one from the server. Only blocks with "load more" read it, and only from
+page 2 on. Where the page cannot be appended (with sticky posts included, when the order of the
+sticky posts on top would change; past the last page; on a page capped by
+`jcore_dynamic_archive_infinite_scroll_max_pages`), the server renders the full list as for the URL
+without it, and `jcore_dynamic_archive_args` runs once more for that list.
+
+The list a visitor sees with "load more" comes from several queries, so they must all order the
+posts the same way. Posts with the same value in the sort field (one publish time, as imported posts
+often have, or one title) have no order of their own, and the database may list them differently
+from one query to the next. The queries of a "load more" block therefore end their `ORDER BY` with
+the post id, in the direction of the sort (newest first: highest id first among posts of one publish
+time). The args in `jcore_dynamic_archive_args` do not change; a query that suppresses filters, or
+whose `ORDER BY` another plugin replaces after the plugin's `posts_clauses` callback, keeps the
+database's order.
 
 Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynamic_archive_taxonomy_field_type` filter, and change the prefix with `jcore_dynamic_archive_param_prefix`.
 

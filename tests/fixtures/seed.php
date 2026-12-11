@@ -16,7 +16,8 @@
  *   events 301-311  (post type event, 2024 to 2026, for the author, date and meta filters; 310 is
  *                   a draft and 311 private, which no list may show)
  *   notes  401      (post type fixture_note, which is not public)
- *   pages  900-922
+ *   ties   501-509  (post type tie: all published at the same second)
+ *   pages  900-924
  *
  * @package Jcore\DynamicArchive\Tests
  */
@@ -393,6 +394,24 @@ jcore_da_fixture_post(
 );
 
 /*
+ * Ties 501-509: posts that share one publish time, as imported posts often do. The date cannot
+ * order them, so the database may list them differently from one query to the next.
+ */
+foreach ( array( 'Mango', 'Apple', 'Quince', 'Banana', 'Olive', 'Cherry', 'Lemon', 'Fig', 'Kiwi' ) as $n => $title ) {
+	jcore_da_fixture_post(
+		array(
+			'import_id'    => 501 + $n,
+			'post_type'    => 'tie',
+			'post_title'   => $title,
+			'post_name'    => strtolower( $title ),
+			'post_content' => "<!-- wp:paragraph -->\n<p>Fixture tie $title.</p>\n<!-- /wp:paragraph -->",
+			'post_date'    => '2025-01-15 09:00:00',
+			'post_author'  => 1,
+		)
+	);
+}
+
+/*
  * Fixture pages. Block markup lives in tests/fixtures/pages/<slug>.html. Meta switches the test
  * modes of the fixture mu-plugin.
  */
@@ -421,6 +440,8 @@ $jcore_da_pages = array(
 	array( 920, 'mixed-filters', 'Taxonomy, author, date and meta filters', array() ),
 	array( 921, 'meta-cache', 'Meta filter cache', array() ),
 	array( 922, 'editor-preview', 'Live editor preview', array() ),
+	array( 923, 'load-more-sticky', 'Load more with sticky posts', array() ),
+	array( 924, 'load-more-ties', 'Load more with posts of one publish time', array() ),
 );
 $jcore_da_pages_dir = __DIR__ . '/pages';
 foreach ( $jcore_da_pages as [ $page_id, $slug, $title, $meta ] ) {

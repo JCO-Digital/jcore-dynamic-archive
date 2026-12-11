@@ -8,6 +8,7 @@
 namespace Jcore\DynamicArchive;
 
 use Jcore\DynamicArchive\Filters\Option_Cache;
+use Jcore\DynamicArchive\Query\Stable_Order;
 use Jcore\DynamicArchive\Query\Taxonomy_Order;
 use Jcore\DynamicArchive\Render\Twig_Engine;
 use Jcore\DynamicArchive\Rest\Preview_Controller;
@@ -56,6 +57,7 @@ final class Plugin {
 	 */
 	public function register_early_hooks(): void {
 		Taxonomy_Order::register();
+		Stable_Order::register();
 
 		add_action( 'save_post', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_save_post', 10, 3 );
 		add_action( 'deleted_post', 'Jcore\\DynamicArchive\\Helpers\\handle_term_post_type_usage_deleted_post', 10, 2 );

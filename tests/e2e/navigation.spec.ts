@@ -161,8 +161,25 @@ const flows: { name: string; path: string; instanceId: string; steps: Step[] }[]
 				until: ( url ) => url.search.includes( 'archive-paged=2' ),
 			},
 			{ label: 'checkbox tag Gamma', act: ( page ) => labelFor( region( page, 'more' ), 'taxonomy-more-post_tag-22' ).click(), until: ( url ) => url.search.includes( 'post_tag' ) },
+			{
+				label: 'load more after the filter',
+				act: ( page ) => region( page, 'more' ).locator( '.wp-block-jcore-dynamic-archive-posts__load_more' ).click(),
+				until: ( url ) => url.search.includes( 'archive-paged=3' ),
+			},
 		],
 	},
+	// Sticky posts on top: by date every later page is appended; by title page 3 comes back as
+	// the full list (the stickies' order changes), pages 2 and 4 are appended.
+	...[ '', '?dynamic-archive-stickymore-sort=title-ASC' ].map( ( query ) => ( {
+		name: query ? 'load-more-sticky-title' : 'load-more-sticky',
+		path: '/load-more-sticky/' + query,
+		instanceId: 'stickymore',
+		steps: [ 2, 3, 4 ].map( ( n ) => ( {
+			label: `load more to page ${ n }`,
+			act: ( page: Page ) => region( page, 'stickymore' ).locator( '.wp-block-jcore-dynamic-archive-posts__load_more' ).click(),
+			until: ( url: URL ) => url.search.includes( `archive-paged=${ n }` ),
+		} ) ),
+	} ) ),
 	{
 		name: 'two-archives-second',
 		path: '/two-archives/',

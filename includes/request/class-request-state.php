@@ -211,6 +211,21 @@ final class Request_State {
 	}
 
 	/**
+	 * Whether the client asked for the posts of the current page only (`-archive-only-page=1`),
+	 * to append them to the pages it already shows. Only "load more" honours it, see
+	 * Archive_Query::only_page(). The array form never asks for it.
+	 *
+	 * @return bool
+	 */
+	public function only_page(): bool {
+		if ( null !== $this->state ) {
+			return false;
+		}
+
+		return '1' === self::read_string( $this->query(), $this->names->name( 'archive-only-page' ) );
+	}
+
+	/**
 	 * The state as an array in the shape from_array() takes.
 	 *
 	 * @return array

@@ -25,9 +25,11 @@ import { isDisabledControl, modeOf, readControl } from './view/filters';
 import { filterChange, searchChange, sortChange } from './view/changes';
 import {
 	isLoadingFor,
+	loadMore,
 	navigate,
 	navigateAsync,
 	prefetch,
+	prefetchMore,
 } from './view/navigation';
 import { paramsUrl, prefixParams } from './view/url-state';
 import type {
@@ -355,7 +357,13 @@ const { state } = store( 'jcore/dynamic-archive', {
 			);
 			event.preventDefault();
 			yield splitTask();
-			yield* navigate( context, ref.href );
+			if ( context.isInfiniteScroll ) {
+				// The next page is appended to the posts shown; any other
+				// link navigates.
+				yield* loadMore( context, getParamPrefix( context ), ref );
+			} else {
+				yield* navigate( context, ref.href );
+			}
 			if ( ! context.isInfiniteScroll && parentEl ) {
 				parentEl.scrollIntoView( {
 					behavior: 'smooth',
@@ -368,7 +376,11 @@ const { state } = store( 'jcore/dynamic-archive', {
 				return;
 			}
 			const context = getContext< ArchiveContext >();
-			yield* prefetch( context, ref.href );
+			if ( context.isInfiniteScroll ) {
+				yield* prefetchMore( context, getParamPrefix( context ), ref );
+			} else {
+				yield* prefetch( context, ref.href );
+			}
 		},
 		// A generator, as in 1.1, so the action keeps running the same way.
 		*labelKeyDown( event: KeyboardEvent ) {
