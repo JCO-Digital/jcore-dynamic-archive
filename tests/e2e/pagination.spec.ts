@@ -154,6 +154,47 @@ test.describe( 'load more', () => {
 			expect( shown.filter( ( tease ) => tease.sticky ) ).toHaveLength( 3 );
 		}
 	} );
+
+	/*
+	 * /load-more-ties/: nine posts published at the same second, 3 per page. The sort field
+	 * cannot order such posts, and a database may then list them differently from one query to
+	 * the next: MySQL does, depending on the LIMIT. "Load more" shows the result of several
+	 * queries as one list (page 1, then pages 2 and 3 alone), so one post could come twice and
+	 * another not at all. The post id settles the order of such posts, in the direction of the
+	 * sort.
+	 */
+	for ( const [ sort, expected ] of [
+		[ '', [ 509, 508, 507, 506, 505, 504, 503, 502, 501 ] ],
+		[ 'date-ASC', [ 501, 502, 503, 504, 505, 506, 507, 508, 509 ] ],
+		[ 'menu_order-DESC', [ 509, 508, 507, 506, 505, 504, 503, 502, 501 ] ],
+		[ 'author-ASC', [ 501, 502, 503, 504, 505, 506, 507, 508, 509 ] ],
+	] as const ) {
+		test( `posts of one publish time come once each, in id order (sort "${ sort }")`, async ( { page } ) => {
+			const TIES = 'ties';
+			const query = sort ? `?${ param( TIES, 'sort' ) }=${ sort }` : '';
+			await open( page, `/load-more-ties/${ query }` );
+			const archive = region( page, TIES );
+			const button = archive.locator( '.wp-block-jcore-dynamic-archive-posts__load_more' );
+			const alone: string[] = [];
+			page.on( 'request', ( request ) => {
+				const search = new URL( request.url() ).searchParams;
+				if ( search.get( param( TIES, 'archive-only-page' ) ) === '1' ) {
+					alone.push( search.get( param( TIES, 'archive-paged' ) ) ?? '' );
+				}
+			} );
+			expect( await ids( archive ) ).toEqual( expected.slice( 0, 3 ) );
+
+			await navigateBy( page, TIES, () => button.click(), ( url ) => currentPage( url, TIES ) === '2' );
+			await navigateBy( page, TIES, () => button.click(), ( url ) => currentPage( url, TIES ) === '3' );
+			// Pages 2 and 3 were fetched alone and appended: the list is the whole list, in order.
+			expect( alone ).toEqual( [ '2', '3' ] );
+			expect( await ids( archive ) ).toEqual( [ ...expected ] );
+
+			// The server's full list of pages 1 to 3 is the same.
+			await page.reload();
+			expect( await ids( archive ) ).toEqual( [ ...expected ] );
+		} );
+	}
 } );
 
 test.describe( 'prefetch', () => {

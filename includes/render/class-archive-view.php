@@ -12,6 +12,7 @@ use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Filters\Facets;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
+use Jcore\DynamicArchive\Query\Stable_Order;
 use Jcore\DynamicArchive\Registry;
 use Jcore\DynamicArchive\Request\Page_Context;
 use Jcore\DynamicArchive\Request\Param_Names;
@@ -219,6 +220,10 @@ final class Archive_View {
 	/**
 	 * The query args of the block, through the `jcore_dynamic_archive_args` filter.
 	 *
+	 * A "load more" block shows the result of several queries as one list, so its queries end
+	 * their order with the post id (see Stable_Order). The mark is set after the filter: the
+	 * args a theme sees there are the same as before.
+	 *
 	 * @param Archive_Query $query     The block's query.
 	 * @param array         $base_args The args from Archive_Query::base().
 	 * @param Block_Config  $config    The attributes after base().
@@ -234,7 +239,13 @@ final class Archive_View {
 		 * @param array $args       The dynamic archive args.
 		 * @param array $attributes The attributes of the dynamic archive block.
 		 */
-		return apply_filters( 'jcore_dynamic_archive_args', $query->apply_request( $base_args, $config, null, $only_page ), $config->attributes() );
+		$args       = apply_filters( 'jcore_dynamic_archive_args', $query->apply_request( $base_args, $config, null, $only_page ), $config->attributes() );
+		$attributes = $config->attributes();
+		if ( is_array( $args ) && ( $attributes['showPagination'] ?? false ) && ( $attributes['infiniteScroll'] ?? false ) ) {
+			$args[ Stable_Order::QUERY_VAR ] = true;
+		}
+
+		return $args;
 	}
 
 	/**

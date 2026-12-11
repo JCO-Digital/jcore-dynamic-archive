@@ -144,6 +144,15 @@ sticky posts on top would change; past the last page; on a page capped by
 `jcore_dynamic_archive_infinite_scroll_max_pages`), the server renders the full list as for the URL
 without it, and `jcore_dynamic_archive_args` runs once more for that list.
 
+The list a visitor sees with "load more" comes from several queries, so they must all order the
+posts the same way. Posts with the same value in the sort field (one publish time, as imported posts
+often have, or one title) have no order of their own, and the database may list them differently
+from one query to the next. The queries of a "load more" block therefore end their `ORDER BY` with
+the post id, in the direction of the sort (newest first: highest id first among posts of one publish
+time). The args in `jcore_dynamic_archive_args` do not change; a query that suppresses filters, or
+whose `ORDER BY` another plugin replaces after the plugin's `posts_clauses` callback, keeps the
+database's order.
+
 Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynamic_archive_taxonomy_field_type` filter, and change the prefix with `jcore_dynamic_archive_param_prefix`.
 
 ### Author, date and meta filters

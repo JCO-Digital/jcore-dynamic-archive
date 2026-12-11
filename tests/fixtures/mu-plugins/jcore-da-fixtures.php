@@ -75,6 +75,23 @@ add_action(
 				'supports'           => array( 'title', 'editor', 'author', 'custom-fields' ),
 			)
 		);
+		// Posts that all share one publish time, for the order of "load more" pages. Not viewable,
+		// like the events.
+		register_post_type(
+			'tie',
+			array(
+				'label'              => 'Ties',
+				'labels'             => array(
+					'name'          => 'Ties',
+					'singular_name' => 'Tie',
+				),
+				'public'             => true,
+				'publicly_queryable' => false,
+				'has_archive'        => false,
+				'show_in_rest'       => true,
+				'supports'           => array( 'title', 'editor' ),
+			)
+		);
 		// Not public: the preview route must refuse to list it.
 		register_post_type(
 			'fixture_note',
