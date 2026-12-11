@@ -13,6 +13,7 @@ namespace Jcore\DynamicArchive\Helpers;
 use Jcore\DynamicArchive\Arrays;
 use Jcore\DynamicArchive\Config\Block_Config;
 use Jcore\DynamicArchive\Filters\Facets;
+use Jcore\DynamicArchive\Filters\Taxonomy_Source;
 use Jcore\DynamicArchive\Filters\Term_Usage;
 use Jcore\DynamicArchive\Query\Archive_Query;
 use Jcore\DynamicArchive\Query\Sorting;
@@ -58,6 +59,18 @@ function is_post_type( string $post_type ): bool {
 function handle_dynamic_args( array $args, array $attributes, ?string $skip_taxonomy = null ): array {
 	$config = Block_Config::wrap( $attributes );
 	return ( new Archive_Query( $config, Page_Context::from_main_query() ) )->apply_request( $args, $config, $skip_taxonomy );
+}
+
+/**
+ * Removes the terms that are ancestors of another term in the list (added in 1.1.2).
+ *
+ * @param int[]  $term_ids The selected term IDs.
+ * @param string $taxonomy The taxonomy of the terms.
+ *
+ * @return int[]
+ */
+function remove_ancestor_terms( array $term_ids, string $taxonomy ): array {
+	return Taxonomy_Source::without_ancestors( $term_ids, $taxonomy );
 }
 
 /**

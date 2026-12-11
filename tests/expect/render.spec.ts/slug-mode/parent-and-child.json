@@ -19,11 +19,9 @@
 						"taxonomy": "category",
 						"field": "id",
 						"terms": [
-							10,
 							11
 						],
-						"include_children": false,
-						"operator": "IN"
+						"include_children": true
 					}
 				]
 			}

@@ -114,9 +114,10 @@ final class Taxonomy_Source implements Filter_Source {
 	}
 
 	/**
-	 * Adds a tax_query for the requested terms. A selected child term narrows to that child; a
-	 * selected parent includes its children. With `showAllLanguages` every Polylang translation
-	 * of the terms matches too.
+	 * Adds a tax_query for the requested terms, each with its child terms. A term that is an
+	 * ancestor of another requested term is left out (see without_ancestors()), so a child picked
+	 * under its parent narrows the list to that child. With `showAllLanguages` every Polylang
+	 * translation of the terms matches too.
 	 *
 	 * @param array         $args   The query args.
 	 * @param array         $values The requested terms, from sanitize().
@@ -136,15 +137,7 @@ final class Taxonomy_Source implements Filter_Source {
 		if ( $block->taxonomy_field_type() === 'slug' ) {
 			$active_filters = self::slugs_to_ids( $active_filters, $taxonomy );
 		}
-		$active_filters   = array_map( 'absint', $active_filters );
-		$has_active_child = array_filter(
-			$active_filters,
-			static function ( $term_id ) use ( $taxonomy ) {
-				$term = get_term( $term_id, $taxonomy );
-				// A value that names no term of this taxonomy gives null or a WP_Error, not a child.
-				return $term instanceof \WP_Term && $term->parent > 0;
-			}
-		);
+		$active_filters = self::without_ancestors( array_map( 'absint', $active_filters ), $taxonomy );
 
 		if ( $attributes['showAllLanguages'] && function_exists( 'pll_get_term_translations' ) ) {
 			$new_filters = array();
@@ -163,8 +156,7 @@ final class Taxonomy_Source implements Filter_Source {
 			'taxonomy'         => $taxonomy,
 			'field'            => 'id',
 			'terms'            => $active_filters,
-			// A selected child narrows to that child; a selected parent includes its children.
-			'include_children' => count( $has_active_child ) === 0,
+			'include_children' => true,
 		);
 
 		if ( count( $active_filters ) > 1 ) {
@@ -174,6 +166,27 @@ final class Taxonomy_Source implements Filter_Source {
 		$args['tax_query'][] = $tax_query;
 
 		return $args;
+	}
+
+	/**
+	 * Leaves out the terms that are an ancestor of another term in the list.
+	 *
+	 * In a hierarchical filter the parent stays selected when one of its children is picked. The
+	 * child narrows the parent, so only the child is queried: with both in one IN clause, every
+	 * post in the parent would match where posts carry the parent and the child.
+	 *
+	 * @param int[]  $term_ids The requested term ids.
+	 * @param string $taxonomy The taxonomy of the terms.
+	 *
+	 * @return int[]
+	 */
+	public static function without_ancestors( array $term_ids, string $taxonomy ): array {
+		$ancestors = array();
+		foreach ( $term_ids as $term_id ) {
+			$ancestors = array_merge( $ancestors, get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+		}
+
+		return array_values( array_diff( $term_ids, $ancestors ) );
 	}
 
 	/**

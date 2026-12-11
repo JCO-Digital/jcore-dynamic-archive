@@ -44,7 +44,7 @@ A post archive with optional front-end controls.
 
 - Taxonomy filters per taxonomy, displayed as checkbox, radio, dropdown or multiselect. Only publicly queryable taxonomies are used, unless a theme allows another with `jcore_dynamic_archive_filterable_taxonomy`.
 - Author filters (see [Author, date and meta filters](#author-date-and-meta-filters)), shown with the same controls after the taxonomy filters.
-- Hierarchical filters: child terms stay hidden until their parent is selected, and can use a different filter type than the parents.
+- Hierarchical filters: child terms stay hidden until their parent is selected, and can use a different filter type than the parents. A selected child narrows the list to that child, also where posts carry both the parent and the child.
 - Forced terms: restrict the archive (and its filter) to specific terms.
 - Free-text search with a configurable label. If Relevanssi is active, it is used for the search.
 - User-selectable sorting by date, title, or any taxonomy of the post type.
