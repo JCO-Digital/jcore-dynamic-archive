@@ -93,6 +93,28 @@ function handle_dynamic_args( array $args, array $attributes, ?string $skip_taxo
 }
 
 /**
+ * Removes the terms that are ancestors of another term in the list.
+ *
+ * In a hierarchical filter the parent stays selected when a child is picked
+ * (e.g. Ford and Transit). The child narrows the parent, so only the child
+ * should be queried: with both in one IN clause every post in the parent
+ * would match.
+ *
+ * @param int[]  $term_ids The selected term IDs.
+ * @param string $taxonomy The taxonomy of the terms.
+ *
+ * @return int[]
+ */
+function remove_ancestor_terms( array $term_ids, string $taxonomy ): array {
+	$ancestor_ids = array();
+	foreach ( $term_ids as $term_id ) {
+		$ancestor_ids = array_merge( $ancestor_ids, get_ancestors( $term_id, $taxonomy, 'taxonomy' ) );
+	}
+
+	return array_values( array_diff( $term_ids, $ancestor_ids ) );
+}
+
+/**
  * Handles generating the taxonomies filter for the dynamic archive block.
  *
  * @param array       $args The arguments to handle.
@@ -126,14 +148,7 @@ function handle_taxonomies_filter( array $args, array $attributes, ?string $skip
 				}
 			}
 		}
-		$active_filters   = array_map( 'absint', $active_filters );
-		$has_active_child = array_filter(
-			$active_filters,
-			static function ( $term_id ) use ( $taxonomy ) {
-				$term = get_term( $term_id, $taxonomy );
-				return $term->parent > 0;
-			}
-		);
+		$active_filters = remove_ancestor_terms( array_map( 'absint', $active_filters ), $taxonomy );
 
 		if ( $attributes['showAllLanguages'] && function_exists( 'pll_get_term_translations' ) ) {
 			$new_filters = array();
@@ -152,7 +167,7 @@ function handle_taxonomies_filter( array $args, array $attributes, ?string $skip
 			'taxonomy'         => $taxonomy,
 			'field'            => 'id',
 			'terms'            => $active_filters,
-			'include_children' => count( $has_active_child ) === 0,
+			'include_children' => true,
 		);
 
 		if ( count( $active_filters ) > 1 ) {
