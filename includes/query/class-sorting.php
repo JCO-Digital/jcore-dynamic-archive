@@ -53,8 +53,10 @@ final class Sorting {
 			$args['orderby'] = in_array( $orderby, self::ALLOWED_ORDER_BY, true ) ? $orderby : 'post_date';
 		}
 
-		// A taxonomy sort only by a taxonomy the block may use; the date order stays.
-		if ( isset( $args['jcore_dynamic_archive_sort_taxonomy'] ) && ! Taxonomy_Source::is_allowed( $args['jcore_dynamic_archive_sort_taxonomy'], $attributes ) ) {
+		// A taxonomy sort only by a taxonomy the block may use; the date order stays. The value
+		// comes from the URL, so a taxonomy that is not public needs the block to offer the sort.
+		$sort_taxonomy = $args['jcore_dynamic_archive_sort_taxonomy'] ?? null;
+		if ( null !== $sort_taxonomy && ! Taxonomy_Source::is_allowed( $sort_taxonomy, $attributes, Sort_Registry::block_offers( $sort_taxonomy, $attributes ) ) ) {
 			unset( $args['jcore_dynamic_archive_sort_taxonomy'], $args['jcore_dynamic_archive_sort_order'] );
 		}
 

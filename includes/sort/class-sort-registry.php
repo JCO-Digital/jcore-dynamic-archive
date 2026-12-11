@@ -95,7 +95,8 @@ final class Sort_Registry {
 	 * The generated options for the taxonomies of a post type: `tax:{taxonomy}-ASC` labelled
 	 * "{label} ↑" and `tax:{taxonomy}-DESC` labelled "{label} ↓", per taxonomy.
 	 *
-	 * Only taxonomies a block may use get one (see Taxonomy_Source::is_allowed()).
+	 * Only taxonomies a block may use get one (see Taxonomy_Source::is_allowed()): a taxonomy
+	 * that is not public only where the block already lists one of its options.
 	 *
 	 * @param mixed $post_type  The post type.
 	 * @param array $attributes The block attributes; empty where they are not known.
@@ -105,7 +106,7 @@ final class Sort_Registry {
 	public function taxonomy_options( mixed $post_type, array $attributes = array() ): array {
 		$options = array();
 		foreach ( get_object_taxonomies( $post_type, 'objects' ) as $taxonomy ) {
-			if ( ! Taxonomy_Source::is_allowed( $taxonomy->name, $attributes ) ) {
+			if ( ! Taxonomy_Source::is_allowed( $taxonomy->name, $attributes, self::block_offers( $taxonomy->name, $attributes ) ) ) {
 				continue;
 			}
 			$arrows = array(
@@ -119,6 +120,23 @@ final class Sort_Registry {
 		}
 
 		return $options;
+	}
+
+	/**
+	 * Whether the block's `sortOptions` attribute lists a sort by the taxonomy.
+	 *
+	 * @param mixed $taxonomy   The taxonomy name.
+	 * @param array $attributes The block attributes.
+	 *
+	 * @return bool
+	 */
+	public static function block_offers( mixed $taxonomy, array $attributes ): bool {
+		$options = $attributes['sortOptions'] ?? array();
+		if ( ! is_string( $taxonomy ) || '' === $taxonomy || ! is_array( $options ) ) {
+			return false;
+		}
+
+		return in_array( 'tax:' . $taxonomy . '-ASC', $options, true ) || in_array( 'tax:' . $taxonomy . '-DESC', $options, true );
 	}
 
 	/**
