@@ -416,7 +416,7 @@ pnpm build
 | `pnpm lint:js` / `lint:css` / `lint:php` | One linter at a time. |
 | `pnpm format` | Format `src/` with `wp-scripts format`. |
 | `composer lint:fix` | Fix what PHPCBF can fix. |
-| `pnpm i18n` | Regenerate the POT, the MO files and the JS translation JSON from the committed `.po` files. |
+| `pnpm i18n` | Regenerate the POT, the MO files and the JS translation JSON from the committed `.po` files. The POT includes the texts of the Twig templates (see below). |
 | `pnpm bootstrap` | Install everything, build, generate the translations and install Timber for the fixture theme. |
 | `pnpm playground` | Serve the fixture site in WordPress Playground on WordPress 7.2 (`playground:7.0`, `:7.1`, `:next` for the others; see [tests/README.md](tests/README.md)). |
 | `pnpm test:quick` | Render expect tests on WordPress 7.2, no browser: the loop after PHP or template changes. |
@@ -426,6 +426,14 @@ pnpm build
 | `pnpm plugin-check` | Run Plugin Check on the tree minus `.distignore`, as CI does, in a throwaway Playground (after `pnpm build`; see [tests/README.md](tests/README.md)). |
 
 A `Makefile` wraps the same scripts (`make ci` is the entry point the shared publish workflow calls).
+
+Translations: the committed `.po` files in `languages/` are the source. `wp i18n make-pot` does not
+read Twig, so `pnpm make-pot` first runs `scripts/template-strings.mjs`, which collects the texts of
+`templates/` and merges them into the POT. In a template, write a text as
+`__( 'Text', 'jcore-dynamic-archive' )`; the script stops on any other form. After adding or changing
+a text, run `pnpm make-pot`, then `wp i18n update-po languages/jcore-dynamic-archive.pot` on the
+Finnish and Swedish `.po` files, and translate the new entries. `tests/e2e/translations.spec.ts`
+fails when a template text has no Finnish or Swedish translation.
 
 Layout:
 
@@ -439,6 +447,7 @@ src/<block>/, src/shared/   Block sources, built by @wordpress/scripts; the arch
                             front end is TypeScript (src/dynamic-archive/view.ts, view/)
 templates/                  Twig templates, registered as a Timber location
 languages/                  .po sources; .pot, .mo and .json are generated
+scripts/                    Build helpers: the Twig texts for the POT
 tests/                      Playwright suite and the Playground fixture site
 ```
 

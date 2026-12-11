@@ -27,6 +27,7 @@
 
 # Sources: compiled into build/, so the originals are not needed at runtime.
 /src/
+/scripts/
 /node_modules/
 
 # Dependency manifests: vendor/ is installed with --no-dev before packaging.
