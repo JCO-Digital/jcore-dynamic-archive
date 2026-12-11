@@ -1,6 +1,6 @@
 {
   "name": "jcore-dynamic-archive",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "A filterable post archive block, a latest posts block and a post picker block for the block editor.",
   "author": "J&Co Digital Oy <support@jco.fi>",
   "license": "GPL-2.0-only",
@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "pnpm lint:js && pnpm typecheck && pnpm lint:css && pnpm lint:php",
     "i18n": "pnpm make-pot && pnpm make-mo && pnpm make-json",
-    "make-pot": "wp i18n make-pot . languages/jcore-dynamic-archive.pot --domain=jcore-dynamic-archive --slug=jcore-dynamic-archive --exclude=vendor,node_modules,src,release,dist,.wp,tests,docs",
+    "make-pot": "node scripts/template-strings.mjs node_modules/.cache/jcore-dynamic-archive/template-strings.pot && wp i18n make-pot . languages/jcore-dynamic-archive.pot --domain=jcore-dynamic-archive --slug=jcore-dynamic-archive --exclude=vendor,node_modules,src,release,dist,.wp,tests,docs,scripts --merge=node_modules/.cache/jcore-dynamic-archive/template-strings.pot",
     "make-mo": "wp i18n make-mo languages languages",
     "make-json": "pnpm --package=@wp-blocks/make-pot@1.6.3 dlx makejson build/ languages/",
     "bootstrap": "pnpm install && composer install && pnpm build && pnpm i18n && pnpm fixtures:install",

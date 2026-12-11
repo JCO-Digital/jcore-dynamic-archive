@@ -19,11 +19,9 @@
 						"taxonomy": "topic",
 						"field": "id",
 						"terms": [
-							33,
 							34
 						],
-						"include_children": false,
-						"operator": "IN"
+						"include_children": true
 					}
 				]
 			}
@@ -46,11 +44,9 @@
 						"taxonomy": "topic",
 						"field": "id",
 						"terms": [
-							33,
 							34
 						],
-						"include_children": false,
-						"operator": "IN"
+						"include_children": true
 					}
 				]
 			}
@@ -73,11 +69,9 @@
 						"taxonomy": "topic",
 						"field": "id",
 						"terms": [
-							33,
 							34
 						],
-						"include_children": false,
-						"operator": "IN"
+						"include_children": true
 					}
 				]
 			}
@@ -100,11 +94,9 @@
 						"taxonomy": "topic",
 						"field": "id",
 						"terms": [
-							33,
 							34
 						],
-						"include_children": false,
-						"operator": "IN"
+						"include_children": true
 					}
 				]
 			}

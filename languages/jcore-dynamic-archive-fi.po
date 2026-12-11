@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Suomi\n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-10T08:52:21+00:00\n"
+"PO-Revision-Date: 2026-12-11T07:35:57+00:00\n"
 "POT-Creation-Date: 2024-12-10T14:57:02+00:00\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "Project-Id-Version: JCORE Dynamic Archive 0.1.0\n"
@@ -14,6 +14,71 @@ msgstr ""
 "X-Domain: jcore-dynamic-archive\n"
 "X-Generator: Loco https://localise.biz/\n"
 "X-Loco-Version: 2.8.4; wp-6.9.4; php-8.4.20\n"
+
+#: templates/dynamic-archive/archive.twig:22
+#: build/dynamic-archive/index.js:5
+msgid "Order by"
+msgstr "Järjestä"
+
+#: templates/dynamic-archive/archive.twig:48
+msgid "No posts found"
+msgstr "Artikkeleita ei löytynyt"
+
+#: templates/dynamic-archive/partials/filter-content.twig:22
+msgid "Select"
+msgstr "Valitse"
+
+#: templates/dynamic-archive/partials/filters.twig:108
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:48
+msgid "Search..."
+msgstr "Hae..."
+
+#. translators: %s: Post title.
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:27
+#: build/post-picker/index.js:28
+#, js-format
+msgid "Remove %s"
+msgstr "Poista %s"
+
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:34
+msgid "Select..."
+msgstr "Valitse..."
+
+#: templates/dynamic-archive/partials/filters/filter-radio-all.twig:6
+msgid "Show all"
+msgstr "Näytä kaikki"
+
+#: templates/dynamic-archive/partials/filters/filter-range.twig:8
+msgid "From"
+msgstr "Alkaen"
+
+#: templates/dynamic-archive/partials/filters/filter-range.twig:25
+msgid "To"
+msgstr "Päättyen"
+
+#: templates/dynamic-archive/partials/load-more.twig:9
+msgid "Load more"
+msgstr "Lataa lisää"
+
+#: templates/dynamic-archive/partials/pagination.twig:3
+msgid "Pagination"
+msgstr "Sivumerkinnät"
+
+#: templates/dynamic-archive/partials/pagination.twig:14
+msgid "First page"
+msgstr "Ensimmäinen sivu"
+
+#: templates/dynamic-archive/partials/pagination.twig:25
+msgid "Previous page"
+msgstr "Edellinen sivu"
+
+#: templates/dynamic-archive/partials/pagination.twig:57
+msgid "Next page"
+msgstr "Seuraava sivu"
+
+#: templates/dynamic-archive/partials/pagination.twig:68
+msgid "Last page"
+msgstr "Viimeinen sivu"
 
 #. Plugin Name of the plugin
 #: jcore-dynamic-archive.php:3
@@ -93,7 +158,7 @@ msgstr "F Y"
 msgid "Custom field"
 msgstr "Lisäkenttä"
 
-#: includes/filters/class-taxonomy-source.php:48
+#: includes/filters/class-taxonomy-source.php:53
 msgid "Taxonomy"
 msgstr "Taksonomia"
 
@@ -126,7 +191,7 @@ msgid "This block needs the Timber library, which is not active on this site. Th
 msgstr "Tämä lohko tarvitsee Timber-kirjaston, joka ei ole käytössä tällä sivustolla. Lohko ei näytä kävijöille mitään, ennen kuin Timber on taas käytössä."
 
 #: includes/rest/class-preview-controller.php:346
-#: includes/rest/class-preview-controller.php:552
+#: includes/rest/class-preview-controller.php:556
 msgid "The preview can only list public post types."
 msgstr "Esikatselu voi listata vain julkisia sisältötyyppejä."
 
@@ -134,26 +199,26 @@ msgstr "Esikatselu voi listata vain julkisia sisältötyyppejä."
 msgid "The page URL must be an http or https URL."
 msgstr "Sivun osoitteen on oltava http- tai https-osoite."
 
-#: includes/rest/class-preview-controller.php:558
+#: includes/rest/class-preview-controller.php:562
 msgid "The preview can only inherit public taxonomies."
 msgstr "Esikatselu voi periä vain julkisia taksonomioita."
 
-#: includes/sort/class-sort-registry.php:37
+#: includes/sort/class-sort-registry.php:38
 #: build/dynamic-archive/index.js:5
 msgid "Date ↓"
 msgstr "Päivämäärä ↓"
 
-#: includes/sort/class-sort-registry.php:38
+#: includes/sort/class-sort-registry.php:39
 #: build/dynamic-archive/index.js:5
 msgid "Date ↑"
 msgstr "Päivämäärä ↑"
 
-#: includes/sort/class-sort-registry.php:39
+#: includes/sort/class-sort-registry.php:40
 #: build/dynamic-archive/index.js:5
 msgid "Title ↑"
 msgstr "Otsikko ↑"
 
-#: includes/sort/class-sort-registry.php:40
+#: includes/sort/class-sort-registry.php:41
 #: build/dynamic-archive/index.js:5
 msgid "Title ↓"
 msgstr "Otsikko ↓"
@@ -304,10 +369,6 @@ msgstr "Loputon vieritys"
 #: build/dynamic-archive/index.js:5
 msgid "Order"
 msgstr "Järjestys"
-
-#: build/dynamic-archive/index.js:5
-msgid "Order by"
-msgstr "Järjestä"
 
 #: build/dynamic-archive/index.js:5
 #: build/latest-posts/index.js:5
@@ -526,12 +587,6 @@ msgstr "Siirrä %s ylöspäin"
 #, js-format
 msgid "Move %s down"
 msgstr "Siirrä %s alaspäin"
-
-#. translators: %s: Post title.
-#: build/post-picker/index.js:28
-#, js-format
-msgid "Remove %s"
-msgstr "Poista %s"
 
 #. translators: %s: Post title.
 #: build/post-picker/index.js:31
