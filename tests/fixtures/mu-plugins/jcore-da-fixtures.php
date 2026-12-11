@@ -14,6 +14,7 @@
  *   "pills" filter control and the "fixture_rating-DESC" sort option on jcore_dynamic_archive_register;
  * - when a request carries the `X-Jcore-Da-Expect: 1` header, wraps each jcore/* block in marker
  *   comments and prints the WP_Query args every block used as JSON in the footer, for the expect tests;
+ * - shows a page in another language when its URL has `jcore-da-locale` (Finnish or Swedish);
  * - blocks outgoing HTTP so the site never depends on the network.
  *
  * @package Jcore\DynamicArchive\Tests
@@ -35,6 +36,24 @@ const OVERRIDE_THEME     = 'jcore-da-fixture-override';
 const EXPECT_HEADER      = 'HTTP_X_JCORE_DA_EXPECT';
 const RECORDED_HOOKS     = array( 'jcore_dynamic_archive_args', 'jcore_latest_posts_args', 'jcore_post_picker_args' );
 const MARKER_BLOCK_NAMES = array( 'jcore/dynamic-archive', 'jcore/latest-posts', 'jcore/post-picker' );
+const LOCALE_PARAM       = 'jcore-da-locale';
+const LOCALES            = array(
+	'fi' => 'fi',
+	'sv' => 'sv_SE',
+);
+
+/*
+ * A page in another language: /load-more/?jcore-da-locale=fi. The site itself stays English,
+ * so the translations come from the plugin's own languages/ folder and from nowhere else.
+ */
+add_filter(
+	'locale',
+	static function ( $locale ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A read-only test switch.
+		$wanted = isset( $_GET[ LOCALE_PARAM ] ) && is_string( $_GET[ LOCALE_PARAM ] ) ? sanitize_key( wp_unslash( $_GET[ LOCALE_PARAM ] ) ) : '';
+		return LOCALES[ $wanted ] ?? $locale;
+	}
+);
 
 /*
  * Content model.

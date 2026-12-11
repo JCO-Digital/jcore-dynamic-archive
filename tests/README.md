@@ -35,7 +35,7 @@ anonymous visitor and the test suite see).
 | `tests/fixtures/pages/*.html` | Block markup of the fixture pages |
 | `tests/fixtures/themes/jcore-da-fixture` | Classic Timber 2 theme with `partials/tease.twig`; a request with the header `X-Jcore-Da-No-Timber: 1` gets the site without Timber |
 | `tests/fixtures/themes/jcore-da-fixture-override` | Child theme with a `dynamic-archive/partials/pagination.twig` override, used for every path starting with `/override-` |
-| `tests/fixtures/mu-plugins/jcore-da-fixtures.php` | Content model, test modes, args recorder, offline HTTP |
+| `tests/fixtures/mu-plugins/jcore-da-fixtures.php` | Content model, test modes, language switch, args recorder, offline HTTP |
 
 Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_slug_mode` turns on `jcore_dynamic_archive_taxonomy_field_type = slug`, and
@@ -43,7 +43,8 @@ Test modes live in the fixture mu-plugin, never in the plugin: page meta
 `_jcore_da_fixture_term_usage` turns on `jcore_dynamic_archive_use_post_type_term_usage`. A block
 with the class `is-fixture-faceted` is faceted on its own, so a page can hold a faceted archive
 next to a plain one. The `event` post type is not publicly queryable, so the post picker (which
-searches every viewable post type) does not see it.
+searches every viewable post type) does not see it. A URL with `jcore-da-locale=fi` or `=sv` shows
+the page in Finnish or Swedish, from the plugin's own `languages/` folder (`pnpm i18n` first).
 
 For the preview route tests: users 2-5 are authors, 6 (`sam`) a subscriber and 7 (`eve`) an
 editor, all with the password `fixture-password`; event 311 is private, and note 401 belongs to
@@ -146,6 +147,7 @@ JCORE_DA_PORT_OFFSET=100 pnpm test:dev    # 7.2 on :9572 instead of :9472
 | `e2e/override.spec.ts` | the child theme's `pagination.twig` override |
 | `e2e/inherit.spec.ts` | inherit on category, tag, author and post type archives |
 | `e2e/url-state.spec.ts` | reload, back and forward |
+| `e2e/translations.spec.ts` | every text of the Twig templates is in the POT, has a Finnish and a Swedish translation, and is shown translated on a page in that language |
 | `e2e/modes.spec.ts` | slug mode, faceted mode, post type term usage |
 | `e2e/defects.spec.ts` | defects 3 to 6 from `docs/design.md` (1 and 2 live in the specs above), the translated block registration notice, editors that open posts clean (no per-page number written), and the editor's registered controls and sort options, its `filters` panel (`/editor-filters/`, page 916, which that test saves) and the meta filter cache (`/meta-cache/`, page 921, whose project meta that test changes and puts back; with the other editor tests, so the logins do not overlap) |
 | `e2e/render.spec.ts` | render expect tests: fixture page + query string, no browser |
