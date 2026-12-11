@@ -95,6 +95,23 @@ add_action(
 				'supports'           => array( 'title', 'editor', 'author', 'custom-fields' ),
 			)
 		);
+		// Posts that all share one publish time, for the order of "load more" pages. Not viewable,
+		// like the events.
+		register_post_type(
+			'tie',
+			array(
+				'label'              => 'Ties',
+				'labels'             => array(
+					'name'          => 'Ties',
+					'singular_name' => 'Tie',
+				),
+				'public'             => true,
+				'publicly_queryable' => false,
+				'has_archive'        => false,
+				'show_in_rest'       => true,
+				'supports'           => array( 'title', 'editor' ),
+			)
+		);
 		// Not public: the preview route must refuse to list it.
 		register_post_type(
 			'fixture_note',
@@ -375,6 +392,17 @@ add_action(
 );
 
 /*
+ * The full filter options in the Interactivity context (jcore_dynamic_archive_full_terms_context),
+ * for requests carrying "X-Jcore-Da-Full-Terms: 1".
+ */
+add_filter(
+	'jcore_dynamic_archive_full_terms_context',
+	static function ( $full ) {
+		return isset( $_SERVER['HTTP_X_JCORE_DA_FULL_TERMS'] ) && '1' === $_SERVER['HTTP_X_JCORE_DA_FULL_TERMS'] ? true : $full;
+	}
+);
+
+/*
  * Expect-test recording.
  */
 function recording(): bool {
@@ -639,6 +667,140 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
 				'callback'            => static fn() => array( 'version' => \Jcore\DynamicArchive\Filters\Option_Cache::version() ),
+			)
+		);
+	}
+);
+
+/*
+ * Output cache probe (jcore_dynamic_archive_output_cache). Renders an archive of a post type of
+ * its own several times in one request, changing between renders what the fixture teaser shows,
+ * and reports whether each render ran the template (a cache miss) and a hash of its HTML.
+ * Everything it creates is deleted before it answers.
+ */
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'jcore-da-fixture/v1',
+			'/output-cache-probe',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => static function () {
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+
+					$type     = 'jcore_da_oc';
+					$taxonomy = 'jcore_da_oc_tag';
+					register_post_type(
+						$type,
+						array(
+							'public' => true,
+							'label'  => 'Output cache probe',
+						)
+					);
+					register_taxonomy( $taxonomy, $type, array( 'public' => true ) );
+
+					$compiles = 0;
+					$count    = static function ( $output ) use ( &$compiles ) {
+						++$compiles;
+						return $output;
+					};
+					add_filter( 'timber/output', $count );
+
+					$author = wp_insert_user(
+						array(
+							'user_login'   => 'jcore_da_oc_author',
+							'user_pass'    => wp_generate_password(),
+							'display_name' => 'Probe Author',
+							'role'         => 'author',
+						)
+					);
+					$posts  = array();
+					foreach ( array( 'Probe one', 'Probe two' ) as $i => $title ) {
+						$posts[] = wp_insert_post(
+							array(
+								'post_type'   => $type,
+								'post_status' => 'publish',
+								'post_title'  => $title,
+								'post_author' => $author,
+								'post_date'   => gmdate( 'Y-m-d H:i:s', 1700000000 + $i * 3600 ),
+							)
+						);
+					}
+					$term  = wp_insert_term( 'probe-term', $taxonomy );
+					$block = '<!-- wp:jcore/dynamic-archive {"instanceId":"oc","postType":"' . $type . '","showPagination":false} /-->';
+
+					$steps  = array();
+					$render = static function ( string $step ) use ( &$steps, &$compiles, $block ) {
+						$before  = $compiles;
+						$html    = do_blocks( $block );
+						$steps[] = array(
+							'step'     => $step,
+							'compiled' => $compiles > $before,
+							'hash'     => md5( $html ),
+							'probe'    => str_contains( $html, 'Probe one' ),
+						);
+					};
+
+					try {
+						$render( 'first' );
+						$render( 'again' );
+						wp_set_object_terms( $posts[0], array( $term['term_id'] ), $taxonomy );
+						$render( 'term added' );
+						$render( 'term added, again' );
+						update_post_meta( $posts[0], 'fixture_rating', '5' );
+						$render( 'meta changed' );
+						wp_update_user(
+							array(
+								'ID'           => $author,
+								'display_name' => 'Probe Author Renamed',
+							)
+						);
+						$render( 'author renamed' );
+						stick_post( $posts[0] );
+						$render( 'made sticky' );
+						unstick_post( $posts[0] );
+						$render( 'unstuck' );
+						$render( 'unstuck, again' );
+						wp_set_current_user( $author );
+						$render( 'logged in' );
+						$render( 'logged in, again' );
+						wp_set_current_user( 0 );
+						wp_update_post(
+							array(
+								'ID'            => $posts[1],
+								'post_password' => 'secret',
+							)
+						);
+						$render( 'password' );
+						$render( 'password, again' );
+						wp_update_post(
+							array(
+								'ID'            => $posts[1],
+								'post_password' => '',
+							)
+						);
+						// The plugin's default (on) until here; the filter turns it off.
+						add_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
+						$render( 'off' );
+						$render( 'off, again' );
+					} finally {
+						wp_set_current_user( 0 );
+						remove_filter( 'timber/output', $count );
+						remove_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
+						unstick_post( $posts[0] );
+						foreach ( $posts as $post ) {
+							wp_delete_post( $post, true );
+						}
+						if ( is_array( $term ) ) {
+							wp_delete_term( $term['term_id'], $taxonomy );
+						}
+						wp_delete_user( $author );
+					}
+
+					return $steps;
+				},
 			)
 		);
 	}

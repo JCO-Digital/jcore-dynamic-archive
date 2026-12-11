@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   deleted, and when a value of a meta key that meta filters may use
  *   (`jcore_dynamic_archive_filterable_meta_keys`) is added, changed or deleted.
  * - What the posts of one faceted query have is kept in the object cache only, keyed by the
- *   query and the `posts` last-changed time that core bumps on every post and meta change. With
+ *   query and the `posts` last-changed time that core bumps on every post and meta change (and
+ *   for their terms also the `terms` one, bumped when a post's terms or a term change). With
  *   a persistent object cache that spares the database; without one it only lasts the request,
  *   and no transient is written per filter combination a visitor tries.
  */
@@ -108,12 +109,17 @@ final class Option_Cache {
 	 * @param int[]    $post_ids The posts the value is looked up for.
 	 * @param array    $parts    What else the value depends on (source, key, granularity).
 	 * @param callable $compute  Computes the value (an array) on a cache miss.
+	 * @param string[] $changed  The cache groups whose last-changed time the value depends on:
+	 *                           `posts` (posts and their meta) by default, plus `terms` for a
+	 *                           lookup of the posts' terms, which core bumps when a post's terms
+	 *                           or a term change.
 	 *
 	 * @return array
 	 */
-	public static function remember_for_posts( array $post_ids, array $parts, callable $compute ): array {
-		$key    = 'posts_' . md5( implode( ',', $post_ids ) . '|' . wp_json_encode( $parts ) . '|' . wp_cache_get_last_changed( 'posts' ) . '|' . self::version() );
-		$cached = wp_cache_get( $key, self::CACHE_GROUP );
+	public static function remember_for_posts( array $post_ids, array $parts, callable $compute, array $changed = array( 'posts' ) ): array {
+		$last_changed = implode( '|', array_map( 'wp_cache_get_last_changed', $changed ) );
+		$key          = 'posts_' . md5( implode( ',', $post_ids ) . '|' . wp_json_encode( $parts ) . '|' . $last_changed . '|' . self::version() );
+		$cached       = wp_cache_get( $key, self::CACHE_GROUP );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}

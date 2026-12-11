@@ -40,7 +40,7 @@
 			{% for post in posts %}
 				{% include ['dynamic-archive/partials/tease.twig', 'partials/tease.twig'] with {
 					post: post,
-					nr: loop.index
+					nr: (posts_offset ?? 0) + loop.index
 				} %}
 			{% endfor %}
 			{% if (posts|length) == 0 %}

@@ -104,7 +104,7 @@ The plugin does not ship a post teaser template. Your theme must provide one, lo
 | Latest Posts    | `latest-posts/partials/tease.twig`, then `partials/tease.twig`    |
 | Post Picker     | `post-picker/partials/tease.twig`, then `partials/tease.twig`     |
 
-The template receives `post` (a Timber post) and `nr` (the 1-based loop index).
+The template receives `post` (a Timber post) and `nr` (the post's 1-based position in the list; after "load more" it continues from the posts already shown).
 
 ### Overriding templates
 
@@ -119,6 +119,7 @@ Limits of an override:
 - A copy is not updated with the plugin. Since 1.2 the filter group element in `partials/filters.twig` carries `data-wp-key="filter-{{ taxonomy.name }}"`, which keeps a group that faceted mode hides and shows again from taking over the checked state of the clicked control. A copy without it still works, but keeps that glitch.
 - Keep the `data-wp-*` directives and the `data-taxonomy`, `data-term`, `data-filter-type`, `data-is-child` attributes of the plugin's copy: the front end and the editor preview find the controls by them.
 - The Interactivity API context and state are built in PHP (see the `jcore_dynamic_archive_interactivity_*` filters), not in the templates, so an override cannot change them.
+- "Load more" appends the next page to the posts shown (see [URL parameters](#url-parameters)). It finds them in the element with the class `wp-block-jcore-dynamic-archive-posts__inner` inside the router region `dynamic-archive-{instanceId}`. An `archive.twig` override without either navigates to the full list instead, as before 1.2. An override that passes `nr` to the teaser should pass `posts_offset + loop.index` as the plugin's copy does, or the numbers restart at 1 on every loaded page.
 
 ### URL parameters
 
@@ -132,6 +133,25 @@ The archive state lives in the query string, prefixed per block instance as `dyn
 | `…-archive-paged`                       | `dynamic-archive-3-archive-paged=2`             |
 | `…-filter[{filter id}][]`               | `dynamic-archive-3-filter[author][0]=3`         |
 | `…-filter[{filter id}][from]`, `[to]`   | `dynamic-archive-3-filter[when][from]=2025-01-01` |
+| `…-archive-only-page`                   | `dynamic-archive-3-archive-paged=4&dynamic-archive-3-archive-only-page=1` |
+
+`…-archive-only-page=1` is what "load more" fetches: the server renders the posts of the page in
+`…-archive-paged` alone, and the front end puts the posts it already shows in front of them. The
+address bar, the history and every link keep the URL without it, so a reload or a shared link still
+gets every page up to that one from the server. Only blocks with "load more" read it, and only from
+page 2 on. Where the page cannot be appended (with sticky posts included, when the order of the
+sticky posts on top would change; past the last page; on a page capped by
+`jcore_dynamic_archive_infinite_scroll_max_pages`), the server renders the full list as for the URL
+without it, and `jcore_dynamic_archive_args` runs once more for that list.
+
+The list a visitor sees with "load more" comes from several queries, so they must all order the
+posts the same way. Posts with the same value in the sort field (one publish time, as imported posts
+often have, or one title) have no order of their own, and the database may list them differently
+from one query to the next. The queries of a "load more" block therefore end their `ORDER BY` with
+the post id, in the direction of the sort (newest first: highest id first among posts of one publish
+time). The args in `jcore_dynamic_archive_args` do not change; a query that suppresses filters, or
+whose `ORDER BY` another plugin replaces after the plugin's `posts_clauses` callback, keeps the
+database's order.
 
 Taxonomy filters use term IDs by default. Switch to slugs with the `jcore_dynamic_archive_taxonomy_field_type` filter, and change the prefix with `jcore_dynamic_archive_param_prefix`.
 
@@ -257,6 +277,10 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_infinite_scroll_max_pages` | `( int $max /* 50 */, array $attributes )` | Highest page reachable with "load more". |
 | `jcore_dynamic_archive_interactivity_context` | `( array $context, array $attributes )` | Interactivity API context of the block. |
 | `jcore_dynamic_archive_interactivity_state` | `( array $state /* [ 'prefix' => … ] */ )` | Global Interactivity API state. |
+| `jcore_dynamic_archive_full_terms_context` | `( bool $full /* false */, array $attributes )` | Send the full filter options in `context.terms` (every key the templates receive). By default the context carries only what the store reads (see [Interactivity API store](#interactivity-api-store-front-end)). |
+| `jcore_dynamic_archive_twig_cache` | `( bool $enabled /* true */ )` | Turn on Twig's compile cache for the site (see [Twig compile cache](#twig-compile-cache)). |
+| `jcore_dynamic_archive_output_cache` | `( bool $enabled /* true */, array $attributes )` | Cache the archive block's rendered template in the object cache. Return false if the theme's teaser shows anything per visitor (see [Output cache](#output-cache)). |
+| `jcore_dynamic_archive_output_cache_ttl` | `( int $seconds /* HOUR_IN_SECONDS */, array $attributes )` | How long a rendered block stays in the output cache; 0 keeps it until the object cache drops it. |
 | `jcore_latest_posts_args` | `( array $args, array $attributes )` | `WP_Query` args of the Latest Posts block (also applied to the backfill query). |
 | `jcore_post_picker_args` | `( array $args, array $attributes )` | `WP_Query` args of the Post Picker block. |
 | `jcore_dynamic_archive_rendering_engine` | `( Rendering_Engine $engine /* Twig_Engine */, string $block_name )` | The engine that renders a block. Anything but a `Render\Rendering_Engine` is ignored. |
@@ -360,6 +384,15 @@ templates bound to those keep working; on WordPress 7.2 and later `state.isLoadi
 router's own report (`state.navigating` and `state.initiator` of `core/router`), which stays true
 until the last of several quick navigations has loaded.
 
+`context.terms` holds the block's filter options, trimmed to what the store reads: per
+filter `param`, `hierarchical`, `filterType` and `filterTypeChild`, and per term `id`, `slug` and
+`isChild`. The templates still receive every key in `taxonomies_filter`. A theme whose own store
+reads more of `context.terms` (names, labels, `active`, `parent`, …) turns the full copy back on:
+
+```php
+add_filter( 'jcore_dynamic_archive_full_terms_context', '__return_true' );
+```
+
 ```js
 import { getElement, store } from '@wordpress/interactivity';
 
@@ -378,6 +411,54 @@ store( 'my-theme/chips', {
 	},
 } );
 ```
+
+### Twig compile cache
+
+The plugin turns on Twig's compile cache (`cache` in `timber/twig/environment/options`), so Twig
+does not parse and compile every template on every request; that was about half of the time the
+archive spent in Twig. It caches compiled templates only, never rendered output or data, in
+Timber's own folder (`cache/twig` under Timber's directory), which a deploy that replaces
+`vendor/` clears. Timber has one Twig environment, so the theme's templates are cached too.
+
+Twig checks templates for changes only when `WP_DEBUG` is on; otherwise an edited template shows
+after the cache is cleared (`( new Timber\Loader() )->clear_cache_twig()`) or the folder is
+replaced. A site that sets `cache` itself through `timber/twig/environment/options` is left alone
+(the plugin's callback runs at priority 5), and `add_filter( 'jcore_dynamic_archive_twig_cache',
+'__return_false' )` keeps Timber's default of no cache.
+
+### Output cache
+
+With a persistent object cache (Redis, Memcached), the archive block keeps its rendered template
+and serves it again to the next visitor who asks for the same thing. It is on by default; a theme
+whose teaser shows anything per visitor turns it off (see below):
+
+```php
+add_filter( 'jcore_dynamic_archive_output_cache', '__return_false' );
+```
+
+A hit skips only the template run: about 55–60% of the block's server time on the test site, the
+teaser's own term, meta and author lookups included. The posts query, the filter options, every
+`jcore_dynamic_archive_*` hook and the Interactivity API state still run on every request, and the
+directives are processed afterwards. Timber's `timber/output` and `timber/compile/*` hooks do not
+run on a hit.
+
+The key is the template plus everything passed to it (the posts, the filter options and state,
+the links), the times WordPress last changed posts and their meta, terms, users and comments,
+the sticky posts, the locale, the theme and its version, and the plugin version. Editing a post,
+its terms or meta, or an author shows at once. Nothing is cached for logged-in users, in previews,
+or when a listed post has a password. Entries expire after an hour
+(`jcore_dynamic_archive_output_cache_ttl`). Without a persistent object cache it only lasts the
+request and saves nothing (it costs a JSON encode of the template data per block, well under a
+millisecond).
+
+**Turn it off if the theme personalizes the teaser** (`tease.twig`, or the archive templates):
+anything that a template takes from the visitor rather than from the posts, such as a nonce, a
+cookie, the visitor's country or currency, a "saved" or "read" flag, a relative time ("3 minutes
+ago") or a random pick. The key cannot see those, so one visitor's version would be served to
+others. The same goes for data a template reads that WordPress does not track as a post, term,
+user or comment change (an options page, an external API): it shows after the entry expires, or
+turn the cache off. The filter gets the block attributes, so a site can turn the cache off for
+some archives only.
 
 ## Preview route
 

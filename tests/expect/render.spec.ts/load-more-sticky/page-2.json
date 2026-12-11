@@ -1,0 +1,23 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "stickymore",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 6,
+				"post_status": "publish",
+				"post__not_in": [
+					923
+				],
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-stickymore"
+	}
+}

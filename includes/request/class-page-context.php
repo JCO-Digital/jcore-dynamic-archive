@@ -108,7 +108,8 @@ final class Page_Context {
 	 * The current URL with its query string.
 	 *
 	 * The same URL Timber's URLHelper::get_current_url() builds, so pagination links stay as
-	 * they were without this class needing Timber.
+	 * they were without this class needing Timber, minus any `…-archive-only-page` parameter: a
+	 * "load more" request for one page builds the links of the full page.
 	 *
 	 * @return string
 	 */
@@ -133,7 +134,27 @@ final class Page_Context {
 		}
 		// phpcs:enable
 
-		return $url;
+		return self::without_only_page( $url );
+	}
+
+	/**
+	 * Removes every `…-archive-only-page` parameter from a URL, leaving the rest of the query
+	 * string exactly as it was.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string
+	 */
+	public static function without_only_page( string $url ): string {
+		if ( ! str_contains( $url, '-archive-only-page' ) ) {
+			return $url;
+		}
+
+		return (string) preg_replace(
+			array( '/(?<=[?&])[^&#=]*-archive-only-page(?:=[^&#]*)?(?:&|(?=#)|$)/', '/[?&](?=#|$)/' ),
+			array( '', '' ),
+			$url
+		);
 	}
 
 	/**

@@ -112,6 +112,39 @@ const groups: Record< string, Case[] > = {
 		{ name: 'page-huge-capped', path: '/load-more/' + q( 'more', 'archive-paged=99999' ) },
 		{ name: 'page-2-filtered', path: '/load-more/' + q( 'more', 'taxonomy[post_tag][]=21', 'archive-paged=2' ) },
 	],
+	// "Load more" asking for one page (`-archive-only-page=1`): the posts of that page alone and
+	// the only-page marker after the block; or, where the page cannot be appended, the full list
+	// without the marker. Every link is built without the parameter.
+	'load-more-only-page': [
+		{ name: 'page-3', path: '/load-more/' + q( 'more', 'archive-paged=3', 'archive-only-page=1' ) },
+		{ name: 'page-7-last', path: '/load-more/' + q( 'more', 'archive-paged=7', 'archive-only-page=1' ) },
+		{ name: 'page-2-filtered', path: '/load-more/' + q( 'more', 'taxonomy[post_tag][]=21', 'archive-paged=2', 'archive-only-page=1' ) },
+		// Page 1 is the first page anyway: no marker.
+		{ name: 'page-1', path: '/load-more/' + q( 'more', 'archive-only-page=1' ) },
+		// Past the last page the page would be empty: the full list.
+		{ name: 'page-9-beyond', path: '/load-more/' + q( 'more', 'archive-paged=9', 'archive-only-page=1' ) },
+		// Capped: page 50 is not the page asked for, so the full list.
+		{ name: 'page-huge-capped', path: '/load-more/' + q( 'more', 'archive-paged=99999', 'archive-only-page=1' ) },
+		{ name: 'other-value-ignored', path: '/load-more/' + q( 'more', 'archive-paged=3', 'archive-only-page=yes' ) },
+		// Numbered pagination ignores it.
+		{ name: 'numbered-ignored', path: '/numbered/' + q( 'paged', 'archive-paged=2', 'archive-only-page=1' ) },
+		// Only the archive it names: "first" keeps its own links and posts.
+		{ name: 'two-archives-second', path: '/two-archives/' + q( 'second', 'archive-paged=2', 'archive-only-page=1' ) },
+	],
+	// Load more with sticky posts (instance "stickymore", 3 per page, sticky included: 103, 117 and
+	// 125). By date the stickies keep their order at the top, so later pages leave them out; by
+	// title, sticky 117 is the 7th post, so from page 3 on it is found in the results and comes
+	// first: page 3 cannot be appended (full list, no marker), page 4 can.
+	'load-more-sticky': [
+		{ name: 'base', path: '/load-more-sticky/' },
+		{ name: 'page-2', path: '/load-more-sticky/' + q( 'stickymore', 'archive-paged=2' ) },
+		{ name: 'page-2-only', path: '/load-more-sticky/' + q( 'stickymore', 'archive-paged=2', 'archive-only-page=1' ) },
+		{ name: 'page-10-only', path: '/load-more-sticky/' + q( 'stickymore', 'archive-paged=10', 'archive-only-page=1' ) },
+		{ name: 'title-page-2-only', path: '/load-more-sticky/' + q( 'stickymore', 'sort=title-ASC', 'archive-paged=2', 'archive-only-page=1' ) },
+		{ name: 'title-page-3', path: '/load-more-sticky/' + q( 'stickymore', 'sort=title-ASC', 'archive-paged=3' ) },
+		{ name: 'title-page-3-only', path: '/load-more-sticky/' + q( 'stickymore', 'sort=title-ASC', 'archive-paged=3', 'archive-only-page=1' ) },
+		{ name: 'title-page-4-only', path: '/load-more-sticky/' + q( 'stickymore', 'sort=title-ASC', 'archive-paged=4', 'archive-only-page=1' ) },
+	],
 	// Numbered pagination (instance "paged", 3 per page, sticky included).
 	numbered: [
 		{ name: 'base', path: '/numbered/' },

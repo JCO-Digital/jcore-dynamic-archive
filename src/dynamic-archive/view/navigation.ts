@@ -15,6 +15,7 @@
  * `isLoadingFor()` can tell this block's navigations from others.
  */
 import { store } from '@wordpress/interactivity';
+import { composePage, onlyPageUrl, pageOf, POSTS_SELECTOR } from './append';
 import type { ArchiveContext } from './types';
 
 type Router = typeof import('@wordpress/interactivity-router');
@@ -109,6 +110,7 @@ export function* navigate(
 	context: ArchiveContext,
 	url: string
 ): Generator< Promise< unknown >, void, any > {
+	latestNavigation++;
 	context.isLoading = true;
 	const { actions }: Router = yield loadRouter();
 	yield actions.navigate( url, navigateOptions( context ) );
@@ -125,10 +127,181 @@ export async function navigateAsync(
 	context: ArchiveContext,
 	url: string
 ): Promise< void > {
+	latestNavigation++;
 	context.isLoading = true;
 	const { actions } = await loadRouter();
 	await actions.navigate( url, navigateOptions( context ) );
 	context.isLoading = false;
+}
+
+/**
+ * Counts the navigations the blocks start. "Load more" waits for its page
+ * before it calls the router, so it checks that no navigation started
+ * meanwhile: the newer one wins, as it would in the router.
+ */
+let latestNavigation = 0;
+
+/**
+ * Responses of only-page URLs, prefetched or being fetched. An entry is used
+ * once.
+ */
+const onlyPageResponses = new Map< string, Promise< string | null > >();
+
+/**
+ * Fetches an only-page URL once, as the router fetches pages: a 200 response
+ * of type text/html, or null.
+ *
+ * @param url The URL.
+ * @return The HTML, or null.
+ */
+const fetchOnlyPage = ( url: string ): Promise< string | null > => {
+	let response = onlyPageResponses.get( url );
+	if ( ! response ) {
+		response = window
+			.fetch( url )
+			.then( ( res ) =>
+				res.status === 200 &&
+				( res.headers.get( 'content-type' ) ?? '' ).includes(
+					'text/html'
+				)
+					? res.text()
+					: null
+			)
+			.catch( () => null );
+		onlyPageResponses.set( url, response );
+	}
+	return response;
+};
+
+/**
+ * The block's router region, when "load more" can append to it: the region
+ * of `archive.twig` (or an override that keeps its id), around the link, with
+ * the posts element inside.
+ *
+ * @param context The block's context.
+ * @param link    The "load more" link.
+ * @return The region element, or null.
+ */
+const appendableRegion = (
+	context: ArchiveContext,
+	link: Element
+): Element | null => {
+	const regionId = regionOf( context );
+	const region = link.closest( '[data-wp-router-region]' );
+	return regionId !== undefined &&
+		region?.getAttribute( 'data-wp-router-region' ) === regionId &&
+		region.querySelector( POSTS_SELECTOR )
+		? region
+		: null;
+};
+
+/**
+ * What appending a link's page needs, or null when the link is not the next
+ * page of a block that can append.
+ *
+ * @param context The block's context.
+ * @param prefix  The block's parameter prefix.
+ * @param link    The link.
+ * @return The page, the region and the only-page URL.
+ */
+const appendTarget = (
+	context: ArchiveContext,
+	prefix: string,
+	link: HTMLAnchorElement
+): { page: number; region: Element; url: string } | null => {
+	const page = pageOf( link.href, prefix );
+	const region = appendableRegion( context, link );
+	if (
+		! context.isInfiniteScroll ||
+		page === null ||
+		page !== Number( context.currentPage ) + 1 ||
+		! region
+	) {
+		return null;
+	}
+	return { page, region, url: onlyPageUrl( link.href, prefix ) };
+};
+
+/**
+ * "Load more": fetches the posts of the link's page only and appends them to
+ * the posts shown, through the router (see append.ts). Falls back to
+ * navigate() for any other link, and when the page cannot be appended.
+ *
+ * @param context The block's context.
+ * @param prefix  The block's parameter prefix.
+ * @param link    The clicked link.
+ * @yield The fetch and the router's promises.
+ */
+export function* loadMore(
+	context: ArchiveContext,
+	prefix: string,
+	link: HTMLAnchorElement
+): Generator< Promise< unknown >, void, any > {
+	const href = link.href;
+	const target = appendTarget( context, prefix, link );
+	if ( ! target ) {
+		yield* navigate( context, href );
+		return;
+	}
+	const ticket = ++latestNavigation;
+	context.isLoading = true;
+	const [ html, { actions } ]: [ string | null, Router ] = yield Promise.all(
+		[ fetchOnlyPage( target.url ), loadRouter() ]
+	);
+	onlyPageResponses.delete( target.url );
+	if ( ticket !== latestNavigation ) {
+		// A newer navigation started while the page loaded.
+		context.isLoading = false;
+		return;
+	}
+
+	const region = appendableRegion( context, link );
+	const composed =
+		html !== null &&
+		region &&
+		target.page === Number( context.currentPage ) + 1
+			? composePage( {
+					html,
+					blockId: String( context.blockId ),
+					regionId: region.getAttribute( 'data-wp-router-region' )!,
+					page: target.page,
+					href,
+					shown: region.querySelector( POSTS_SELECTOR )!.innerHTML,
+			  } )
+			: ( { kind: 'navigate' } as const );
+
+	yield composed.kind === 'navigate'
+		? actions.navigate( href, navigateOptions( context ) )
+		: actions.navigate( href, {
+				...navigateOptions( context ),
+				html: composed.html,
+				force: true,
+		  } as NavigateOptions );
+	context.isLoading = false;
+}
+
+/**
+ * Prefetches what loadMore() will fetch for a link: the posts of its page
+ * only, or for any other link the page itself.
+ *
+ * @param context The block's context.
+ * @param prefix  The block's parameter prefix.
+ * @param link    The link.
+ * @yield The fetch, or the router's promises.
+ */
+export function* prefetchMore(
+	context: ArchiveContext,
+	prefix: string,
+	link: HTMLAnchorElement
+): Generator< Promise< unknown >, void, any > {
+	const target = appendTarget( context, prefix, link );
+	if ( ! target ) {
+		yield* prefetch( context, link.href );
+		return;
+	}
+	context.isPrefetching = true;
+	yield fetchOnlyPage( target.url );
+	context.isPrefetching = false;
 }
 
 /**
