@@ -5,6 +5,7 @@
 /.wp export-ignore
 /docs export-ignore
 /src export-ignore
+/scripts export-ignore
 /tests export-ignore
 /.distignore export-ignore
 /.editorconfig export-ignore

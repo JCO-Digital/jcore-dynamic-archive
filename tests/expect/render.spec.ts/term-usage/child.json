@@ -21,7 +21,7 @@
 						"terms": [
 							34
 						],
-						"include_children": false
+						"include_children": true
 					}
 				]
 			}

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Swedish\n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-10T08:52:21+00:00\n"
+"PO-Revision-Date: 2026-12-11T07:35:57+00:00\n"
 "POT-Creation-Date: 2024-12-10T14:57:02+00:00\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "Project-Id-Version: JCORE Dynamic Archive 0.1.0\n"
@@ -14,6 +14,71 @@ msgstr ""
 "X-Domain: jcore-dynamic-archive\n"
 "X-Generator: Loco https://localise.biz/\n"
 "X-Loco-Version: 2.8.4; wp-6.9.4; php-8.4.20\n"
+
+#: templates/dynamic-archive/archive.twig:22
+#: build/dynamic-archive/index.js:5
+msgid "Order by"
+msgstr "Sortera"
+
+#: templates/dynamic-archive/archive.twig:48
+msgid "No posts found"
+msgstr "Inga inlägg hittades"
+
+#: templates/dynamic-archive/partials/filter-content.twig:22
+msgid "Select"
+msgstr "Välj"
+
+#: templates/dynamic-archive/partials/filters.twig:108
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:48
+msgid "Search..."
+msgstr "Sök..."
+
+#. translators: %s: Post title.
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:27
+#: build/post-picker/index.js:28
+#, js-format
+msgid "Remove %s"
+msgstr "Ta bort %s"
+
+#: templates/dynamic-archive/partials/filters/filter-multiselect.twig:34
+msgid "Select..."
+msgstr "Välj..."
+
+#: templates/dynamic-archive/partials/filters/filter-radio-all.twig:6
+msgid "Show all"
+msgstr "Visa alla"
+
+#: templates/dynamic-archive/partials/filters/filter-range.twig:8
+msgid "From"
+msgstr "Från"
+
+#: templates/dynamic-archive/partials/filters/filter-range.twig:25
+msgid "To"
+msgstr "Till"
+
+#: templates/dynamic-archive/partials/load-more.twig:9
+msgid "Load more"
+msgstr "Ladda mer"
+
+#: templates/dynamic-archive/partials/pagination.twig:3
+msgid "Pagination"
+msgstr "Paginering"
+
+#: templates/dynamic-archive/partials/pagination.twig:14
+msgid "First page"
+msgstr "Första sidan"
+
+#: templates/dynamic-archive/partials/pagination.twig:25
+msgid "Previous page"
+msgstr "Föregående sida"
+
+#: templates/dynamic-archive/partials/pagination.twig:57
+msgid "Next page"
+msgstr "Nästa sida"
+
+#: templates/dynamic-archive/partials/pagination.twig:68
+msgid "Last page"
+msgstr "Sista sidan"
 
 #. Plugin Name of the plugin
 #: jcore-dynamic-archive.php:3
@@ -93,7 +158,7 @@ msgstr "F Y"
 msgid "Custom field"
 msgstr "Anpassat fält"
 
-#: includes/filters/class-taxonomy-source.php:48
+#: includes/filters/class-taxonomy-source.php:53
 msgid "Taxonomy"
 msgstr "Taxonomi"
 
@@ -126,7 +191,7 @@ msgid "This block needs the Timber library, which is not active on this site. Th
 msgstr "Det här blocket behöver Timber-biblioteket, som inte är aktivt på den här webbplatsen. Blocket visar ingenting för besökare förrän Timber är aktivt igen."
 
 #: includes/rest/class-preview-controller.php:346
-#: includes/rest/class-preview-controller.php:552
+#: includes/rest/class-preview-controller.php:556
 msgid "The preview can only list public post types."
 msgstr "Förhandsgranskningen kan bara lista offentliga inläggstyper."
 
@@ -134,26 +199,26 @@ msgstr "Förhandsgranskningen kan bara lista offentliga inläggstyper."
 msgid "The page URL must be an http or https URL."
 msgstr "Sidans URL måste vara en http- eller https-URL."
 
-#: includes/rest/class-preview-controller.php:558
+#: includes/rest/class-preview-controller.php:562
 msgid "The preview can only inherit public taxonomies."
 msgstr "Förhandsgranskningen kan bara ärva offentliga taxonomier."
 
-#: includes/sort/class-sort-registry.php:37
+#: includes/sort/class-sort-registry.php:38
 #: build/dynamic-archive/index.js:5
 msgid "Date ↓"
 msgstr "Datum ↓"
 
-#: includes/sort/class-sort-registry.php:38
+#: includes/sort/class-sort-registry.php:39
 #: build/dynamic-archive/index.js:5
 msgid "Date ↑"
 msgstr "Datum ↑"
 
-#: includes/sort/class-sort-registry.php:39
+#: includes/sort/class-sort-registry.php:40
 #: build/dynamic-archive/index.js:5
 msgid "Title ↑"
 msgstr "Titel ↑"
 
-#: includes/sort/class-sort-registry.php:40
+#: includes/sort/class-sort-registry.php:41
 #: build/dynamic-archive/index.js:5
 msgid "Title ↓"
 msgstr "Titel ↓"
@@ -304,10 +369,6 @@ msgstr "Oändlig rullning"
 #: build/dynamic-archive/index.js:5
 msgid "Order"
 msgstr "Ordning"
-
-#: build/dynamic-archive/index.js:5
-msgid "Order by"
-msgstr "Sortera"
 
 #: build/dynamic-archive/index.js:5
 #: build/latest-posts/index.js:5
@@ -526,12 +587,6 @@ msgstr "Flytta upp %s"
 #, js-format
 msgid "Move %s down"
 msgstr "Flytta ned %s"
-
-#. translators: %s: Post title.
-#: build/post-picker/index.js:28
-#, js-format
-msgid "Remove %s"
-msgstr "Ta bort %s"
 
 #. translators: %s: Post title.
 #: build/post-picker/index.js:31

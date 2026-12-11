@@ -84,9 +84,12 @@ test.describe( 'filter controls', () => {
 		expect( paramValues( page, taxParam( 'category' ) ) ).toEqual( [ '10', '11' ] );
 		await expect( archive.locator( `#taxonomy-${ ID }-category-10` ) ).toBeChecked();
 		await expect( children.locator( `#taxonomy-${ ID }-category-11` ) ).toBeChecked();
-		for ( const tease of await teases( archive ) ) {
-			// With a child active, include_children is off: posts directly in News or in Local news.
-			expect( tease.terms.category.some( ( slug ) => [ 'news', 'news-local' ].includes( slug ) ), tease.title ).toBe( true );
+		// The parent stays in the URL, but the child narrows it: only posts in Local news are
+		// listed, not the other posts in News (as 1.1.2 does it).
+		const narrowed = await teases( archive );
+		expect( narrowed.length ).toBeGreaterThan( 0 );
+		for ( const tease of narrowed ) {
+			expect( tease.terms.category, tease.title ).toContain( 'news-local' );
 		}
 
 		await navigateBy(
