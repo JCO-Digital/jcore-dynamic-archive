@@ -42,7 +42,7 @@ A post archive with optional front-end controls.
 
 **Filters**
 
-- Taxonomy filters per taxonomy, displayed as checkbox, radio, dropdown or multiselect. Only publicly queryable taxonomies are used, unless a theme allows another with `jcore_dynamic_archive_filterable_taxonomy`.
+- Taxonomy filters per taxonomy, displayed as checkbox, radio, dropdown or multiselect. A taxonomy that is not publicly queryable is used only where the block is set up with it (as a filter, as forced or selected terms, or as one of its sort options); a value in the URL cannot bring one in. A theme can refuse or allow a taxonomy with `jcore_dynamic_archive_filterable_taxonomy`.
 - Author filters (see [Author, date and meta filters](#author-date-and-meta-filters)), shown with the same controls after the taxonomy filters.
 - Hierarchical filters: child terms stay hidden until their parent is selected, and can use a different filter type than the parents. A selected child narrows the list to that child, also where posts carry both the parent and the child.
 - Forced terms: restrict the archive (and its filter) to specific terms.
@@ -251,7 +251,7 @@ runs the same hooks as the front end. `$attributes` is the block's attribute arr
 | `jcore_dynamic_archive_use_post_type_term_usage` | `( bool $use /* false */, string $taxonomy, string $post_type, array $attributes, array $all_filters )` | Only show terms used by the selected post type (cached). |
 | `jcore_dynamic_archive_term_post_type_usage_cache_ttl` | `( int $ttl /* DAY_IN_SECONDS */, string $taxonomy, string $post_type )` | Cache TTL for the term usage lookup. |
 | `jcore_dynamic_archive_term_post_type_usage_post_statuses` | `( array $statuses /* public statuses */, string $taxonomy, string $post_type )` | Post statuses counted in the term usage lookup. |
-| `jcore_dynamic_archive_filterable_taxonomy` | `( bool $allowed /* publicly queryable */, string $taxonomy, array $attributes )` | Whether the blocks may list, filter, force or sort by a taxonomy. Only publicly queryable taxonomies may by default; return true to use another one. `$attributes` is empty where the block is not known. |
+| `jcore_dynamic_archive_filterable_taxonomy` | `( bool $allowed, string $taxonomy, array $attributes )` | Whether the blocks may list, filter, force or sort by a taxonomy. `$allowed` is true for a publicly queryable taxonomy and for one the block is set up with: as a filter, as forced or selected terms, or as one of its sort options. A taxonomy that is not publicly queryable and that only the URL names (a `tax:` sort value the block does not offer) is not allowed. Return false to keep a taxonomy out of the blocks, or true to allow one. `$attributes` is empty where the block is not known. |
 | `jcore_dynamic_archive_taxonomy_field_type` | `( string $type /* 'id' */, array $attributes )` | `id` or `slug` for taxonomy URL parameters. |
 | `jcore_dynamic_archive_param_prefix` | `( string $prefix, string $instance_id, array $attributes )` | URL parameter prefix per block instance (`dynamic-archive-{instanceId}` by default). |
 | `jcore_dynamic_archive_infinite_scroll_max_pages` | `( int $max /* 50 */, array $attributes )` | Highest page reachable with "load more". |

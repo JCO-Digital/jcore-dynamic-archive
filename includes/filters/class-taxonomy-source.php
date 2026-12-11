@@ -70,30 +70,36 @@ final class Taxonomy_Source implements Filter_Source {
 	}
 
 	/**
-	 * Whether a block may list, filter or sort by a taxonomy: by default only a publicly
-	 * queryable one, whose terms a visitor can browse anyway.
+	 * Whether a block may list, filter or sort by a taxonomy.
+	 *
+	 * A publicly queryable taxonomy may always be used: a visitor can browse its terms anyway. One
+	 * that is not may be used where the block is set up with it, as a filter, as forced or selected
+	 * terms or as one of its sort options: only someone who may edit posts can set a block up. A
+	 * taxonomy that only the request names, such as a `tax:` sort value in the URL, is not one the
+	 * block is set up with.
 	 *
 	 * @param mixed $taxonomy   The taxonomy name.
 	 * @param array $attributes The block attributes; empty where they are not known.
+	 * @param bool  $configured Whether the block is set up with the taxonomy.
 	 *
 	 * @return bool
 	 */
-	public static function is_allowed( mixed $taxonomy, array $attributes ): bool {
+	public static function is_allowed( mixed $taxonomy, array $attributes, bool $configured = false ): bool {
 		$object = is_string( $taxonomy ) && '' !== $taxonomy ? get_taxonomy( $taxonomy ) : false;
 		if ( ! $object ) {
 			return false;
 		}
 
 		/**
-		 * Filters whether the plugin's blocks may list, filter or sort by a taxonomy. By default
-		 * only publicly queryable taxonomies may; return true to allow another one on purpose.
+		 * Filters whether the plugin's blocks may list, filter or sort by a taxonomy. Return false
+		 * to keep a taxonomy out of every block, or true to allow one on purpose.
 		 *
 		 * @param bool   $allowed    Whether the taxonomy may be used. Default: whether it is
-		 *                           publicly queryable.
+		 *                           publicly queryable or the block is set up with it.
 		 * @param string $taxonomy   The taxonomy name.
 		 * @param array  $attributes The block attributes; empty where they are not known.
 		 */
-		return (bool) apply_filters( 'jcore_dynamic_archive_filterable_taxonomy', (bool) $object->publicly_queryable, $object->name, $attributes );
+		return (bool) apply_filters( 'jcore_dynamic_archive_filterable_taxonomy', $object->publicly_queryable || $configured, $object->name, $attributes );
 	}
 
 	/**
@@ -130,7 +136,7 @@ final class Taxonomy_Source implements Filter_Source {
 		$attributes     = $block->attributes();
 		$taxonomy       = $filter->key;
 		$active_filters = $values;
-		if ( ! self::is_allowed( $taxonomy, $attributes ) ) {
+		if ( ! self::is_allowed( $taxonomy, $attributes, true ) ) {
 			return $args;
 		}
 
@@ -212,7 +218,7 @@ final class Taxonomy_Source implements Filter_Source {
 
 		$tax_object   = get_taxonomy( $taxonomy );
 		$forced_terms = Arrays::get( $attributes, array( 'forcedCategories', $taxonomy ), array() );
-		if ( ! $tax_object || ! self::is_allowed( $taxonomy, $attributes ) ) {
+		if ( ! $tax_object || ! self::is_allowed( $taxonomy, $attributes, true ) ) {
 			return array();
 		}
 
