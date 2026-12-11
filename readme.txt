@@ -70,6 +70,10 @@ The plugin shows an admin notice. The blocks render through Timber, so install i
 
 == Changelog ==
 
+= 1.1.2 (2026-12-11) =
+
+* Fix: helpers - let a selected child term narrow its parent
+
 = 1.1.1 (2026-11-02) =
 
 * CI: release - keep publishing to the dist repo
