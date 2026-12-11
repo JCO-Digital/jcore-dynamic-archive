@@ -210,7 +210,7 @@ final class Archive_Query {
 			if ( ! empty( $forced_terms ) ) {
 				foreach ( $forced_terms as $taxonomy => $term ) {
 					$term = array_map( 'absint', $term );
-					if ( empty( $term ) || ! Taxonomy_Source::is_allowed( $taxonomy, $attributes ) ) {
+					if ( empty( $term ) || ! Taxonomy_Source::is_allowed( $taxonomy, $attributes, true ) ) {
 						continue;
 					}
 					$args['tax_query'][] = array(
