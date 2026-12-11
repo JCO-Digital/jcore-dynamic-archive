@@ -3,7 +3,7 @@
  * Plugin Name:       JCORE Dynamic Archive
  * Plugin URI:        https://github.com/JCO-Digital/jcore-dynamic-archive
  * Description:       JCORE Dynamic Archive module.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 7.0
  * Requires PHP:      8.2
  * Author:            J&Co Digital Oy
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // foonver rewrites this along with the header on every release.
-define( 'JCORE_DYNAMIC_ARCHIVE_VERSION', '1.1.1' );
+define( 'JCORE_DYNAMIC_ARCHIVE_VERSION', '1.1.2' );
 define( 'JCORE_DYNAMIC_ARCHIVE_FILE', __FILE__ );
 define( 'JCORE_DYNAMIC_ARCHIVE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'JCORE_DYNAMIC_ARCHIVE_URL', plugin_dir_url( __FILE__ ) );

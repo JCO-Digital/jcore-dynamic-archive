@@ -4,7 +4,7 @@ Tags: archive, posts, filters, block, interactivity
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPL-2.0-only
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,10 @@ The plugin shows an admin notice. The blocks render through Timber: without it t
 WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin does not start and shows an admin notice instead.
 
 == Changelog ==
+
+= 1.1.2 (2026-12-11) =
+
+* Fix: helpers - let a selected child term narrow its parent
 
 = 1.1.1 (2026-11-02) =
 
