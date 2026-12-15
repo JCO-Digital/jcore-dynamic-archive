@@ -565,7 +565,7 @@ Two things to know:
 
 ## Changelog
 
-See the `== Changelog ==` section of [readme.txt](readme.txt); [CHANGELOG.md](CHANGELOG.md) keeps the older history up to 1.0.8.
+See the `== Changelog ==` section of [readme.txt](readme.txt). The release workflow writes it.
 
 ## License
 
