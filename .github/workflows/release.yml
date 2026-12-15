@@ -1,9 +1,13 @@
 name: Release
 
+# A push to main cuts a release. A push to rc cuts a release candidate
+# (1.2.0-rc.1): a GitHub prerelease that no site is offered as an update. See
+# "Release candidates" in the README.
 on:
   push:
     branches:
       - main
+      - rc
   pull_request:
 
 jobs:
@@ -77,13 +81,14 @@ jobs:
   release:
     name: Bump version
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/rc')
     permissions:
       contents: write
     runs-on: ubuntu-latest
     outputs:
       is_bumped: ${{ steps.foonver.outputs.is_bumped }}
       version: ${{ steps.foonver.outputs.version }}
+      is_prerelease: ${{ steps.foonver.outputs.is_prerelease }}
       release_notes: ${{ steps.foonver.outputs.release_notes }}
     steps:
       - uses: actions/checkout@v4
@@ -103,6 +108,10 @@ jobs:
           changelog: "true"
           push: "true"
           commit_suffix: "[skip ci]"
+          # On rc: the next version as a release candidate, then -rc.2 and so
+          # on. On main this is empty, and foonver turns a release candidate
+          # version that came in with a merge of rc into the stable version.
+          prerelease: ${{ github.ref == 'refs/heads/rc' && 'rc' || '' }}
 
   publish:
     name: Build, release and notify
@@ -119,6 +128,9 @@ jobs:
       version: ${{ needs.release.outputs.version }}
       release_notes: ${{ needs.release.outputs.release_notes }}
       plugin_file: "jcore-dynamic-archive.php"
+      # A release candidate is not registered with update.jcore.fi, and goes
+      # to the dist repo's prerelease branch.
+      prerelease: ${{ needs.release.outputs.is_prerelease == 'true' }}
       # Sites install this plugin through Composer from the dist repo.
       dist_deploy: true
       dist_repo: "git@git.jcore.fi:/srv/git/jcore-dynamic-archive.git"

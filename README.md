@@ -540,6 +540,29 @@ Pushing to `main` runs `.github/workflows/release.yml`: the check job (composer 
 
 Every commit that reaches `main` produces a release, so work on branches and merge through pull requests. `.distignore` is the single list of what does not ship.
 
+### Release candidates
+
+A push to the `rc` branch publishes a release candidate of the next version: `1.2.0-rc.1`, then `1.2.0-rc.2` and so on. Use it for a release that should run on staging sites before every site gets it.
+
+A release candidate goes through the same workflow as a release, with three differences:
+
+- The GitHub release is marked as a prerelease.
+- The version is not registered with `update.jcore.fi`, so no site is offered it as an update.
+- In the Composer dist repository it is committed and tagged on the `prerelease` branch. `main` there stays at the latest stable release.
+
+To install one on a staging site, require the exact version with Composer (`composer require jcodigital/jcore-dynamic-archive:1.2.0-rc.1`; sites use `minimum-stability: stable`, so a range does not pick it), or upload the zip from the GitHub release.
+
+The cycle:
+
+1. Bring `rc` up to `main`. Check with `git cherry -v origin/main origin/rc` that `rc` holds nothing unreleased, then fast-forward it: `git push origin origin/main:rc`.
+2. Merge the pull requests of the release into `rc`. Each push cuts the next release candidate. Check that the first one has the version you expect: a `feat` commit gives the next minor version.
+3. When it is ready, merge `rc` into `main` with a merge commit. foonver turns `1.2.0-rc.N` into `1.2.0`, and the changelog entries of the release candidates become the entry of 1.2.0. A site that runs a release candidate is offered 1.2.0 as a normal update.
+
+Two things to know:
+
+- foonver bumps the release candidate number on every run on `rc`, also when the run is repeated by hand without a new commit.
+- A release from `main` while `rc` is open (a hotfix) changes the same version lines. When you then merge `main` into `rc`, keep the version of `rc` in `package.json`, the plugin header and constant, and `Stable tag`, and keep both changelog entries.
+
 ## Changelog
 
 See the `== Changelog ==` section of [readme.txt](readme.txt); [CHANGELOG.md](CHANGELOG.md) keeps the older history up to 1.0.8.
