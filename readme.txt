@@ -76,6 +76,12 @@ The plugin shows an admin notice. The blocks render through Timber: without it t
 
 WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin does not start and shows an admin notice instead.
 
+== Upgrade Notice ==
+
+= 1.2.0 =
+
+Requires WordPress 7.0 and PHP 8.2. Parent terms with no posts of their own appear again in faceted and term-usage filters. On multisite, a block without a posts-per-page number uses that site's reading setting. Existing blocks otherwise work as before.
+
 == Changelog ==
 
 = 1.1.2 (2026-12-11) =
@@ -425,9 +431,3 @@ WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin do
 * CI: allow secrets to be inherited
 * CI: use the correct tag 💚
 * Initial commit
-
-== Upgrade Notice ==
-
-= 1.2.0 =
-
-Requires WordPress 7.0 and PHP 8.2. Parent terms with no posts of their own appear again in faceted and term-usage filters. On multisite, a block without a posts-per-page number uses that site's reading setting. Existing blocks otherwise work as before.
