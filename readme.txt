@@ -4,7 +4,7 @@ Tags: archive, posts, filters, block, interactivity
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.0-rc.1
+Stable tag: 1.2.0-rc.2
 License: GPL-2.0-only
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,10 @@ WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin do
 Requires WordPress 7.0 and PHP 8.2. Parent terms with no posts of their own appear again in faceted and term-usage filters. On multisite, a block without a posts-per-page number uses that site's reading setting. Existing blocks otherwise work as before.
 
 == Changelog ==
+
+= 1.2.0-rc.2 (2026-12-15) =
+
+* Maintenance: release - remove the changelog file that is no longer maintained
 
 = 1.2.0-rc.1 (2026-12-15) =
 
