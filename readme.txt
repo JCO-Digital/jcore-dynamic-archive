@@ -4,7 +4,7 @@ Tags: archive, posts, filters, block, interactivity
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.2
+Stable tag: 1.2.0-rc.1
 License: GPL-2.0-only
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,116 @@ WordPress 7.0 or newer and PHP 8.2 or newer. On an older WordPress the plugin do
 Requires WordPress 7.0 and PHP 8.2. Parent terms with no posts of their own appear again in faceted and term-usage filters. On multisite, a block without a posts-per-page number uses that site's reading setting. Existing blocks otherwise work as before.
 
 == Changelog ==
+
+= 1.2.0-rc.1 (2026-12-15) =
+
+* Feature: view - append the next page on "load more" instead of re-rendering every page
+* Feature: render - render one "load more" page alone when the client asks for it
+* Feature: editor - preview blocks without flashing and use archive filters in the preview
+* Feature: rest - add a preview route that renders a block for the editor
+* Feature: filters - add a meta filter source behind an allow-list
+* Feature: filters - add a date filter source with years, months and a range
+* Feature: editor - add, edit, reorder and remove source filters
+* Feature: filters - add an author filter source and the filters attribute
+* Feature: editor - offer registered filter controls and sort options
+* Feature: filters - let themes register filter sources and controls
+* Feature: view - follow the 7.2 router's navigation state for the loading class
+* Feature: view - add applyFilter and navigateWith store actions for custom controls
+* Feature: plugin - delete the term usage cache when the plugin is deleted
+* Feature: plugin - require WordPress 7.0 and PHP 8.2
+* Fix: filters - let a block use a taxonomy it is set up with
+* Fix: load-more - give posts with the same sort value a fixed order
+* Fix: filters - let a selected child term narrow its parent
+* Fix: i18n - restore the Finnish and Swedish translations of the template texts
+* Fix: filters - use only publicly queryable taxonomies unless a theme allows others
+* Fix: filters - take at most 50 values of one taxonomy filter from the URL
+* Fix: e2e - let the meta cache test wait out other tests' writes
+* Fix: e2e - keep the editor's welcome guide closed
+* Fix: e2e - fill the login form until both fields hold their values
+* Fix: rest - check preview names against the site only for users who may preview
+* Fix: blocks - stop the block render files from running when requested directly
+* Fix: i18n - translate the block settings, preview and notices into Finnish and Swedish
+* Fix: editor - stop marking posts as changed by writing a per-page number on open
+* Fix: i18n - translate the notice about blocks that could not be registered
+* Fix: archive - use the site's posts per page when a block's setting is zero or less
+* Fix: blocks - show nothing instead of failing the page when Timber is missing
+* Fix: filters - keep boxes unchecked in a filter group that comes back after a click
+* Fix: pagination - keep encoded &, #, + and % in page links
+* Fix: blocks - show the block registration notice with the admin notices
+* Fix: dynamic-archive - stop PHP warnings for filter values that name no term
+* Fix: dynamic-archive - keep parent terms when filters only show terms the post type uses
+* Fix: dynamic-archive - keep parent terms in faceted filters when only their children have posts
+* Fix: dynamic-archive - keep the parent term when picking a child radio in slug mode
+* Fix: dynamic-archive - close the multiselect filter on a click outside or Escape
+* Fix: dynamic-archive - use the site's own posts per page setting on multisite
+* Fix: composer - remove the autoload entry for the missing classes/ folder
+* Fix: dynamic-archive - keep a block's instance id when a post is opened in the editor
+* Fix: blocks - load editor translations from the plugin's languages folder as intended
+* Fix: dynamic-archive - search once when typing stops instead of on every key
+* Fix: dynamic-archive - keep filters of two archives on one page apart
+* Fix: latest-posts - use React attribute names in the block icons
+* Fix: latest-posts - give each taxonomy filter picker a React key
+* Fix: latest-posts - translate the Layout panel and post type limit notice
+* Fix: latest-posts - stop the editor crashing when the post type limit is reached
+* Fix: e2e - wait until the fixture site is seeded before testing
+* Performance: render - turn on the archive output cache by default
+* Performance: render - add an opt-in object cache of the archive block's template output
+* Performance: render - turn on Twig's compile cache by default
+* Performance: render - send only what the store reads in context.terms
+* Performance: render - build numbered pagination links only for the pages shown
+* Performance: filters - look up the terms of faceted taxonomy filters once per set of posts
+* Performance: view - write and read the archive URLs without qs
+* Refactor: filters - prepare the post id lists of the faceted author, date and meta filters
+* Refactor: view - compute filter, sort and search changes in a pure module
+* Refactor: sort - build the sort options from a sort registry
+* Refactor: filters - route taxonomy filters and controls through registries
+* Refactor: view - split the archive store into typed modules
+* Refactor: render - render the post picker block through Post_Picker_View
+* Refactor: render - render the latest posts block through Latest_Posts_View
+* Refactor: blocks - move block setup into Blocks and the old functions into compat
+* Refactor: render - render the archive block through a rendering engine
+* Refactor: filters - move filter options and term usage into Facets and Term_Usage
+* Refactor: query - build the archive query args in Archive_Query
+* Refactor: request - read block attributes and URL state through value objects
+* Refactor: editor - drop component props WordPress 7.0 no longer uses
+* Documentation: readme - move the upgrade notice above the changelog
+* Documentation: readme - shorten the 1.2.0 upgrade notice to the 300 character limit
+* Documentation: readme - document the editor preview, its route, every hook's arguments and the 1.2 upgrade
+* Documentation: readme - describe the new includes layout and the engine filter
+* Documentation: tests - note that no test is marked as a known defect any more
+* Documentation: readme - describe the new build, test and release commands
+* Documentation: design - add modernization design proposal for 1.2
+* Style: query - give the reason for each tax_query and post__not_in that Plugin Check flags
+* Style: query - drop phpcs ignores for a sniff the ruleset does not run
+* Style: css - clear the stylelint errors in the block styles
+* Style: blocks - format the block sources with the WordPress Prettier rules
+* Test: i18n - check every template text in Finnish and Swedish
+* Test: e2e - wait for the taxonomy sort options in the editor test
+* Test: view - record the URL and filter state rules in Jest inline snapshots
+* Test: e2e - add quick and single-version runs for development
+* Test: e2e - poll until the archive is at rest before comparing it with the server
+* Test: e2e - wait for the controls to settle after back and forward
+* Test: e2e - run the editor tests one after another
+* Test: e2e - cover post type term usage mode
+* Test: expect - record the 1.1.1 render and navigation baseline
+* Test: e2e - add Playwright matrix and interaction specs
+* CI: release - publish release candidates from the rc branch
+* CI: tests - run a failed test once more in CI
+* CI: tests - run one WordPress version on draft pull requests and stop superseded runs
+* CI: tests - upload the Playwright report when a run fails
+* CI: release - let the publish job create the GitHub release
+* CI: tests - run the Playwright suite on pull requests
+* Maintenance: tests - say when a slow server caused a full page load
+* Maintenance: tests - let a second checkout run its servers on other ports
+* Maintenance: tests - run Plugin Check locally with pnpm plugin-check
+* Maintenance: release - set the readme.txt stable tag to the current version
+* Maintenance: lint - clear the PHPCS errors
+* Maintenance: lint - clear the ESLint errors in the block sources
+* Maintenance: deps - move the WordPress packages to the WordPress 7.0 lines
+* Maintenance: release - publish releases with release.yml and foonver
+* Maintenance: tooling - add PHPCS, EditorConfig and packaging files from the JCORE scaffold
+* Maintenance: build - build the blocks from src/ with one root package
+* Maintenance: playground - add Playground fixture site with seeded content
 
 = 1.1.2 (2026-12-11) =
 
