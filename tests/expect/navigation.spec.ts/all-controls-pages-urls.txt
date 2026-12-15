@@ -1,0 +1,5 @@
+start: /all-controls/
+page 3: /all-controls/?dynamic-archive-all-archive-paged=3
+next page: /all-controls/?dynamic-archive-all-archive-paged=4
+sort tax:category descending: /all-controls/?dynamic-archive-all-sort=tax:category-DESC
+search: /all-controls/?dynamic-archive-all-sort=tax:category-DESC&dynamic-archive-all-search=lighthouse

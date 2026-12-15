@@ -1,0 +1,4 @@
+start: /mixed-filters/
+load more: /mixed-filters/?dynamic-archive-mixb-archive-paged=2
+range from 2025-01-01: /mixed-filters/?dynamic-archive-mixb-archive-paged=2&dynamic-archive-mixb-sort=&dynamic-archive-mixb-filter[when][from]=2025-01-01
+multiselect city Eastvale: /mixed-filters/?dynamic-archive-mixb-archive-paged=2&dynamic-archive-mixb-sort=&dynamic-archive-mixb-filter[when][from]=2025-01-01&dynamic-archive-mixb-filter[city][0]=Eastvale

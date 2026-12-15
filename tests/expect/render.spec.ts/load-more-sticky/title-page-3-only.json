@@ -1,0 +1,38 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "stickymore",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					923
+				],
+				"paged": 3,
+				"orderby": "post_title",
+				"order": "ASC"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "stickymore",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 9,
+				"post_status": "publish",
+				"post__not_in": [
+					923
+				],
+				"orderby": "post_title",
+				"order": "ASC"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-stickymore"
+	}
+}

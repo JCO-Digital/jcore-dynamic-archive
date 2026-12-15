@@ -1,0 +1,360 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "year",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					917
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "month",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"date_query": {
+					"0": {
+						"column": "post_date",
+						"year": 1000,
+						"month": 1
+					},
+					"1": {
+						"column": "post_date",
+						"year": 1001,
+						"month": 1
+					},
+					"2": {
+						"column": "post_date",
+						"year": 1002,
+						"month": 1
+					},
+					"3": {
+						"column": "post_date",
+						"year": 1003,
+						"month": 1
+					},
+					"4": {
+						"column": "post_date",
+						"year": 1004,
+						"month": 1
+					},
+					"5": {
+						"column": "post_date",
+						"year": 1005,
+						"month": 1
+					},
+					"6": {
+						"column": "post_date",
+						"year": 1006,
+						"month": 1
+					},
+					"7": {
+						"column": "post_date",
+						"year": 1007,
+						"month": 1
+					},
+					"8": {
+						"column": "post_date",
+						"year": 1008,
+						"month": 1
+					},
+					"9": {
+						"column": "post_date",
+						"year": 1009,
+						"month": 1
+					},
+					"10": {
+						"column": "post_date",
+						"year": 1010,
+						"month": 1
+					},
+					"11": {
+						"column": "post_date",
+						"year": 1011,
+						"month": 1
+					},
+					"12": {
+						"column": "post_date",
+						"year": 1012,
+						"month": 1
+					},
+					"13": {
+						"column": "post_date",
+						"year": 1013,
+						"month": 1
+					},
+					"14": {
+						"column": "post_date",
+						"year": 1014,
+						"month": 1
+					},
+					"15": {
+						"column": "post_date",
+						"year": 1015,
+						"month": 1
+					},
+					"16": {
+						"column": "post_date",
+						"year": 1016,
+						"month": 1
+					},
+					"17": {
+						"column": "post_date",
+						"year": 1017,
+						"month": 1
+					},
+					"18": {
+						"column": "post_date",
+						"year": 1018,
+						"month": 1
+					},
+					"19": {
+						"column": "post_date",
+						"year": 1019,
+						"month": 1
+					},
+					"20": {
+						"column": "post_date",
+						"year": 1020,
+						"month": 1
+					},
+					"21": {
+						"column": "post_date",
+						"year": 1021,
+						"month": 1
+					},
+					"22": {
+						"column": "post_date",
+						"year": 1022,
+						"month": 1
+					},
+					"23": {
+						"column": "post_date",
+						"year": 1023,
+						"month": 1
+					},
+					"24": {
+						"column": "post_date",
+						"year": 1024,
+						"month": 1
+					},
+					"25": {
+						"column": "post_date",
+						"year": 1025,
+						"month": 1
+					},
+					"26": {
+						"column": "post_date",
+						"year": 1026,
+						"month": 1
+					},
+					"27": {
+						"column": "post_date",
+						"year": 1027,
+						"month": 1
+					},
+					"28": {
+						"column": "post_date",
+						"year": 1028,
+						"month": 1
+					},
+					"29": {
+						"column": "post_date",
+						"year": 1029,
+						"month": 1
+					},
+					"30": {
+						"column": "post_date",
+						"year": 1030,
+						"month": 1
+					},
+					"31": {
+						"column": "post_date",
+						"year": 1031,
+						"month": 1
+					},
+					"32": {
+						"column": "post_date",
+						"year": 1032,
+						"month": 1
+					},
+					"33": {
+						"column": "post_date",
+						"year": 1033,
+						"month": 1
+					},
+					"34": {
+						"column": "post_date",
+						"year": 1034,
+						"month": 1
+					},
+					"35": {
+						"column": "post_date",
+						"year": 1035,
+						"month": 1
+					},
+					"36": {
+						"column": "post_date",
+						"year": 1036,
+						"month": 1
+					},
+					"37": {
+						"column": "post_date",
+						"year": 1037,
+						"month": 1
+					},
+					"38": {
+						"column": "post_date",
+						"year": 1038,
+						"month": 1
+					},
+					"39": {
+						"column": "post_date",
+						"year": 1039,
+						"month": 1
+					},
+					"40": {
+						"column": "post_date",
+						"year": 1040,
+						"month": 1
+					},
+					"41": {
+						"column": "post_date",
+						"year": 1041,
+						"month": 1
+					},
+					"42": {
+						"column": "post_date",
+						"year": 1042,
+						"month": 1
+					},
+					"43": {
+						"column": "post_date",
+						"year": 1043,
+						"month": 1
+					},
+					"44": {
+						"column": "post_date",
+						"year": 1044,
+						"month": 1
+					},
+					"45": {
+						"column": "post_date",
+						"year": 1045,
+						"month": 1
+					},
+					"46": {
+						"column": "post_date",
+						"year": 1046,
+						"month": 1
+					},
+					"47": {
+						"column": "post_date",
+						"year": 1047,
+						"month": 1
+					},
+					"48": {
+						"column": "post_date",
+						"year": 1048,
+						"month": 1
+					},
+					"49": {
+						"column": "post_date",
+						"year": 1049,
+						"month": 1
+					},
+					"relation": "OR"
+				}
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "range",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					917
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "datef",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "datef",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "datef",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-datef"
+	}
+}

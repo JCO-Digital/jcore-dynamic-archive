@@ -1,0 +1,26 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "more",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 3,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-more"
+	}
+}

@@ -1,0 +1,7 @@
+start: /mixed-filters/
+checkbox category Guides: /mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=
+dropdown author Ben: /mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=&dynamic-archive-mix-filter[author][0]=3
+radio month March 2025: /mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=&dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-filter[month][0]=2025-03
+checkbox place Eastvale: /mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=&dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-filter[month][0]=2025-03&dynamic-archive-mix-filter[place][0]=Eastvale
+sort title ascending: /mixed-filters/?dynamic-archive-mix-taxonomy[category][0]=13&dynamic-archive-mix-sort=title-ASC&dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-filter[month][0]=2025-03&dynamic-archive-mix-filter[place][0]=Eastvale
+checkbox category Guides off: /mixed-filters/?dynamic-archive-mix-sort=title-ASC&dynamic-archive-mix-filter[author][0]=3&dynamic-archive-mix-filter[month][0]=2025-03&dynamic-archive-mix-filter[place][0]=Eastvale

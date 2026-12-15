@@ -1,0 +1,74 @@
+{
+  "name": "jcore-dynamic-archive",
+  "version": "1.1.2",
+  "description": "A filterable post archive block, a latest posts block and a post picker block for the block editor.",
+  "author": "J&Co Digital Oy <support@jco.fi>",
+  "license": "GPL-2.0-only",
+  "private": true,
+  "type": "module",
+  "browserslist": [
+    "fully supports es6-module-dynamic-import"
+  ],
+  "scripts": {
+    "build": "wp-scripts build --blocks-manifest --experimental-modules --webpack-copy-php",
+    "start": "wp-scripts start --blocks-manifest --experimental-modules --webpack-copy-php",
+    "format": "wp-scripts format src",
+    "lint:js": "wp-scripts lint-js src",
+    "lint:css": "wp-scripts lint-style 'src/**/*.scss' --allow-empty-input",
+    "lint:php": "composer lint",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "pnpm lint:js && pnpm typecheck && pnpm lint:css && pnpm lint:php",
+    "i18n": "pnpm make-pot && pnpm make-mo && pnpm make-json",
+    "make-pot": "node scripts/template-strings.mjs node_modules/.cache/jcore-dynamic-archive/template-strings.pot && wp i18n make-pot . languages/jcore-dynamic-archive.pot --domain=jcore-dynamic-archive --slug=jcore-dynamic-archive --exclude=vendor,node_modules,src,release,dist,.wp,tests,docs,scripts --merge=node_modules/.cache/jcore-dynamic-archive/template-strings.pot",
+    "make-mo": "wp i18n make-mo languages languages",
+    "make-json": "pnpm --package=@wp-blocks/make-pot@1.6.3 dlx makejson build/ languages/",
+    "bootstrap": "pnpm install && composer install && pnpm build && pnpm i18n && pnpm fixtures:install",
+    "fixtures:install": "composer install --no-interaction --no-dev --working-dir=tests/fixtures/themes/jcore-da-fixture",
+    "playground": "node tests/playground.mjs --wp=7.2 --php=8.4 --port=9472",
+    "playground:7.0": "node tests/playground.mjs --wp=7.0 --php=8.2 --port=9470",
+    "playground:7.1": "node tests/playground.mjs --wp=7.1 --php=8.3 --port=9471",
+    "playground:next": "node tests/playground.mjs --wp=nightly --php=8.4 --port=9473",
+    "test:unit": "wp-scripts test-unit-js",
+    "test": "playwright test --project=wp-7.0 --project=wp-7.1 --project=wp-7.2",
+    "test:quick": "playwright test --project=wp-7.2 tests/e2e/render.spec.ts",
+    "test:dev": "playwright test --project=wp-7.2",
+    "test:next": "playwright test --project=wp-next",
+    "test:update": "playwright test --project=wp-7.2 --update-snapshots=all",
+    "test:report": "playwright show-report tests/.results/report",
+    "plugin-check": "node tests/plugin-check.mjs"
+  },
+  "dependencies": {
+    "@wordpress/icons": "~11.7.1",
+    "@wordpress/interactivity": "~6.40.1",
+    "@wordpress/interactivity-router": "~2.40.1"
+  },
+  "devDependencies": {
+    "@babel/runtime": "^7.25.7",
+    "@playwright/test": "1.64.1",
+    "@types/jest": "29.5.14",
+    "@types/node": "^24.0.0",
+    "@types/qs": "6.15.1",
+    "@wordpress/block-editor": "~15.13.2",
+    "@wordpress/blocks": "~15.13.1",
+    "@wordpress/components": "~32.2.1",
+    "@wordpress/compose": "~7.40.1",
+    "@wordpress/core-data": "~7.40.2",
+    "@wordpress/data": "~10.40.1",
+    "@wordpress/element": "~6.40.1",
+    "@wordpress/hooks": "~4.40.1",
+    "@wordpress/i18n": "~6.13.1",
+    "@wordpress/scripts": "^30.27.0",
+    "@wp-playground/cli": "3.1.68",
+    "qs": "6.13.0",
+    "typescript": "~6.0.0"
+  },
+  "packageManager": "pnpm@10.11.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JCO-Digital/jcore-dynamic-archive.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JCO-Digital/jcore-dynamic-archive/issues"
+  },
+  "homepage": "https://github.com/JCO-Digital/jcore-dynamic-archive#readme"
+}

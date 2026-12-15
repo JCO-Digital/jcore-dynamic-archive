@@ -1,0 +1,20 @@
+/*
+Theme Name: JCORE Dynamic Archive Fixture
+Description: Test-only classic Timber 2 theme for the JCORE Dynamic Archive Playground fixtures. Provides partials/tease.twig, as every real theme using the plugin does.
+Version: 1.0.0
+Requires PHP: 8.2
+License: GPL-2.0-or-later
+Text Domain: jcore-da-fixture
+*/
+
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 72rem; padding: 1rem; }
+.fixture-nav a { margin-right: 1rem; }
+.wp-block-jcore-dynamic-archive.is-loading { opacity: 0.5; }
+.wp-block-jcore-dynamic-archive-posts__inner,
+.wp-block-jcore-latest-posts__inner,
+.wp-block-jcore-post-picker__inner { display: grid; gap: 1rem; grid-template-columns: repeat(3, 1fr); }
+.fixture-tease { border: 1px solid #ccc; padding: 0.5rem; }
+.fixture-tease.is-sticky { border-color: #b00; }
+.wp-block-jcore-dynamic-archive__pagination a,
+.wp-block-jcore-dynamic-archive__pagination span { margin-right: 0.5rem; }
+.wp-block-jcore-dynamic-archive__pagination .is-current { font-weight: bold; }

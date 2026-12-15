@@ -1,0 +1,4 @@
+start: /date-filter/
+radio year 2025: /date-filter/?dynamic-archive-year-sort=&dynamic-archive-year-filter[year][0]=2025
+page 2: /date-filter/?dynamic-archive-year-sort&dynamic-archive-year-filter[year][0]=2025&dynamic-archive-year-archive-paged=2
+radio Show all: /date-filter/?dynamic-archive-year-sort=

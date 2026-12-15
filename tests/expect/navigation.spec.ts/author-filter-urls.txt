@@ -1,0 +1,5 @@
+start: /author-filter/
+checkbox author Ben: /author-filter/?dynamic-archive-auth-sort=&dynamic-archive-auth-filter[author][0]=3
+checkbox author Ada: /author-filter/?dynamic-archive-auth-sort=&dynamic-archive-auth-filter[author][0]=3&dynamic-archive-auth-filter[author][1]=2
+page 2: /author-filter/?dynamic-archive-auth-sort&dynamic-archive-auth-filter[author][0]=3&dynamic-archive-auth-filter[author][1]=2&dynamic-archive-auth-archive-paged=2
+checkbox author Ben off: /author-filter/?dynamic-archive-auth-sort=&dynamic-archive-auth-filter[author][0]=2

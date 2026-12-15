@@ -1,0 +1,7 @@
+/*
+Theme Name: JCORE Dynamic Archive Fixture (pagination override)
+Description: Test-only child theme. Overrides dynamic-archive/partials/pagination.twig the way a real site theme does, to prove old overrides keep working.
+Template: jcore-da-fixture
+Version: 1.0.0
+License: GPL-2.0-or-later
+*/

@@ -1,0 +1,124 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 2,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							10
+						],
+						"include_children": true
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 2,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 2,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							10
+						],
+						"include_children": true
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 2,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							10
+						],
+						"include_children": true
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "facet",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": "5",
+				"post_status": "publish",
+				"post__not_in": [
+					906
+				],
+				"paged": 2,
+				"order": "DESC",
+				"orderby": "post_date",
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "id",
+						"terms": [
+							10
+						],
+						"include_children": true
+					}
+				]
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-facet"
+	}
+}

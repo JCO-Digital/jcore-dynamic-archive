@@ -1,0 +1,3 @@
+start: /two-archives/
+radio topic Design: /two-archives/?dynamic-archive-second-taxonomy[topic][0]=30&dynamic-archive-second-sort=
+load more: /two-archives/?dynamic-archive-second-taxonomy[topic][0]=30&dynamic-archive-second-sort&dynamic-archive-second-archive-paged=2

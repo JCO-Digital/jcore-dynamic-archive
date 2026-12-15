@@ -1,50 +1,33 @@
-.PHONY: all
-all: install build
+# Thin wrapper over the pnpm scripts. `make ci` is the entry point the shared
+# publish workflow in jcore-update calls; the rest are local shortcuts.
 
-.PHONY: install
-install: composer-install blocks-install
+.PHONY: all ci install build i18n check format start playground clean
 
-.PHONY: build
-build: blocks-build
+all: install build i18n
 
-.PHONY: dev
-dev: blocks-dev
+ci: install build i18n
 
-.PHONY: ci-install
-ci-install: ci-node-install ci-composer-install
+install:
+	pnpm install
+	composer install --no-dev --no-interaction --prefer-dist
 
-.PHONY: ci-node-install
-ci-node-install:
-	corepack enable
-	cd blocks && pnpm install
+build:
+	pnpm build
 
-.PHONY: ci-composer-install
-ci-composer-install:
-	composer install --no-dev --no-interaction --optimize-autoloader
+i18n:
+	pnpm i18n
 
+check:
+	pnpm check
 
-.PHONY: ci
-ci: ci-install build
+format:
+	pnpm format
 
-.PHONY: composer-install
-composer-install:
-	composer install
+start:
+	pnpm start
 
-.PHONY: blocks-install
-blocks-install:
-	corepack enable
-	cd blocks && pnpm install
+playground:
+	pnpm playground
 
-.PHONY: blocks-build
-blocks-build:
-	corepack enable
-	cd blocks && pnpm run build
-
-.PHONY: blocks-dev
-blocks-dev:
-	corepack enable
-	cd blocks && pnpm run start
-
-.PHONY: make-pot
-make-pot:
-	wp i18n make-pot . languages/jcore-dynamic-archive.pot
+clean:
+	rm -rf build node_modules release vendor

@@ -1,0 +1,387 @@
+<!-- block 1: jcore/dynamic-archive -->
+<div
+id="dynamic-archive-cat"
+class="wp-block-jcore-dynamic-archive"
+data-wp-context='jcore/dynamic-archive::{
+	"currentPage": 1,
+	"isInfiniteScroll": false,
+	"showAllLanguages": false,
+	"filters": {
+		"dynamic-archive-cat-taxonomy": [],
+		"dynamic-archive-cat-sort": ""
+	},
+	"currentSort": "",
+	"terms": {
+		"post_tag": {
+			"filterType": "checkbox",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"terms": [
+				{
+					"id": 20,
+					"slug": "alpha",
+					"isChild": false
+				},
+				{
+					"id": 21,
+					"slug": "beta",
+					"isChild": false
+				},
+				{
+					"id": 23,
+					"slug": "delta",
+					"isChild": false
+				},
+				{
+					"id": 22,
+					"slug": "gamma",
+					"isChild": false
+				}
+			]
+		},
+		"material": {
+			"filterType": "dropdown",
+			"filterTypeChild": "checkbox",
+			"hierarchical": false,
+			"terms": [
+				{
+					"id": 42,
+					"slug": "glass",
+					"isChild": false
+				},
+				{
+					"id": 43,
+					"slug": "paper",
+					"isChild": false
+				},
+				{
+					"id": 41,
+					"slug": "steel",
+					"isChild": false
+				},
+				{
+					"id": 40,
+					"slug": "wood",
+					"isChild": false
+				}
+			]
+		}
+	},
+	"blockId": "cat",
+	"searchTerm": "",
+	"paramPrefix": "dynamic-archive-cat"
+}'
+data-wp-interactive="jcore/dynamic-archive"
+data-wp-router-region="dynamic-archive-cat"
+data-wp-class--is-loading="state.isLoading"
+data-wp-class--is-prefetching="context.isPrefetching"
+data-wp-watch="callbacks.updateServerContext"
+>
+<div class="wp-block-jcore-dynamic-archive__filters">
+<div class="wp-block-jcore-dynamic-archive__filters__taxonomies">
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag"
+data-wp-key="filter-post_tag"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-post_tag__label"
+id="taxonomy-cat-post_tag-label"
+>
+Tags
+</h3>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-cat-post_tag-20"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Alpha
+</label>
+<input
+type="checkbox"
+id="taxonomy-cat-post_tag-20"
+name="post_tag"
+value="20"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="20"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-cat-post_tag-21"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Beta
+</label>
+<input
+type="checkbox"
+id="taxonomy-cat-post_tag-21"
+name="post_tag"
+value="21"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="21"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-cat-post_tag-23"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Delta
+</label>
+<input
+type="checkbox"
+id="taxonomy-cat-post_tag-23"
+name="post_tag"
+value="23"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="23"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+<label
+class="wp-block-jcore-dynamic-archive-filters__checkbox "
+for="taxonomy-cat-post_tag-22"
+data-wp-on-async--mouseover="actions.prefetchFilter"
+tabindex="0"
+data-wp-on-async--keydown="actions.labelKeyDown"
+>
+Gamma
+</label>
+<input
+type="checkbox"
+id="taxonomy-cat-post_tag-22"
+name="post_tag"
+value="22"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="post_tag"
+data-filter-type="checkbox"
+data-term="22"
+data-is-child=""
+class="wp-block-jcore-dynamic-archive-filters__checkbox__input"
+/>
+</div>
+<div
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material"
+data-wp-key="filter-material"
+>
+<h3
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material__label"
+id="taxonomy-cat-material-label"
+>
+Materials
+</h3>
+<select
+aria-labelledby="taxonomy-cat-material-label"
+class="wp-block-jcore-dynamic-archive__filters__taxonomies__type taxonomy-type-material__dropdown"
+data-wp-on-async--change="actions.filterChange"
+data-taxonomy="material"
+data-filter-type="dropdown"
+data-is-child=""
+>
+<option
+value=""
+data-term=""
+data-taxonomy="material"
+selected="selected"
+>Select</option>
+<option
+data-taxonomy="material"
+data-term="42"
+value="42"
+>
+Glass
+</option>
+<option
+data-taxonomy="material"
+data-term="43"
+value="43"
+>
+Paper
+</option>
+<option
+data-taxonomy="material"
+data-term="41"
+value="41"
+>
+Steel
+</option>
+<option
+data-taxonomy="material"
+data-term="40"
+value="40"
+>
+Wood
+</option>
+</select>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive__filters__sort">
+<select value=""
+data-wp-on-async--change="actions.sortChange"
+data-wp-bind--value="context.currentSort"
+>
+<option value="">Order by</option>
+<option value="date-DESC" >
+Date ↓
+</option>
+<option value="title-ASC" >
+Title ↑
+</option>
+</select>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts post-type-post">
+<div
+class="wp-block-jcore-dynamic-archive-posts__inner columns-3"
+>
+<article class="fixture-tease" data-post-id="130" data-nr="1">
+<h3 class="fixture-tease__title"><a href="{origin}/aurora-notes/">Aurora notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-04-01T11:00">2025-04-01</time>
+<span class="fixture-tease__author">Ada Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">1</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="topic">engineering-backend</li>
+<li data-taxonomy="post_tag">delta</li>
+<li data-taxonomy="post_tag">gamma</li>
+<li data-taxonomy="category">news-local</li>
+</ul>
+</article>
+<article class="fixture-tease" data-post-id="126" data-nr="2">
+<h3 class="fixture-tease__title"><a href="{origin}/cobalt-notes/">Cobalt notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-03-20T16:00">2025-03-20</time>
+<span class="fixture-tease__author">Cy Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">3</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="topic">engineering-backend</li>
+<li data-taxonomy="post_tag">gamma</li>
+<li data-taxonomy="material">glass</li>
+<li data-taxonomy="category">news-world</li>
+</ul>
+</article>
+<article class="fixture-tease is-sticky" data-post-id="125" data-nr="3">
+<h3 class="fixture-tease__title"><a href="{origin}/zephyr-notes/">Zephyr notes</a></h3>
+<p class="fixture-tease__meta">
+<time datetime="2025-03-17T15:00">2025-03-17</time>
+<span class="fixture-tease__author">Ben Fixture</span>
+<span class="fixture-tease__type">post</span>
+<span class="fixture-tease__rating">1</span>
+</p>
+<ul class="fixture-tease__terms">
+<li data-taxonomy="post_tag">beta</li>
+<li data-taxonomy="category">news-local</li>
+<li data-taxonomy="material">steel</li>
+<li data-taxonomy="topic">design-web</li>
+</ul>
+</article>
+</div>
+</div>
+<div class="wp-block-jcore-dynamic-archive-posts__pagination">
+<nav
+aria-label="Pagination"
+class="wp-block-jcore-dynamic-archive__pagination is-first-page has-next-page"
+>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=1"
+class="wp-block-jcore-dynamic-archive__pagination__link-first"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__icon"></span>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__text">
+First page
+</span>
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=1"
+class="wp-block-jcore-dynamic-archive__pagination__link-previous"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__icon"></span>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__text">
+Previous page
+</span>
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=1"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+data-page="1"
+class="wp-block-jcore-dynamic-archive__pagination__link is-current"
+data-current
+aria-current="page"
+>
+1
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=2"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+data-page="2"
+class="wp-block-jcore-dynamic-archive__pagination__link "
+>
+2
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=3"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+data-page="3"
+class="wp-block-jcore-dynamic-archive__pagination__link "
+>
+3
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=4"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+data-page="4"
+class="wp-block-jcore-dynamic-archive__pagination__link "
+>
+4
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=2"
+class="wp-block-jcore-dynamic-archive__pagination__link-next"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__icon"></span>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__text">
+Next page
+</span>
+</a>
+<a
+href="{origin}/category/news/?dynamic-archive-cat-archive-paged=4"
+class="wp-block-jcore-dynamic-archive__pagination__link-last"
+data-wp-on--click="actions.pageChange"
+data-wp-on-async--mouseover="actions.prefetchPage"
+>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__icon"></span>
+<span class="wp-block-jcore-dynamic-archive__pagination__link__text">
+Last page
+</span>
+</a>
+</nav>
+</div>
+</div>

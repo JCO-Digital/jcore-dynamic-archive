@@ -1,0 +1,5 @@
+start: /meta-filter/
+page 2: /meta-filter/?dynamic-archive-city-archive-paged=2
+dropdown city Port & Bay: /meta-filter/?dynamic-archive-city-sort=&dynamic-archive-city-filter[city][0]=Port & Bay
+dropdown city Northport: /meta-filter/?dynamic-archive-city-sort=&dynamic-archive-city-filter[city][0]=Northport
+dropdown city Select: /meta-filter/?dynamic-archive-city-sort=

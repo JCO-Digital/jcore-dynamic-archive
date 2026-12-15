@@ -1,0 +1,85 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_post_picker_args",
+			"instanceId": null,
+			"args": {
+				"post_type": [
+					"post",
+					"page",
+					"attachment",
+					"project"
+				],
+				"post__in": [
+					117,
+					205,
+					102,
+					901,
+					129
+				],
+				"orderby": "post__in",
+				"posts_per_page": 5,
+				"ignore_sticky_posts": true,
+				"no_found_rows": true
+			}
+		},
+		{
+			"hook": "jcore_post_picker_args",
+			"instanceId": null,
+			"args": {
+				"post_type": [
+					"post"
+				],
+				"posts_per_page": 3,
+				"order": "ASC",
+				"orderby": "title",
+				"ignore_sticky_posts": true,
+				"no_found_rows": true,
+				"tax_query": [
+					{
+						"taxonomy": "category",
+						"field": "term_id",
+						"terms": [
+							13
+						],
+						"include_children": true
+					}
+				],
+				"post__not_in": [
+					909
+				]
+			}
+		},
+		{
+			"hook": "jcore_post_picker_args",
+			"instanceId": null,
+			"args": {
+				"post_type": [
+					"post",
+					"project"
+				],
+				"posts_per_page": 10,
+				"order": "DESC",
+				"orderby": "date",
+				"ignore_sticky_posts": true,
+				"no_found_rows": true,
+				"tax_query": [
+					{
+						"taxonomy": "topic",
+						"field": "term_id",
+						"terms": [
+							31
+						],
+						"include_children": true
+					}
+				],
+				"post__not_in": [
+					909
+				]
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": null
+}

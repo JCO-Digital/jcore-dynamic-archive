@@ -1,0 +1,108 @@
+{
+	"status": 200,
+	"queries": [
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "city",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					918
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "code",
+			"args": {
+				"post_type": "event",
+				"posts_per_page": 3,
+				"post_status": "publish",
+				"post__not_in": [
+					918
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"meta_query": [
+					{
+						"key": "fixture_city",
+						"value": [
+							"Westwick"
+						],
+						"compare": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date",
+				"meta_query": [
+					{
+						"key": "fixture_city",
+						"value": [
+							"Westwick"
+						],
+						"compare": "IN"
+					}
+				]
+			}
+		},
+		{
+			"hook": "jcore_dynamic_archive_args",
+			"instanceId": "cityf",
+			"args": {
+				"post_type": "post",
+				"posts_per_page": 4,
+				"post_status": "publish",
+				"post__not_in": [
+					103,
+					117,
+					125
+				],
+				"paged": 1,
+				"order": "DESC",
+				"orderby": "post_date"
+			}
+		}
+	],
+	"phpErrors": [],
+	"interactivityState": {
+		"prefix": "dynamic-archive-cityf"
+	}
+}

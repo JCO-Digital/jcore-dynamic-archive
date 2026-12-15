@@ -1,0 +1,3 @@
+start: /date-filter/
+dropdown month January 2025: /date-filter/?dynamic-archive-datef-sort=&dynamic-archive-datef-filter[month][0]=2025-01
+checkbox tag Delta: /date-filter/?dynamic-archive-datef-sort=&dynamic-archive-datef-filter[month][0]=2025-01&dynamic-archive-datef-taxonomy[post_tag][0]=23

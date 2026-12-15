@@ -1,0 +1,39 @@
+<div
+	class="wp-block-jcore-dynamic-archive-filters__range {{ term.active ? 'is-active' : '' }}"
+	data-range
+>
+	<label
+		class="wp-block-jcore-dynamic-archive-filters__range__label"
+		for="taxonomy-{{ instanceId }}-{{ term.type }}-from"
+	>{{ __( 'From', 'jcore-dynamic-archive' ) }}</label>
+	<input
+		type="date"
+		id="taxonomy-{{ instanceId }}-{{ term.type }}-from"
+		name="{{ term.type }}[from]"
+		value="{{ term.from }}"
+		min="{{ term.min }}"
+		max="{{ term.max }}"
+		data-wp-on-async--change="actions.filterChange"
+		data-taxonomy="{{ term.type }}"
+		data-filter-type="{{ term.filterType }}"
+		data-range-end="from"
+		class="wp-block-jcore-dynamic-archive-filters__range__input"
+	/>
+	<label
+		class="wp-block-jcore-dynamic-archive-filters__range__label"
+		for="taxonomy-{{ instanceId }}-{{ term.type }}-to"
+	>{{ __( 'To', 'jcore-dynamic-archive' ) }}</label>
+	<input
+		type="date"
+		id="taxonomy-{{ instanceId }}-{{ term.type }}-to"
+		name="{{ term.type }}[to]"
+		value="{{ term.to }}"
+		min="{{ term.min }}"
+		max="{{ term.max }}"
+		data-wp-on-async--change="actions.filterChange"
+		data-taxonomy="{{ term.type }}"
+		data-filter-type="{{ term.filterType }}"
+		data-range-end="to"
+		class="wp-block-jcore-dynamic-archive-filters__range__input"
+	/>
+</div>

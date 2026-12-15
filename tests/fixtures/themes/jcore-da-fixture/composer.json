@@ -1,0 +1,19 @@
+{
+	"name": "jcodigital/jcore-da-fixture-theme",
+	"description": "Test-only Timber theme for the JCORE Dynamic Archive Playground fixtures.",
+	"type": "wordpress-theme",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=8.2",
+		"timber/timber": "^2.5"
+	},
+	"config": {
+		"platform": {
+			"php": "8.2.0"
+		},
+		"allow-plugins": {
+			"composer/installers": false
+		},
+		"sort-packages": true
+	}
+}
